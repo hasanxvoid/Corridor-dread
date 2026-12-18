@@ -22,9 +22,9 @@ class LevelCatalogValidationTest {
 
     @Test
     fun allPreservedContentCountsRemainIntact() {
-        assertEquals(12, LevelCatalog.levels.size)
-        assertEquals(10, KillerType.entries.size)
-        assertEquals(25, LevelCatalog.allDocuments.size)
+        assertEquals(17, LevelCatalog.levels.size)
+        assertEquals(11, KillerType.entries.size)
+        assertEquals(35, LevelCatalog.allDocuments.size)
         assertEquals(5, GameMode.entries.size)
         assertEquals(4, Difficulty.entries.size)
         assertEquals(2, ProtagonistGender.entries.size)
@@ -33,8 +33,8 @@ class LevelCatalogValidationTest {
     }
 
     @Test
-    fun allTwelveBlackwoodCoastalAndStairwellChaptersAreRectangularWithReachableGoals() {
-        assertEquals(12, LevelCatalog.levels.size)
+    fun allSeventeenBlackwoodCoastalStairwellAndUsaChaptersAreRectangularWithReachableGoals() {
+        assertEquals(17, LevelCatalog.levels.size)
         for (level in LevelCatalog.levels) {
             val w = level.width
             val h = level.height
@@ -310,5 +310,52 @@ class LevelCatalogValidationTest {
             FloorGridPos(-1, 1, 1)
         )
         assertNotNull(pathDown)
+    }
+
+    @Test
+    fun usaMultiUniverseEpisodesAnd3dSurvivorWorkCleanly() {
+        // 3D Articulated Female Survivor mesh builds cleanly
+        val survivorMesh = CorridorMeshBuilder.buildFemaleProtagonist3DMesh()
+        assertTrue(survivorMesh.vertexCount >= 100)
+
+        var lastHud: com.example.data.HudSnapshot? = null
+        val sim = GameSimulation(
+            onSoundEvent = {},
+            onKillerDialogue = { _, _, _ -> },
+            onDocumentFound = {},
+            onAchievementUnlocked = {},
+            onHudUpdated = { hud -> lastHud = hud }
+        )
+
+        // Ep 1 Costume Shop: isolated Art the Clown universe, defaults to 3rd-person OTS
+        sim.loadLevel(13, GameMode.STORY, Difficulty.NORMAL, startImmediately = true)
+        assertEquals(1, lastHud?.activeKillerCount)
+        assertEquals(com.example.data.CameraMode.THIRD_PERSON, lastHud?.cameraMode)
+        val rf13 = sim.captureRenderState()
+        assertTrue(rf13.billboards.any { it.kind == com.example.engine.BillboardKind.SURVIVOR })
+
+        // Ep 2 Silent Night Motel: isolated Bloody Santa Art
+        sim.loadLevel(14, GameMode.STORY, Difficulty.NORMAL, startImmediately = true)
+        assertEquals(1, lastHud?.activeKillerCount)
+        val rf14 = sim.captureRenderState()
+        assertEquals(KillerType.SANTA_MIME, rf14.billboards.first { it.kind == com.example.engine.BillboardKind.KILLER }.killerType)
+
+        // Ep 3 Derry Rainstorm: isolated Pennywise + Paper Boats & Storm Drains
+        sim.loadLevel(15, GameMode.STORY, Difficulty.NORMAL, startImmediately = true)
+        assertEquals(1, lastHud?.activeKillerCount)
+        val rf15 = sim.captureRenderState()
+        assertTrue(rf15.billboards.any { it.kind == com.example.engine.BillboardKind.PAPER_BOAT })
+        assertTrue(rf15.billboards.any { it.kind == com.example.engine.BillboardKind.STORM_DRAIN })
+
+        // Ep 4 Night Shift Hospital: 2 floors + Mannequins + CCTV Monitor
+        sim.loadLevel(16, GameMode.STORY, Difficulty.NORMAL, startImmediately = true)
+        assertTrue(lastHud?.isMultiFloor == true)
+        val rf16 = sim.captureRenderState()
+        assertTrue(rf16.billboards.any { it.kind == com.example.engine.BillboardKind.MANNEQUIN })
+        assertTrue(rf16.billboards.any { it.kind == com.example.engine.BillboardKind.CCTV_MONITOR })
+
+        // Ep 5 USA Crossover: Art + Bloody Santa + Pennywise hunt simultaneously
+        sim.loadLevel(17, GameMode.STORY, Difficulty.NORMAL, startImmediately = true)
+        assertEquals(3, lastHud?.activeKillerCount)
     }
 }

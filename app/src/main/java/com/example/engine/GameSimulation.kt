@@ -32,6 +32,10 @@ enum class BillboardKind {
     SURVIVOR,
     BOAT,
     ITEM,
+    PAPER_BOAT,
+    STORM_DRAIN,
+    MANNEQUIN,
+    CCTV_MONITOR,
     DOCUMENT,
     BREAKER,
     MEDKIT,
@@ -70,6 +74,7 @@ data class BillboardRenderData(
     val width: Float,
     val height: Float,
     val tiltDeg: Float = 0f,
+    val yawDeg: Float = 0f,
     val walkPhase: Float = 0f,
     val chaseFactor: Float = 0f,
     val headTwitch: Float = 0f,
@@ -156,7 +161,8 @@ enum class GameSoundEvent {
     LADDER_CLIMB,
     BEACON_ALARM,
     BOAT_ENGINE_ROAR,
-    PARTY_ALERT_STING
+    PARTY_ALERT_STING,
+    EERIE_WHISPER
 }
 
 data class SpatialSoundEvent(
@@ -185,7 +191,7 @@ class GameSimulation(
     private var level: LevelConfig = LevelCatalog.getLevel(1)
     private var gameMode: GameMode = GameMode.STORY
     private var difficulty: Difficulty = Difficulty.NORMAL
-    private var protagonistGender: ProtagonistGender = ProtagonistGender.MALE
+    private var protagonistGender: ProtagonistGender = ProtagonistGender.FEMALE
     @Volatile var graphicsQuality: GraphicsQuality = GraphicsQuality.HIGH
     private var paused: Boolean = true
 
@@ -267,6 +273,9 @@ class GameSimulation(
     private val breakers = ArrayList<FloorGridPos>()
     private val doors = LinkedHashMap<FloorGridPos, DoorEntity>()
     private val balloons = ArrayList<FloorGridPos>()
+    private val stormDrains = ArrayList<FloorGridPos>()
+    private val mannequins = ArrayList<FloorGridPos>()
+    private val cctvMonitors = ArrayList<FloorGridPos>()
     private val lampPositions = ArrayList<LampNode>()
     private val particles = ArrayList<AmbientParticle>()
     private val splinters = ArrayList<SplinterParticle>()
@@ -284,6 +293,7 @@ class GameSimulation(
     private var blackoutFactor = 0f
     private var blackoutTimer = 0f
     private var jumpscareTimer = 0f
+    private var jumpscareDuration = 1.0f
     private var jumpscareKiller: KillerType? = null
     private var statusBanner: String? = null
     private var statusBannerTimer = 0f
@@ -313,6 +323,21 @@ class GameSimulation(
     private var partyTriggered: Boolean = true
     private var beaconActivated: Boolean = false
     private var lastAnnouncedZone: Int = 0
+
+    // Episode-specific horror states (Ep 1 Art exit lock, Ep 3 Storm Drain whisper, Ep 4 CCTV Monitor)
+    private var ep1ExitLockedByArt: Boolean = false
+    private var stormDrainWhisperCooldown: Float = 0f
+    private var stormDrainNearby: Boolean = false
+    private var cctvOpen: Boolean = false
+    private var cctvFeedIndex: Int = 0
+    private var cctvAnomalyFeedIndex: Int = 2
+    private var cctvAnomalyMessage: String = "ANOMALY DETECTED: 2F SURGICAL MANNEQUIN MOVED!"
+    private val cctvFeedNames = listOf(
+        "CAM 01 • 1F TRIAGE LOBBY",
+        "CAM 02 • 1F MORGUE CORRIDOR",
+        "CAM 03 • 2F SURGICAL WARD",
+        "CAM 04 • NORTH STAIRWELL"
+    )
 
     private data class LampNode(
         val floorIndex: Int,
@@ -366,6 +391,9 @@ class GameSimulation(
             breakers.clear()
             doors.clear()
             balloons.clear()
+            stormDrains.clear()
+            mannequins.clear()
+            cctvMonitors.clear()
             lampPositions.clear()
             killers.clear()
             particles.clear()
@@ -422,6 +450,9 @@ class GameSimulation(
                                 )
                             )
                             'B' -> balloons.add(fPos)
+                            'W' -> stormDrains.add(fPos)
+                            'Q' -> mannequins.add(fPos)
+                            'T' -> cctvMonitors.add(fPos)
                         }
                     }
                 }
@@ -535,6 +566,7 @@ class GameSimulation(
             blackoutFactor = 0f
             blackoutTimer = 0f
             jumpscareTimer = 0f
+            jumpscareDuration = 1.0f
             jumpscareKiller = null
             subtitleSpeaker = null
             subtitleText = null
@@ -551,8 +583,16 @@ class GameSimulation(
             moveRightInput = 0f
             sprintHeld = false
 
-            // Nightmare Party: Default to Third-Person Over-the-Shoulder on Coastal levels!
-            cameraMode = if (level.theme.isCoastal) CameraMode.THIRD_PERSON else CameraMode.FIRST_PERSON
+            ep1ExitLockedByArt = false
+            stormDrainWhisperCooldown = 0f
+            stormDrainNearby = false
+            cctvOpen = false
+            cctvFeedIndex = 0
+            cctvAnomalyFeedIndex = 2
+            cctvAnomalyMessage = "ANOMALY DETECTED: 2F SURGICAL MANNEQUIN MOVED!"
+
+            // Tight Zoomed Over-the-Shoulder Camera on Coastal chapters (9-11), Stairwell (12), and USA Episodes (13-17)!
+            cameraMode = if (level.theme.isCoastal || level.levelNumber >= 12) CameraMode.THIRD_PERSON else CameraMode.FIRST_PERSON
             equippedTool = EquippedTool.FLASHLIGHT
             flareAmmo = when (difficulty) {
                 Difficulty.EASY -> 6
@@ -569,8 +609,13 @@ class GameSimulation(
             lastAnnouncedZone = 0
 
             val introMsg = when {
+                level.levelNumber == 13 -> "EPISODE 1 • HALLOWEEN COSTUME SHOP • ART THE CLOWN STALKS THESE AISLES!"
+                level.levelNumber == 14 -> "EPISODE 2 • SILENT NIGHT MOTEL • WATCH DOOR CRACKS FOR BLOODY SANTA ART!"
+                level.levelNumber == 15 -> "EPISODE 3 • DERRY RAINSTORM • RECOVER 4 PAPER BOATS — AVOID STORM DRAINS!"
+                level.levelNumber == 16 -> "EPISODE 4 • NIGHT SHIFT HOSPITAL • USE 1F CCTV CONSOLE & SURVIVE 2F WARDS!"
+                level.levelNumber == 17 -> "EPISODE 5 • USA CROSSOVER • ART, BLOODY SANTA & PENNYWISE HUNT TOGETHER!"
                 level.levelNumber == 12 -> "EXPLORE B1 CELLAR, 1F PARLOR & 2F ATTIC • BEWARE STAIRWELL AMBUSHES!"
-                level.levelNumber == 9 -> "CREEPY ESTATE PARTY AHEAD — STAY QUIET OR TRIGGER ALL 10 KILLERS!"
+                level.levelNumber == 9 -> "CREEPY ESTATE PARTY AHEAD — STAY QUIET OR TRIGGER ALL KILLERS!"
                 level.levelNumber == 10 -> "USE BINOCULARS TO SCOUT THE LIGHTHOUSE • ACTIVATE THE BEACON!"
                 level.levelNumber == 11 -> "SURVIVE ALL 5 ZONES TO REACH THE EXTRACTION SPEEDBOAT!"
                 gameMode == GameMode.FREE_EXPLORE -> "FREE EXPLORE • SEARCH BLACKWOOD & COLLECT LORE"
@@ -579,22 +624,52 @@ class GameSimulation(
                 gameMode == GameMode.NIGHTMARE -> "NIGHTMARE MODE • PEEK CORNERS, LOCK DOORS & HOLD BREATH!"
                 else -> "FIND $totalItems ${level.objectiveItemName}S • ${level.locationBanner}"
             }
-            if (level.levelNumber == 12) {
-                subtitleSpeaker = "Survivor"
-                subtitleText = "Steps creaking upstairs and down in the cellar... Art the Clown is inside this house."
-                subtitleTimer = 4.6f
-            } else if (level.levelNumber == 9) {
-                subtitleSpeaker = "Survivor"
-                subtitleText = "Wait... that music from the courtyard... those aren't party guests."
-                subtitleTimer = 4.6f
-            } else if (level.levelNumber == 10) {
-                subtitleSpeaker = "Unknown"
-                subtitleText = "Follow the teal light up the lighthouse... if you dare."
-                subtitleTimer = 4.6f
-            } else if (level.levelNumber == 11) {
-                subtitleSpeaker = "Survivor"
-                subtitleText = "There's the glowing city skyline across the bay! I just need to reach Pier 4!"
-                subtitleTimer = 4.6f
+            when (level.levelNumber) {
+                12 -> {
+                    subtitleSpeaker = "Survivor"
+                    subtitleText = "Steps creaking upstairs and down in the cellar... Art the Clown is inside this house."
+                    subtitleTimer = 4.6f
+                }
+                13 -> {
+                    subtitleSpeaker = "Survivor"
+                    subtitleText = "Why is that clown standing motionless behind the Halloween costume aisle...?"
+                    subtitleTimer = 4.6f
+                }
+                14 -> {
+                    subtitleSpeaker = "Survivor"
+                    subtitleText = "Someone in a soaked Santa suit is peeking through the motel door cracks..."
+                    subtitleTimer = 4.6f
+                }
+                15 -> {
+                    subtitleSpeaker = "Pennywise"
+                    subtitleText = "Hiya Georgie... want your paper boat back down in the storm drain?"
+                    subtitleTimer = 4.6f
+                }
+                16 -> {
+                    subtitleSpeaker = "Dispatch"
+                    subtitleText = "Security CCTV on 1F is live. Watch the 2F surgical mannequins—they move in the red strobe."
+                    subtitleTimer = 4.6f
+                }
+                17 -> {
+                    subtitleSpeaker = "Survivor"
+                    subtitleText = "Motel Wing, Subway Tunnel, Midnight Mall... all three killers are in this sector!"
+                    subtitleTimer = 4.6f
+                }
+                9 -> {
+                    subtitleSpeaker = "Survivor"
+                    subtitleText = "Wait... that music from the courtyard... those aren't party guests."
+                    subtitleTimer = 4.6f
+                }
+                10 -> {
+                    subtitleSpeaker = "Unknown"
+                    subtitleText = "Follow the teal light up the lighthouse... if you dare."
+                    subtitleTimer = 4.6f
+                }
+                11 -> {
+                    subtitleSpeaker = "Survivor"
+                    subtitleText = "There's the glowing city skyline across the bay! I just need to reach Pier 4!"
+                    subtitleTimer = 4.6f
+                }
             }
             showBanner(introMsg, 4.5f)
             publishHudLocked()
@@ -612,6 +687,7 @@ class GameSimulation(
         KillerType.VALAK -> "Valak hovers silently inside the coastal mist"
         KillerType.JASON_VOORHEES -> "Jason sharpens his machete near the floodlights"
         KillerType.ANNABELLE -> "Annabelle rocks slowly on a porch chair"
+        KillerType.SANTA_MIME -> "Bloody Santa Art polishes a snowy chainsaw by the porch"
     }
 
     private fun gauntletZoneForRow(gz: Int): Int = when {
@@ -654,6 +730,54 @@ class GameSimulation(
                 emitLocalSound(GameSoundEvent.UI_CLICK)
             }
             publishHudLocked()
+        }
+    }
+
+    fun toggleCctv(forceState: Boolean? = null) {
+        synchronized(lock) {
+            if (died || escaped || activeDocumentModal != null) return
+            val nextOpen = forceState ?: !cctvOpen
+            if (nextOpen && cctvMonitors.isNotEmpty() && findNearestInList(cctvMonitors, 2.55f) == null) {
+                showBanner("STAND BY THE 1F SECURITY CCTV CONSOLE!", 1.8f)
+                return
+            }
+            cctvOpen = nextOpen
+            if (cctvOpen) {
+                moveForwardInput = 0f
+                moveRightInput = 0f
+                sprintHeld = false
+                refreshCctvAnomalyLocked()
+                emitLocalSound(GameSoundEvent.KILLER_CUE_STATIC)
+            } else {
+                emitLocalSound(GameSoundEvent.UI_CLICK)
+            }
+            publishHudLocked()
+        }
+    }
+
+    fun cycleCctvFeed(delta: Int = 1) {
+        synchronized(lock) {
+            if (!cctvOpen || cctvFeedNames.isEmpty()) return
+            cctvFeedIndex = ((cctvFeedIndex + delta) % cctvFeedNames.size + cctvFeedNames.size) % cctvFeedNames.size
+            emitLocalSound(GameSoundEvent.UI_CLICK)
+            if (rng.nextFloat() < 0.45f) {
+                refreshCctvAnomalyLocked()
+            }
+            if (cctvFeedIndex == cctvAnomalyFeedIndex) {
+                emitLocalSound(GameSoundEvent.KILLER_CUE_STATIC)
+            }
+            publishHudLocked()
+        }
+    }
+
+    private fun refreshCctvAnomalyLocked() {
+        val activeHunter = killers.minByOrNull { hypot(it.x - playerX, it.z - playerZ) }
+        cctvAnomalyFeedIndex = rng.nextInt(cctvFeedNames.size)
+        cctvAnomalyMessage = when {
+            cctvAnomalyFeedIndex == 2 -> "⚠ ANOMALY: SURGICAL MANNEQUIN MOVED ON 2F!"
+            activeHunter?.type == KillerType.VALAK -> "⚠ SIGNAL CORRUPTION: VALAK SPOTTED UNDER STROBE!"
+            activeHunter?.type == KillerType.HOLLOW_MASK -> "⚠ MOTION ALERT: SHAPE STANDING BY DOORFRAME!"
+            else -> "⚠ ANOMALY DETECTED IN THIS WING — PROCEED WITH CAUTION"
         }
     }
 
@@ -1234,6 +1358,13 @@ class GameSimulation(
                 return
             }
 
+            // 5b. Security Office CCTV Monitor ('T' — Episode 4 Hospital)
+            val nearCctv = findNearestInList(cctvMonitors, 2.45f)
+            if (nearCctv != null) {
+                toggleCctv(forceState = !cctvOpen)
+                return
+            }
+
             // 6. Exit Gate / Extraction Speedboat
             if (exitPos.floorIndex == playerFloor && distanceToCell2D(exitPos) < 2.3f) {
                 if (items.isEmpty() || gameMode == GameMode.FREE_EXPLORE) {
@@ -1341,7 +1472,7 @@ class GameSimulation(
     fun step(dt: Float) {
         synchronized(lock) {
             if (paused || escaped || activeDocumentModal != null) return
-            val effectiveDt = if (equipmentWheelOpen) dt * 0.14f else dt
+            val effectiveDt = if (equipmentWheelOpen || cctvOpen) dt * 0.14f else dt
 
             if (died) {
                 if (jumpscareTimer > 0f) {
@@ -1363,6 +1494,7 @@ class GameSimulation(
 
             if (strobeCooldown > 0f) strobeCooldown = (strobeCooldown - effectiveDt).coerceAtLeast(0f)
             if (barricadeCooldown > 0f) barricadeCooldown = (barricadeCooldown - effectiveDt).coerceAtLeast(0f)
+            if (stormDrainWhisperCooldown > 0f) stormDrainWhisperCooldown = (stormDrainWhisperCooldown - effectiveDt).coerceAtLeast(0f)
             if (strobeFlashAlpha > 0f) strobeFlashAlpha = (strobeFlashAlpha - effectiveDt * 2.8f).coerceAtLeast(0f)
             if (flareFlashAlpha > 0f) flareFlashAlpha = (flareFlashAlpha - effectiveDt * 2.4f).coerceAtLeast(0f)
             if (hurtFlashAlpha > 0f) hurtFlashAlpha = (hurtFlashAlpha - effectiveDt * 1.35f).coerceAtLeast(0f)
@@ -1561,6 +1693,32 @@ class GameSimulation(
             val isActivelySprinting = !isHiding && sprintHeld && stamina > 0.08f && !isCrouching && hypot(moveForwardInput, moveRightInput) > 0.1f
             val targetFovSurge = (if (isActivelySprinting) 4.2f else 0f) + (if (wasBeingChased) 3.0f else 0f)
             smoothFovSurge += (targetFovSurge - smoothFovSurge) * (dt * 6.5f).coerceAtMost(1f)
+
+            // Ep 3 Derry Rainstorm: Whispering glowing storm drain hazard + lunge alert
+            val nearestDrain = findNearestInList(stormDrains, 2.85f)
+            stormDrainNearby = nearestDrain != null
+            if (nearestDrain != null && stormDrainWhisperCooldown <= 0f) {
+                stormDrainWhisperCooldown = 7.5f
+                val dwx = (nearestDrain.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                val dwz = (nearestDrain.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                emitSpatialSound(GameSoundEvent.EERIE_WHISPER, dwx, dwz)
+                thunderFlashAlpha = thunderFlashAlpha.coerceAtLeast(0.55f)
+                subtitleSpeaker = "Pennywise"
+                subtitleText = "We all float down here... reach for the paper boat!"
+                subtitleTimer = 3.2f
+                val drainDist = distanceToCell2D(nearestDrain)
+                if (drainDist < 1.55f && invulnTimer <= 0f) {
+                    val clown = killers.firstOrNull { it.type == KillerType.RED_CLOWN }
+                    if (clown != null) {
+                        clown.state = KillerAiState.CHASE
+                        val pCell = worldToGrid(playerX, playerZ)
+                        clown.lastKnownPlayerGrid = pCell
+                        clown.lastKnownPlayerFloorGrid = FloorGridPos(playerFloor, pCell.x, pCell.z)
+                        clown.chaseMemoryTimer = 8.5f
+                        showBanner("IT GRABBED AT YOUR ANKLE FROM THE GUTTER — PENNYWISE IS RUSHING!", 2.8f)
+                    }
+                }
+            }
 
             stepSplintersLocked(dt)
             stepKillersLocked(dt, playerNoiseRadius, activelyHoldingBreath)
@@ -1772,18 +1930,20 @@ class GameSimulation(
             val inFlashlightCone = flashlightOn && inPlayerView && lookDot > 0.78f
 
             // Turn-Around Trap Jumpscare for Silent Stalkers behind player!
-            val isSilentStalker = k.type == KillerType.SAW_MIME || k.type == KillerType.HOLLOW_MASK ||
-                k.type == KillerType.VALAK || k.type == KillerType.ANNABELLE || k.type == KillerType.THE_SHROUD
+            val isSilentStalker = k.type == KillerType.SAW_MIME || k.type == KillerType.SANTA_MIME ||
+                k.type == KillerType.HOLLOW_MASK || k.type == KillerType.VALAK ||
+                k.type == KillerType.ANNABELLE || k.type == KillerType.THE_SHROUD
             if (isSilentStalker && !isHiding && hasLos && dy < 1.35f && dist in 1.25f..3.15f) {
                 if (lookDot < -0.35f) {
                     k.behindTrapArmed = true
                 } else if (k.behindTrapArmed && lookDot > 0.72f && k.attackCooldown <= 0f && invulnTimer <= 0f) {
                     k.behindTrapArmed = false
-                    k.lungeAmount = 1.0f
+                    k.lungeAmount = 1.25f
                     shakeTimer = shakeTimer.coerceAtLeast(0.85f)
                     hurtFlashAlpha = hurtFlashAlpha.coerceAtLeast(0.75f)
                     jumpscareKiller = k.type
-                    jumpscareTimer = 0.65f
+                    jumpscareTimer = 0.75f
+                    jumpscareDuration = 0.75f
                     emitLocalSound(GameSoundEvent.CHASE_STINGER)
                     emitKillerSignatureCue(k.type, k.x, k.z)
                     triggerKillerSpeechLocked(k, k.type.attackDialogues, urgent = true)
@@ -1797,11 +1957,11 @@ class GameSimulation(
                 k.behindTrapArmed = false
             }
 
-            // Per-Killer Signature Horror Mechanics (All 10 Killers!)
+            // Per-Killer Signature Horror Mechanics (All 11 Killers!)
             var killerSpeedBonus = 1.0f
             when (k.type) {
                 KillerType.SAW_MIME -> {
-                    // Art the Clown (Terrifier): Silent doorway/stairwell head-tilt freeze + mocking horn before hacksaw lunge!
+                    // Art the Clown (Terrifier): Silent doorway/aisle head-tilt freeze + mocking twin-horn + Ep 1 exit lock!
                     if (inPlayerView && dist3d in 3.0f..10.5f && !k.doorwayFreezeDone) {
                         k.doorwayFreezeDone = true
                         k.watchingFrozenTimer = 1.15f
@@ -1810,13 +1970,44 @@ class GameSimulation(
                         val kGx = (k.x / CorridorMeshBuilder.CELL_SIZE).toInt()
                         val kGz = (k.z / CorridorMeshBuilder.CELL_SIZE).toInt()
                         val artOnStair = stairAt(k.floorIndex, kGx, kGz) != null || stairAt(playerFloor, playerCell.x, playerCell.z) != null
-                        showBanner(
-                            if (artOnStair) "ART THE CLOWN STARES SILENTLY FROM THE STAIRS..."
-                            else "ART THE CLOWN IS STARING FROM THE DOORWAY...",
-                            2.2f
-                        )
+                        if (level.levelNumber == 13 && !ep1ExitLockedByArt) {
+                            ep1ExitLockedByArt = true
+                            // Deadbolt the costume shop exit corridor doors in theatrical Terrifier fashion!
+                            doors.values.filter { !it.isBroken }.minByOrNull { d ->
+                                hypot((d.gridPos.x - exitPos.x).toFloat(), (d.gridPos.z - exitPos.z).toFloat())
+                            }?.let { exitDoor ->
+                                exitDoor.isOpen = false
+                                exitDoor.isLocked = true
+                            }
+                            subtitleSpeaker = "ART THE CLOWN"
+                            subtitleText = "*SQUEAK-SQUEAK!* Art grinned and deadbolted the front costume shop exit!"
+                            subtitleTimer = 4.0f
+                            showBanner("ART HONKED & LOCKED THE FRONT EXIT! FIND 4 NEON FUSES!", 3.2f)
+                        } else {
+                            showBanner(
+                                if (artOnStair) "ART THE CLOWN STARES SILENTLY FROM THE STAIRS..."
+                                else "ART THE CLOWN IS STARING FROM THE DOORWAY...",
+                                2.2f
+                            )
+                        }
                     } else if (dist3d > 11.5f) {
                         k.doorwayFreezeDone = false
+                    }
+                }
+                KillerType.SANTA_MIME -> {
+                    // Bloody Santa Art: Peeks through motel door cracks, cuts the corridor breakers, then revs chainsaw rush!
+                    if (inPlayerView && dist3d in 3.2f..10.2f && !k.doorwayFreezeDone) {
+                        k.doorwayFreezeDone = true
+                        k.watchingFrozenTimer = 0.85f
+                        k.headTwitch = 1.35f
+                        blackoutTimer = blackoutTimer.coerceAtLeast(3.0f)
+                        emitSpatialSound(GameSoundEvent.KILLER_CUE_CHAINSAW, k.x, k.z)
+                        showBanner("BLOODY SANTA CUT THE MOTEL LIGHTS — CHAINSAW REVVING!", 2.6f)
+                    } else if (dist3d > 11.5f) {
+                        k.doorwayFreezeDone = false
+                    }
+                    if (hasLos && k.state == KillerAiState.CHASE && dist3d < 9.5f) {
+                        killerSpeedBonus = 1.16f
                     }
                 }
                 KillerType.RED_CLOWN -> {
@@ -2278,9 +2469,11 @@ class GameSimulation(
                 if (health <= 0) {
                     died = true
                     jumpscareTimer = 1.75f
+                    jumpscareDuration = 1.75f
                     emitLocalSound(GameSoundEvent.JUMPSCARE_FATAL)
                 } else {
-                    jumpscareTimer = 0.68f
+                    jumpscareTimer = 0.72f
+                    jumpscareDuration = 0.72f
                     stamina = 1.0f
                     k.state = KillerAiState.STUNNED
                     k.stunTimer = 2.4f
@@ -2315,6 +2508,11 @@ class GameSimulation(
         if (anyChasing && nearestDist < 7.8f) {
             val chaseRed = ((7.8f - nearestDist) / 6.5f).coerceIn(0.22f, 0.82f)
             targetRedShift = maxOf(targetRedShift, chaseRed)
+        }
+        if (level.theme == CorridorTheme.NIGHT_SHIFT_HOSPITAL) {
+            // Hospital pulsing blood-red emergency strobe corridors!
+            val hospStrobe = 0.25f + 0.35f * sin(elapsedTime * 5.2f)
+            targetRedShift = maxOf(targetRedShift, hospStrobe.coerceIn(0f, 0.65f))
         }
         emfGlitchLevel += (targetEmf - emfGlitchLevel) * (dt * 5.5f).coerceAtMost(1f)
         // Level 11 Zone 4 Red/Purple Mist Pier Gate & Level 10 Teal Spectral Lighthouse Mist!
@@ -2367,6 +2565,7 @@ class GameSimulation(
     private fun emitKillerSignatureCue(type: KillerType, wx: Float, wz: Float) {
         val ev = when (type) {
             KillerType.SAW_MIME -> GameSoundEvent.KILLER_CUE_SAW
+            KillerType.SANTA_MIME -> GameSoundEvent.KILLER_CUE_CHAINSAW
             KillerType.RED_CLOWN -> GameSoundEvent.KILLER_CUE_CLOWN
             KillerType.FURNACE_CLAW -> GameSoundEvent.KILLER_CUE_CLAW
             KillerType.HOLLOW_MASK -> GameSoundEvent.KILLER_CUE_BREATH
@@ -2476,50 +2675,79 @@ class GameSimulation(
                 killers.size + items.size + documentNodes.size + breakers.size + medkits.size + batteries.size + lampPositions.size + balloons.size + particleCount + 4
             )
 
-            // 0. Third-Person Articulated Female American Survivor & Pier 4 Extraction Speedboat
-            val isThirdPersonActive = cameraMode == CameraMode.THIRD_PERSON && !isHiding && !binocularsActive
+            // 0. Third-Person Tight Zoomed Over-the-Shoulder 3D Female Survivor & Real-Time 3D Camera-Lock Jumpscares
+            val jumpscareActiveNow = jumpscareTimer > 0f && jumpscareKiller != null
+            val isThirdPersonActive = cameraMode == CameraMode.THIRD_PERSON && !isHiding && !binocularsActive && !jumpscareActiveNow
             val pGx = (playerX / CorridorMeshBuilder.CELL_SIZE).toInt()
             val pGz = (playerZ / CorridorMeshBuilder.CELL_SIZE).toInt()
             val onStair = stairAt(playerFloor, pGx, pGz) != null
             var finalCamX = playerX + peekOffX + shakeX
             var finalCamY = playerGroundY + eyeHeight + verticalY + bobY + shakeY
             var finalCamZ = playerZ + peekOffZ
-            if (isThirdPersonActive) {
+            var finalCamYaw = playerYaw
+            var finalCamPitch = playerPitch
+            var finalRoll = totalRoll - moveRightInput * 0.045f
+            var finalFlashlightIntensity = (flicker + flareFlashAlpha * 1.9f)
+
+            if (jumpscareActiveNow) {
+                val activeJumper = killers.firstOrNull { it.type == jumpscareKiller }
+                    ?: killers.minByOrNull { hypot(it.x - playerX, it.z - playerZ) }
+                if (activeJumper != null) {
+                    activeJumper.lungeAmount = 1.25f
+                    val dx = playerX - activeJumper.x
+                    val dz = playerZ - activeJumper.z
+                    val d = hypot(dx, dz).coerceAtLeast(0.01f)
+                    val offsetBack = 0.94f
+                    val jShakeX = (rng.nextFloat() - 0.5f) * 0.14f
+                    val jShakeY = (rng.nextFloat() - 0.5f) * 0.14f
+                    finalCamX = activeJumper.x + (dx / d) * offsetBack + jShakeX
+                    finalCamZ = activeJumper.z + (dz / d) * offsetBack
+                    finalCamY = activeJumper.groundY + 1.44f + jShakeY
+                    finalCamYaw = atan2(activeJumper.x - finalCamX, activeJumper.z - finalCamZ)
+                    finalCamPitch = 0.05f
+                    finalRoll = sin(elapsedTime * 42f) * 0.16f
+                    finalFlashlightIntensity = 2.6f
+                }
+            } else if (isThirdPersonActive) {
                 val fwdX = sin(playerYaw)
                 val fwdZ = cos(playerYaw)
                 val rightX = -cos(playerYaw)
                 val rightZ = sin(playerYaw)
-                val idealBack = 1.85f
-                val idealRight = 0.42f
-                var safeBack = 0.35f
-                var safeRight = 0.12f
+                // Tight RE-style Over-the-Shoulder camera zoom so player feels right behind her shoulder
+                val idealBack = 1.24f
+                val idealRight = 0.36f
+                var safeBack = 0.32f
+                var safeRight = 0.10f
                 for (step in 1..8) {
                     val frac = step / 8f
                     val tx = playerX - fwdX * (idealBack * frac) + rightX * (idealRight * frac)
                     val tz = playerZ - fwdZ * (idealBack * frac) + rightZ * (idealRight * frac)
-                    if (!collidesWithWorld(tx, tz, 0.24f, playerFloor)) {
+                    if (!collidesWithWorld(tx, tz, 0.22f, playerFloor)) {
                         safeBack = idealBack * frac
                         safeRight = idealRight * frac
                     } else break
                 }
-                finalCamX = playerX - fwdX * safeBack + rightX * safeRight + peekOffX * 0.6f + shakeX
-                finalCamZ = playerZ - fwdZ * safeBack + rightZ * safeRight + peekOffZ * 0.6f
+                finalCamX = playerX - fwdX * safeBack + rightX * safeRight + peekOffX * 0.55f + shakeX
+                finalCamZ = playerZ - fwdZ * safeBack + rightZ * safeRight + peekOffZ * 0.55f
                 val maxCamY = playerGroundY + CorridorMeshBuilder.WALL_HEIGHT + (if (onStair) 1.35f else -0.35f)
-                finalCamY = (playerGroundY + eyeHeight + 0.24f + verticalY + bobY * 0.45f + shakeY).coerceAtMost(maxCamY)
+                finalCamY = (playerGroundY + eyeHeight * 0.98f + 0.14f + verticalY + bobY * 0.42f + shakeY).coerceAtMost(maxCamY)
 
                 val moveMag = hypot(moveForwardInput, moveRightInput)
                 val isRunning = sprintHeld && moveMag > 0.1f && !isCrouching
+                val playerYawDeg = Math.toDegrees(playerYaw.toDouble()).toFloat()
                 billboards.add(
                     BillboardRenderData(
                         kind = BillboardKind.SURVIVOR,
                         x = playerX,
-                        y = playerGroundY + verticalY + (if (moveMag > 0.08f) kotlin.math.abs(sin(headBobPhase)) * 0.05f else 0f),
+                        y = playerGroundY + verticalY + (if (moveMag > 0.08f) kotlin.math.abs(sin(headBobPhase)) * 0.045f else 0f),
                         z = playerZ,
                         width = 0.86f,
                         height = if (isCrouching) 1.24f else 1.72f,
+                        tiltDeg = -moveRightInput * 3.8f,
+                        yawDeg = playerYawDeg,
                         walkPhase = if (moveMag > 0.08f) headBobPhase else 0f,
                         chaseFactor = if (isRunning) 0.9f else if (moveMag > 0.08f) 0.45f else 0f,
-                        emissiveBoost = 0.14f,
+                        emissiveBoost = 0.16f,
                         groundY = playerGroundY
                     )
                 )
@@ -2589,17 +2817,70 @@ class GameSimulation(
                 )
             }
 
-            // 3. Escape Objectives
+            // 3. Escape Objectives (Floating Paper Boats in Ep 3 Derry Rainstorm!)
+            val itemKind = if (level.levelNumber == 15) BillboardKind.PAPER_BOAT else BillboardKind.ITEM
             for (item in items) {
                 val ix = (item.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
                 val iz = (item.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
                 val baseY = floorBaseY(item.floorIndex)
-                val floatY = baseY + 0.82f + sin(elapsedTime * 3.1f + item.x + item.z) * 0.12f
+                val floatY = if (level.levelNumber == 15) {
+                    baseY + 0.28f + sin(elapsedTime * 2.8f + item.x) * 0.05f
+                } else {
+                    baseY + 0.82f + sin(elapsedTime * 3.1f + item.x + item.z) * 0.12f
+                }
                 billboards.add(
                     BillboardRenderData(
-                        kind = BillboardKind.ITEM,
+                        kind = itemKind,
                         x = ix, y = floatY, z = iz,
-                        width = 0.66f, height = 0.66f, emissiveBoost = 0.95f,
+                        width = if (level.levelNumber == 15) 0.78f else 0.66f,
+                        height = if (level.levelNumber == 15) 0.62f else 0.66f,
+                        emissiveBoost = 0.95f,
+                        groundY = baseY
+                    )
+                )
+            }
+
+            // 3b. Ep 3 Storm Drains ('W'), Ep 4/5 Mannequins ('Q'), Ep 4 Security CCTV Console ('T')
+            for (w in stormDrains) {
+                val wx = (w.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                val wz = (w.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                val baseY = floorBaseY(w.floorIndex)
+                billboards.add(
+                    BillboardRenderData(
+                        kind = BillboardKind.STORM_DRAIN,
+                        x = wx, y = baseY + 0.44f, z = wz,
+                        width = 1.05f, height = 0.82f,
+                        emissiveBoost = 0.65f,
+                        groundY = baseY
+                    )
+                )
+            }
+            for (q in mannequins) {
+                val qx = (q.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                val qz = (q.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                val baseY = floorBaseY(q.floorIndex)
+                val nearDist = hypot(qx - playerX, qz - playerZ)
+                billboards.add(
+                    BillboardRenderData(
+                        kind = BillboardKind.MANNEQUIN,
+                        x = qx, y = baseY, z = qz,
+                        width = 0.92f, height = 1.82f,
+                        tiltDeg = if (nearDist < 6.5f) sin(elapsedTime * 3.5f + q.x) * 4.5f else 0f,
+                        emissiveBoost = 0.25f,
+                        groundY = baseY
+                    )
+                )
+            }
+            for (t in cctvMonitors) {
+                val tx = (t.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                val tz = (t.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                val baseY = floorBaseY(t.floorIndex)
+                billboards.add(
+                    BillboardRenderData(
+                        kind = BillboardKind.CCTV_MONITOR,
+                        x = tx, y = baseY + 0.88f, z = tz,
+                        width = 1.12f, height = 0.94f,
+                        emissiveBoost = 0.85f,
                         groundY = baseY
                     )
                 )
@@ -2727,11 +3008,11 @@ class GameSimulation(
                 camX = finalCamX,
                 camY = finalCamY,
                 camZ = finalCamZ,
-                yaw = playerYaw,
-                pitch = playerPitch,
-                rollTilt = totalRoll,
-                flashlightOn = flashlightOn || strobeFlashAlpha > 0.05f || flareFlashAlpha > 0.05f,
-                flashlightIntensity = (flicker + flareFlashAlpha * 1.9f),
+                yaw = finalCamYaw,
+                pitch = finalCamPitch,
+                rollTilt = finalRoll,
+                flashlightOn = flashlightOn || strobeFlashAlpha > 0.05f || flareFlashAlpha > 0.05f || jumpscareActiveNow,
+                flashlightIntensity = finalFlashlightIntensity,
                 nightVisionOn = nightVisionOn,
                 brightnessBoost = brightnessBoost,
                 dreadLevel = dreadLevel,
@@ -3041,6 +3322,8 @@ class GameSimulation(
 
         val nearDoor = if (!isHiding) findNearestInteractiveDoor(2.55f) else null
 
+        val nearCctvPos = if (!isHiding) findNearestInList(cctvMonitors, 2.45f) else null
+
         val (prompt, label) = when {
             isHiding -> {
                 if (hideSpotType == HideSpotType.LOCKER) InteractionPromptType.LEAVE_LOCKER to "EXIT LOCKER"
@@ -3050,6 +3333,7 @@ class GameSimulation(
             findNearestInList(documentNodes.keys.toList(), 2.25f) != null -> InteractionPromptType.PICKUP_DOCUMENT to "READ CLUE FILE"
             findNearestInList(medkits, 2.2f) != null -> InteractionPromptType.PICKUP_MEDKIT to "TAKE MEDKIT"
             findNearestInList(batteries, 2.2f) != null -> InteractionPromptType.PICKUP_BATTERY to "TAKE BATTERY"
+            nearCctvPos != null -> InteractionPromptType.USE_CCTV to "OPEN CCTV MONITOR"
             nearDoor != null -> InteractionPromptType.DOOR_INTERACT to (if (nearDoor.isOpen) "CLOSE DOOR" else if (nearDoor.isBarricaded) "UNBARRICADE & OPEN" else if (nearDoor.isLocked) "UNLOCK & OPEN" else "OPEN DOOR")
             findNearestInList(breakers, 2.3f) != null -> InteractionPromptType.FLIP_BREAKER to "RESET POWER BREAKER"
             exitPos.floorIndex == playerFloor && distanceToCell2D(exitPos) < 2.3f -> {
@@ -3236,7 +3520,15 @@ class GameSimulation(
                 isMultiFloor = level.isMultiFloor,
                 activeFloorGrid = activeGridRows,
                 stairUpPositions = stairUps,
-                stairDownPositions = stairDowns
+                stairDownPositions = stairDowns,
+                jumpscareProgress = if (jumpscareTimer > 0f && jumpscareDuration > 0f) (1f - (jumpscareTimer / jumpscareDuration)).coerceIn(0f, 1f) else 0f,
+                canOpenCctv = nearCctvPos != null,
+                cctvOpen = cctvOpen,
+                cctvFeedIndex = cctvFeedIndex,
+                cctvFeedNames = cctvFeedNames,
+                cctvAnomalyFeedIndex = cctvAnomalyFeedIndex,
+                cctvAnomalyMessage = cctvAnomalyMessage,
+                stormDrainNearby = stormDrainNearby
             )
         )
     }

@@ -290,7 +290,7 @@ fun MainMenuScreen(
                     color = BoneWhite
                 )
                 Text(
-                    text = "COASTAL NIGHT HORROR • 10 KILLERS • 3RD & 1ST PERSON",
+                    text = "COASTAL & USA HORROR • 11 KILLERS • 3RD & 1ST PERSON",
                     style = MaterialTheme.typography.labelSmall,
                     color = AshGray,
                     letterSpacing = 1.5.sp
@@ -316,13 +316,84 @@ fun MainMenuScreen(
                     text = when (settings.selectedMode) {
                         GameMode.CUSTOM_NIGHTMARE -> "HUNT • ${settings.customKillerRoster.size} CUSTOM KILLERS"
                         GameMode.SURVIVAL -> "ENTER SURVIVAL NIGHT"
-                        else -> if (progress.levelRecords[9]?.completed == true) "CONTINUE NIGHTMARE PARTY" else "START NIGHTMARE PARTY (LVL 1)"
+                        else -> if (progress.levelRecords[13]?.completed == true) "CONTINUE USA HORROR EPISODES" else "START EP. 1 • COSTUME SHOP"
                     },
                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
                     letterSpacing = 1.2.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+
+            // USA MULTI-UNIVERSE EPISODES (EP. 1 - 5 QUICK-LAUNCH STRIP)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "USA MULTI-UNIVERSE EPISODES (EP. 1–5)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = BrightScarlet,
+                    letterSpacing = 1.4.sp
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(end = 4.dp)
+                ) {
+                    val episodes = listOf(
+                        Triple(13, "EP. 1 • ART", "COSTUME SHOP"),
+                        Triple(14, "EP. 2 • SANTA", "SILENT NIGHT MOTEL"),
+                        Triple(15, "EP. 3 • IT", "DERRY RAINSTORM"),
+                        Triple(16, "EP. 4 • CCTV", "NIGHT HOSPITAL"),
+                        Triple(17, "EP. 5 • ALL 3", "USA CROSSOVER")
+                    )
+                    items(episodes) { (lvlNum, tagLabel, shortName) ->
+                        val cleared = progress.levelRecords[lvlNum]?.completed == true
+                        Column(
+                            horizontalAlignment = Alignment.Start,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .width(136.dp)
+                                .height(62.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    if (cleared) SafeEmerald.copy(alpha = 0.18f)
+                                    else DeepWine.copy(alpha = 0.72f)
+                                )
+                                .border(
+                                    1.2.dp,
+                                    if (cleared) SafeEmerald else BrightScarlet.copy(alpha = 0.80f),
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .clickable { onSelectLevel(lvlNum) }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("episode_card_${lvlNum}")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = tagLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    color = if (cleared) SafeEmerald else FlickerAmber
+                                )
+                                if (cleared) {
+                                    Icon(
+                                        Icons.Filled.CheckCircle,
+                                        contentDescription = "Cleared",
+                                        tint = SafeEmerald,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = shortName,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                color = BoneWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
             }
 
             // NIGHTMARE PARTY CAMPAIGN (3 LEVELS QUICK-LAUNCH STRIP)
@@ -534,7 +605,7 @@ fun MainMenuScreen(
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .height(38.dp)
+                                        .height(48.dp)
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(if (selected) BloodCrimson else RustSurface)
                                         .border(1.dp, if (selected) FlickerAmber else MutedStone.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
@@ -602,7 +673,7 @@ fun MainMenuScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "10 NIGHTMARE KILLERS (TAP TO CUSTOMIZE)",
+                        text = "11 NIGHTMARE KILLERS (TAP TO CUSTOMIZE)",
                         style = MaterialTheme.typography.labelSmall,
                         color = FlickerAmber,
                         letterSpacing = 1.4.sp
@@ -782,7 +853,7 @@ fun ChapterSelectScreen(
                     Spacer(Modifier.width(4.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "ALL CHAPTERS (1–12)",
+                            "ALL CHAPTERS (1–17)",
                             style = MaterialTheme.typography.headlineSmall,
                             color = BoneWhite,
                             maxLines = 1,
@@ -973,7 +1044,7 @@ fun StalkerDossierScreen(
                 }
                 Spacer(Modifier.width(4.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("10 KILLERS & CUSTOM LAB", style = MaterialTheme.typography.headlineSmall, color = BoneWhite)
+                    Text("11 KILLERS & CUSTOM LAB", style = MaterialTheme.typography.headlineSmall, color = BoneWhite)
                     Text(
                         "Custom Nightmare (${settings.customKillerRoster.size}/5 active) • Upload your own 3D killer photos",
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp),
@@ -1143,7 +1214,8 @@ fun StalkerDossierScreen(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 when {
-                                    killer == KillerType.SAW_MIME -> "HUNT IN CHAPTER 1 (ALSO CH. 12)"
+                                    killer == KillerType.SAW_MIME -> "HUNT IN EP. 1 • COSTUME SHOP (CH. 13)"
+                                    killer == KillerType.SANTA_MIME -> "HUNT IN EP. 2 • SILENT NIGHT MOTEL (CH. 14)"
                                     killer.id <= 7 -> "HUNT IN CHAPTER $playChapter"
                                     else -> "HUNT IN NIGHTMARE HOLLOW (CH. 8)"
                                 },

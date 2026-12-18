@@ -403,6 +403,7 @@ class HorrorAudioEngine(context: Context) {
         GameSoundEvent.BEACON_ALARM -> 1.95f
         GameSoundEvent.BOAT_ENGINE_ROAR -> 1.85f
         GameSoundEvent.PARTY_ALERT_STING -> 1.25f
+        GameSoundEvent.EERIE_WHISPER -> 1.35f
     }
 
     private fun renderVoiceSample(ev: GameSoundEvent, t: Double, rng: Random): Double {
@@ -637,6 +638,14 @@ class HorrorAudioEngine(context: Context) {
                     sin(2.0 * PI * 466.2 * t) * 0.42 +
                     sin(2.0 * PI * 659.2 * t) * 0.34) * exp(-t * 1.9)
                 (scratch + sting) * 0.74
+            }
+            GameSoundEvent.EERIE_WHISPER -> {
+                // Hollow echoing storm-drain breath + creepy clown whistle ("We all float down here...")
+                val env = sin(PI * (t / 1.35).coerceIn(0.0, 1.0))
+                val formant1 = sin(2.0 * PI * (480.0 + sin(2.0 * PI * 6.5 * t) * 85.0) * t)
+                val formant2 = sin(2.0 * PI * (1120.0 - t * 240.0) * t)
+                val breath = noise * (0.48 + 0.35 * sin(2.0 * PI * 4.5 * t))
+                (breath * 0.56 + formant1 * 0.24 + formant2 * 0.16) * env * 0.58
             }
         }
     }

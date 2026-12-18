@@ -389,42 +389,199 @@ fun DocumentReaderModal(
 @Composable
 fun JumpscareOverlay(
     killer: KillerType,
-    textureVersion: Int = 0
+    progress: Float = 0.5f
 ) {
-    var shakeX by remember { mutableFloatStateOf(0f) }
-    var shakeY by remember { mutableFloatStateOf(0f) }
-    var zoom by remember { mutableFloatStateOf(1.06f) }
+    val pulse = (1f - progress * 0.35f).coerceIn(0.45f, 1f)
+    val strobeWhite = if (((progress * 18f).toInt() % 2) == 0 && progress < 0.35f) 0.38f else 0f
 
-    LaunchedEffect(killer) {
-        val rng = Random(System.currentTimeMillis())
-        repeat(32) { step ->
-            shakeX = (rng.nextFloat() - 0.5f) * 52f
-            shakeY = (rng.nextFloat() - 0.5f) * 42f
-            zoom = 1.10f + (step % 3) * 0.09f
-            delay(34)
-        }
-    }
-
-    Box(modifier = Modifier.fillMaxSize().background(VoidBlack).testTag("jumpscare_overlay")) {
-        KillerPortraitImage(
-            killer = killer,
-            contentDescription = killer.displayName,
-            contentScale = ContentScale.Crop,
-            textureVersion = textureVersion,
-            modifier = Modifier
-                .fillMaxSize()
-                .scale(zoom)
-                .offset { IntOffset(shakeX.roundToInt(), shakeY.roundToInt()) }
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        listOf(Color.Transparent, BrightScarlet.copy(alpha = 0.48f), VoidBlack.copy(alpha = 0.86f))
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.radialGradient(
+                    listOf(
+                        Color.White.copy(alpha = strobeWhite),
+                        BrightScarlet.copy(alpha = 0.22f * pulse),
+                        VoidBlack.copy(alpha = 0.88f)
                     )
                 )
+            )
+            .testTag("jumpscare_overlay")
+    ) {
+        Text(
+            text = "! ${killer.displayName} !",
+            style = MaterialTheme.typography.headlineSmall,
+            color = BrightScarlet,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 36.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(VoidBlack.copy(alpha = 0.78f))
+                .border(1.5.dp, BrightScarlet, RoundedCornerShape(8.dp))
+                .padding(horizontal = 16.dp, vertical = 6.dp)
         )
+    }
+}
+
+/**
+ * Episode 4 (Night Shift Hospital): Interactive 4-Camera Security CCTV Monitor Overlay.
+ * Shows live anomaly alerts across 1F Triage, 1F Morgue Corridor, 2F Surgical Ward, and North Stairwell.
+ */
+@Composable
+fun CctvMonitorOverlay(
+    hud: HudSnapshot,
+    onPrevFeed: () -> Unit,
+    onNextFeed: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val cyan = Color(0xFF5CE1E6)
+    val feedNames = hud.cctvFeedNames.ifEmpty {
+        listOf("CAM 01 • 1F TRIAGE LOBBY", "CAM 02 • 1F MORGUE CORRIDOR", "CAM 03 • 2F SURGICAL WARD", "CAM 04 • NORTH STAIRWELL")
+    }
+    val curIdx = hud.cctvFeedIndex.coerceIn(0, feedNames.lastIndex)
+    val hasAnomaly = curIdx == hud.cctvAnomalyFeedIndex
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(VoidBlack.copy(alpha = 0.86f))
+            .displayCutoutPadding()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 440.dp)
+                .testTag("cctv_monitor_overlay"),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF0A1114)),
+            border = BorderStroke(1.8.dp, if (hasAnomaly) BrightScarlet else cyan.copy(alpha = 0.82f))
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "ST. JUDE SECURITY CCTV",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = cyan
+                        )
+                        Text(
+                            text = "${feedNames[curIdx]} • ${hud.bodycamTimeString}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (hasAnomaly) BrightScarlet else SafeEmerald
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.height(48.dp).testTag("cctv_close_button"),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, MutedStone)
+                    ) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close CCTV", tint = BoneWhite, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("EXIT", style = MaterialTheme.typography.labelSmall, color = BoneWhite)
+                    }
+                }
+
+                // Live Surveillance Feed Viewport with scanlines & shifting anomaly silhouette
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(190.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (hasAnomaly) Color(0xFF1B090C) else Color(0xFF081612))
+                        .border(1.2.dp, if (hasAnomaly) BrightScarlet else SafeEmerald.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        // Perspective corridor wireframe walls
+                        val w = size.width
+                        val h = size.height
+                        val insetX = w * 0.28f
+                        val insetY = h * 0.24f
+                        val lineCol = if (hasAnomaly) Color(0x66FF5566) else Color(0x555CE1E6)
+                        drawRect(lineCol, Offset(insetX, insetY), Size(w - insetX * 2f, h - insetY * 2f), style = Stroke(2f))
+                        drawLine(lineCol, Offset.Zero, Offset(insetX, insetY), 2f)
+                        drawLine(lineCol, Offset(w, 0f), Offset(w - insetX, insetY), 2f)
+                        drawLine(lineCol, Offset(0f, h), Offset(insetX, h - insetY), 2f)
+                        drawLine(lineCol, Offset(w, h), Offset(w - insetX, h - insetY), 2f)
+
+                        // Anomaly silhouette: shifted mannequin / Valak shadow in frame!
+                        if (hasAnomaly) {
+                            val shiftX = w * (0.45f + (curIdx % 2) * 0.14f)
+                            drawOval(
+                                color = Color(0xCC050507),
+                                topLeft = Offset(shiftX - 24f, h * 0.26f),
+                                size = Size(48f, h * 0.62f)
+                            )
+                            drawCircle(Color(0xFFEAE5DD), 14f, Offset(shiftX, h * 0.30f))
+                            drawCircle(Color(0xFFFF2438), 3f, Offset(shiftX - 5f, h * 0.29f))
+                            drawCircle(Color(0xFFFF2438), 3f, Offset(shiftX + 5f, h * 0.29f))
+                        } else {
+                            // Calm ward doorway silhouette
+                            drawRect(Color(0x335CE1E6), Offset(w * 0.44f, insetY + 12f), Size(w * 0.12f, h - insetY * 2f - 12f))
+                        }
+
+                        // Horizontal CCTV scanlines
+                        var sy = 0f
+                        while (sy < h) {
+                            drawLine(Color(0x28000000), Offset(0f, sy), Offset(w, sy), 1.5f)
+                            sy += 6f
+                        }
+                    }
+
+                    Text(
+                        text = "REC ● ${if (hasAnomaly) "SIGNAL ANOMALY" else "NOMINAL"}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (hasAnomaly) BrightScarlet else SafeEmerald,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(8.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(VoidBlack.copy(alpha = 0.72f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+
+                Text(
+                    text = if (hasAnomaly) hud.cctvAnomalyMessage else "NO ACTIVE ANOMALIES ON ${feedNames[curIdx]}. SWITCH FEEDS TO SCAN OTHER WINGS.",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                    color = if (hasAnomaly) BrightScarlet else AshGray
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onPrevFeed,
+                        modifier = Modifier.weight(1f).height(48.dp).testTag("cctv_prev_button"),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, cyan.copy(alpha = 0.7f))
+                    ) {
+                        Text("◀ PREV CAM", style = MaterialTheme.typography.labelLarge, color = cyan)
+                    }
+                    Button(
+                        onClick = onNextFeed,
+                        modifier = Modifier.weight(1f).height(48.dp).testTag("cctv_next_button"),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson, contentColor = BoneWhite)
+                    ) {
+                        Text("NEXT CAM ▶", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -737,6 +894,10 @@ fun LevelEscapedOverlay(
                     val nextLabel = when (levelNumber) {
                         9 -> "CONTINUE TO LVL 2 • LIGHTHOUSE"
                         10 -> "CONTINUE TO LVL 3 • FINAL GAUNTLET"
+                        13 -> "CONTINUE TO EP. 2 • SILENT NIGHT MOTEL"
+                        14 -> "CONTINUE TO EP. 3 • DERRY RAINSTORM"
+                        15 -> "CONTINUE TO EP. 4 • NIGHT SHIFT HOSPITAL"
+                        16 -> "CONTINUE TO EP. 5 • USA CROSSOVER"
                         else -> "NEXT CHAPTER (CH. ${levelNumber + 1})"
                     }
                     Button(

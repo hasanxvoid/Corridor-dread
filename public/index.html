@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050508" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>NIGHTMARE HOLLOW: USA — 3D Survival Horror</title>
+  <style>
+    :root {
+      --bg: #050508;
+      --panel: rgba(14, 15, 22, 0.90);
+      --crimson: #c6192c;
+      --scarlet: #ff2e43;
+      --amber: #f5b942;
+      --cyan: #5ce1e6;
+      --emerald: #38d399;
+      --bone: #f2ece4;
+      --ash: #9ba0ad;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg); color: var(--bone);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      touch-action: none;
+    }
+    #gl-canvas { display: block; width: 100vw; height: 100vh; }
+
+    /* VHS / Bodycam Film Grain + Vignette Overlay */
+    #vhs-overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 5;
+      background:
+        radial-gradient(circle at center, transparent 48%, rgba(0, 0, 0, 0.78) 100%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.018) 0px, rgba(0,0,0,0.06) 2px, transparent 4px);
+      transition: box-shadow 0.2s ease;
+    }
+    #damage-flash {
+      position: fixed; inset: 0; pointer-events: none; z-index: 6;
+      background: radial-gradient(circle, transparent 28%, rgba(255, 20, 40, 0.72) 100%);
+      opacity: 0; transition: opacity 0.12s linear;
+    }
+    #thunder-flash {
+      position: fixed; inset: 0; pointer-events: none; z-index: 6;
+      background: rgba(215, 232, 255, 0.78);
+      opacity: 0;
+    }
+
+    /* Main Menu & Modals */
+    .overlay-screen {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at top, rgba(48, 8, 16, 0.92), rgba(5, 5, 8, 0.97));
+      overflow-y: auto;
+    }
+    .hidden { display: none !important; }
+    .menu-card {
+      width: 100%; max-width: 780px;
+      background: var(--panel);
+      border: 1.5px solid rgba(198, 25, 44, 0.65);
+      border-radius: 14px; padding: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+    }
+    .badge-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 11px; letter-spacing: 1.2px; color: var(--cyan); font-weight: 700;
+    }
+    .title { margin: 8px 0 4px; font-size: clamp(24px, 4.5vw, 36px); letter-spacing: 1.6px; color: var(--bone); }
+    .subtitle { margin: 0 0 14px; font-size: 13px; color: var(--ash); line-height: 1.4; }
+    .ep-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .ep-card {
+      text-align: left; cursor: pointer;
+      background: rgba(24, 16, 22, 0.92);
+      border: 1.3px solid rgba(255, 46, 67, 0.45);
+      border-radius: 10px; padding: 11px;
+      color: var(--bone); transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .ep-card:hover, .ep-card.active { border-color: var(--amber); transform: translateY(-2px); background: rgba(65, 16, 24, 0.92); }
+    .ep-tag { font-size: 10px; font-weight: 800; letter-spacing: 1px; color: var(--amber); }
+    .ep-name { font-size: 14px; font-weight: 800; margin: 3px 0; }
+    .ep-desc { font-size: 11.5px; color: var(--ash); line-height: 1.35; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn {
+      cursor: pointer; border: none; border-radius: 8px;
+      min-height: 48px; padding: 0 18px;
+      font-weight: 800; font-size: 13px; letter-spacing: 1px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary { background: var(--crimson); color: var(--bone); flex: 1; min-width: 190px; }
+    .btn-secondary { background: #1d222d; color: var(--cyan); border: 1px solid rgba(92, 225, 230, 0.5); }
+
+    /* In-Game HUD */
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+    .hud-top {
+      position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(8, 10, 14, 0.80);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 8px; padding: 7px 11px;
+      font-size: 11.5px; font-weight: 700; letter-spacing: 0.7px;
+    }
+    .rec-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--scarlet); margin-right: 5px;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.25; } }
+    .bar-wrap { width: 110px; height: 6px; background: rgba(255,255,255,0.15); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; background: var(--emerald); width: 100%; transition: width 0.1s; }
+
+    #banner {
+      position: absolute; top: 82px; left: 50%; transform: translateX(-50%);
+      background: rgba(10, 10, 14, 0.86); border: 1px solid var(--amber);
+      color: var(--amber); padding: 6px 14px; border-radius: 7px;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.9px; text-align: center;
+      max-width: 90vw;
+    }
+    #subtitle-box {
+      position: absolute; bottom: 162px; left: 50%; transform: translateX(-50%);
+      background: rgba(5, 6, 10, 0.88); border: 1px solid rgba(255, 46, 67, 0.7);
+      padding: 7px 14px; border-radius: 8px; max-width: min(92vw, 460px);
+      text-align: center; font-size: 12.5px;
+    }
+    #interact-btn {
+      pointer-events: auto; position: absolute; bottom: 108px; left: 50%; transform: translateX(-50%);
+      min-height: 48px; padding: 0 18px; border-radius: 24px;
+      border: none; background: var(--amber); color: #050508;
+      font-weight: 900; font-size: 12.5px; letter-spacing: 0.8px; cursor: pointer;
+    }
+    #crosshair {
+      position: absolute; top: 50%; left: 50%; width: 7px; height: 7px;
+      transform: translate(-50%, -50%); border-radius: 50%;
+      background: rgba(255, 255, 255, 0.65);
+    }
+    #jumpscare-banner {
+      position: fixed; bottom: 38px; left: 50%; transform: translateX(-50%); z-index: 25;
+      background: rgba(10, 4, 6, 0.84); border: 2px solid var(--scarlet);
+      color: var(--scarlet); font-size: 22px; font-weight: 900; letter-spacing: 2px;
+      padding: 8px 18px; border-radius: 10px;
+    }
+
+    /* Touch Controls (Mobile & Tablet) */
+    #touch-controls { position: fixed; inset: 0; pointer-events: none; z-index: 12; }
+    #joystick-zone {
+      pointer-events: auto; position: absolute;
+      left: 16px; bottom: max(18px, env(safe-area-inset-bottom));
+      width: 124px; height: 124px; border-radius: 50%;
+      background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.25);
+    }
+    #joystick-knob {
+      position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
+      transform: translate(-50%, -50%); border-radius: 50%;
+      background: rgba(245, 185, 66, 0.72); border: 2px solid #fff;
+    }
+    .right-pad {
+      pointer-events: auto; position: absolute;
+      right: 14px; bottom: max(18px, env(safe-area-inset-bottom));
+      display: grid; grid-template-columns: repeat(2, 54px); gap: 8px;
+    }
+    .ctrl-btn {
+      width: 54px; height: 54px; border-radius: 50%;
+      border: 1.5px solid rgba(255,255,255,0.35);
+      background: rgba(12, 14, 20, 0.82); color: var(--bone);
+      font-size: 10px; font-weight: 800; cursor: pointer;
+    }
+    .ctrl-btn.active { border-color: var(--cyan); color: var(--cyan); }
+    .ctrl-btn.sprint { border-color: var(--scarlet); background: rgba(150, 18, 34, 0.78); }
+
+    /* CCTV Modal (Episode 4) */
+    .cctv-screen {
+      width: 100%; height: 210px; border-radius: 10px; margin: 10px 0;
+      border: 1.5px solid var(--emerald); background: #071410;
+      position: relative; overflow: hidden; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; font-family: monospace;
+    }
+    .cctv-screen.anomaly { border-color: var(--scarlet); background: #1c070a; }
+    .cctv-lines {
+      position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(0deg, rgba(0,0,0,0.35) 0px, transparent 3px);
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+  <div id="vhs-overlay"></div>
+  <div id="damage-flash"></div>
+  <div id="thunder-flash"></div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-pill">
+        <div><span class="rec-dot"></span><span id="hud-rec">REC • 02:14:00 AM | USA-SECTOR 4</span></div>
+        <div id="hud-obj" style="color:var(--amber);margin-top:3px;">OBJECTIVES: 0 / 4</div>
+        <div id="hud-zone" style="color:var(--cyan);font-size:10.5px;margin-top:2px;">COSTUME SHOP</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+          <span id="hud-hp" style="color:var(--scarlet);">HP ❤❤❤</span>
+          <div class="bar-wrap"><div id="stamina-bar" class="bar-fill"></div></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;pointer-events:auto;">
+        <button id="btn-cam" class="hud-pill" style="min-height:48px;color:var(--cyan);cursor:pointer;">OTS 3D</button>
+        <button id="btn-fs" class="hud-pill" style="min-height:48px;color:var(--bone);cursor:pointer;">FULL</button>
+        <button id="btn-menu" class="hud-pill" style="min-height:48px;color:var(--amber);cursor:pointer;">MENU</button>
+      </div>
+    </div>
+
+    <div id="crosshair"></div>
+    <div id="banner" class="hidden"></div>
+    <div id="subtitle-box" class="hidden"></div>
+    <button id="interact-btn" class="hidden">[E] INTERACT</button>
+
+    <div id="touch-controls">
+      <div id="joystick-zone"><div id="joystick-knob"></div></div>
+      <div class="right-pad">
+        <button id="btn-light" class="ctrl-btn active">LIGHT</button>
+        <button id="btn-strobe" class="ctrl-btn">STROBE</button>
+        <button id="btn-turn" class="ctrl-btn">180°</button>
+        <button id="btn-sprint" class="ctrl-btn sprint">RUN</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="jumpscare-banner" class="hidden">! ART THE CLOWN !</div>
+
+  <!-- Main Episode Hub -->
+  <div id="menu-screen" class="overlay-screen">
+    <div class="menu-card">
+      <div class="badge-row">
+        <span>USA SURVIVAL HORROR • THREE.JS WEBGL2 (60 FPS)</span>
+        <span style="color:var(--amber);">PC + ANDROID + iOS</span>
+      </div>
+      <h1 class="title">NIGHTMARE HOLLOW: USA</h1>
+      <p class="subtitle">
+        Tight Over-the-Shoulder 3D Female Protagonist + 1st-Person Bodycam Toggle (<b>V</b>).
+        Select any isolated horror universe or face all 3 icons together in Episode 5:
+      </p>
+      <div id="ep-grid" class="ep-grid"></div>
+      <div class="btn-row">
+        <button id="btn-play" class="btn btn-primary">ENTER SELECTED EPISODE</button>
+        <button id="btn-menu-fs" class="btn btn-secondary">FULLSCREEN</button>
+      </div>
+      <p style="font-size:11px;color:var(--ash);margin:12px 0 0;">
+        <b>PC:</b> Click viewport for Mouse Look • WASD Move • Shift Run • F Light • E Interact • V Camera • Q Strobe • X 180° Turn.<br />
+        <b>Phone:</b> Left Joystick + Swipe anywhere right side to Look + Fullscreen landscape or portrait.
+      </p>
+    </div>
+  </div>
+
+  <!-- Episode 4 CCTV Security Monitor Modal -->
+  <div id="cctv-modal" class="overlay-screen hidden">
+    <div class="menu-card" style="max-width:460px;border-color:var(--cyan);">
+      <div class="badge-row">
+        <span id="cctv-title">ST. JUDE SECURITY CCTV</span>
+        <span id="cctv-status" style="color:var(--emerald);">NOMINAL</span>
+      </div>
+      <div id="cctv-screen" class="cctv-screen">
+        <div class="cctv-lines"></div>
+        <div id="cctv-feed-art" style="font-size:44px;">🏥</div>
+        <div id="cctv-feed-msg" style="font-size:12px;margin-top:8px;padding:0 12px;text-align:center;"></div>
+      </div>
+      <div class="btn-row">
+        <button id="cctv-prev" class="btn btn-secondary">◀ PREV</button>
+        <button id="cctv-next" class="btn btn-secondary">NEXT ▶</button>
+        <button id="cctv-close" class="btn btn-primary">EXIT CAM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End / Game Over Modal -->
+  <div id="end-modal" class="overlay-screen hidden">
+    <div class="menu-card" style="max-width:420px;text-align:center;">
+      <h2 id="end-title" class="title" style="font-size:26px;">ESCAPED!</h2>
+      <p id="end-desc" class="subtitle"></p>
+      <div class="btn-row" style="justify-content:center;">
+        <button id="btn-retry" class="btn btn-primary">PLAY AGAIN</button>
+        <button id="btn-end-menu" class="btn btn-secondary">EPISODES</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // =========================================================================
+    // 1. 5 USA HORROR EPISODES DATA (Isolated Universes + Crossover)
+    // =========================================================================
+    const CELL = 2.6;
+    const WALL_H = 3.2;
+
+    const EPISODES = [
+      {
+        id: 1,
+        tag: 'EP. 1 • TERRIFIER UNIVERSE',
+        name: 'Halloween Costume Shop',
+        desc: 'Isolated Art the Clown. Squeaks horn, deadbolts the neon front exit when he spots you.',
+        itemName: 'NEON FUSE',
+        wallColor: 0x261522, floorColor: 0x16121a, fogColor: 0x07040a, fogDensity: 0.145,
+        rain: false, redStrobe: false,
+        killers: ['ART'],
+        map: [
+          '#############',
+          '#P..#I..#..I#',
+          '#.#D#.#D#.#.#',
+          '#...K.....#.#',
+          '###D###D###.#',
+          '#I..#.....#.#',
+          '#.#.#.###.#.#',
+          '#.#...I...#.#',
+          '###D#####D###',
+          '#.....E.....#',
+          '#############'
+        ]
+      },
+      {
+        id: 2,
+        tag: 'EP. 2 • SILENT NIGHT',
+        name: 'Bloody Santa Motel',
+        desc: 'Isolated Bloody Santa Art. Peeks through door cracks, cuts motel lights, charges with chainsaw.',
+        itemName: 'CAR KEY',
+        wallColor: 0x222730, floorColor: 0x181d22, fogColor: 0x04070d, fogDensity: 0.15,
+        rain: false, redStrobe: false,
+        killers: ['SANTA'],
+        map: [
+          '#############',
+          '#P..#..I#...#',
+          '#.#D###D#.#.#',
+          '#...#.....#I#',
+          '#.###D#####.#',
+          '#.#..K....#.#',
+          '#.#.#####.#.#',
+          '#I..#...#..I#',
+          '###D#.#.#D###',
+          '#.....E.....#',
+          '#############'
+        ]
+      },
+      {
+        id: 3,
+        tag: 'EP. 3 • DERRY RAINSTORM',
+        name: 'Storm Drain & Paper Boat',
+        desc: 'Isolated Pennywise. Floating Paper Boats, lightning thunder, and glowing amber eyes in storm drains.',
+        itemName: 'PAPER BOAT',
+        wallColor: 0x172026, floorColor: 0x0e1419, fogColor: 0x03080e, fogDensity: 0.13,
+        rain: true, redStrobe: false,
+        killers: ['PENNYWISE'],
+        map: [
+          '#############',
+          '#P..W...I...#',
+          '#.#.###D#.#.#',
+          '#...#..K#.#I#',
+          '###D#.#.#.###',
+          '#I..#W..#...#',
+          '#.#.###D###.#',
+          '#.#...I...W.#',
+          '###D#####D###',
+          '#.....E.....#',
+          '#############'
+        ]
+      },
+      {
+        id: 4,
+        tag: 'EP. 4 • HOSPITAL CCTV',
+        name: 'Night Shift Hospital',
+        desc: 'St. Jude Red-Strobe Wards, shifting Mannequins & Security CCTV Monitor with live anomalies.',
+        itemName: 'KEYCARD',
+        wallColor: 0x24262b, floorColor: 0x14171c, fogColor: 0x120306, fogDensity: 0.14,
+        rain: false, redStrobe: true,
+        killers: ['VALAK'],
+        map: [
+          '#############',
+          '#P..#I..#..Q#',
+          '#.#D#.#D#.#.#',
+          '#..T..Q..K..#',
+          '###D#####D###',
+          '#I..#...#..I#',
+          '#.#.#.Q.#.#.#',
+          '#.#...I...#.#',
+          '###D#####D###',
+          '#.....E.....#',
+          '#############'
+        ]
+      },
+      {
+        id: 5,
+        tag: 'EP. 5 • USA CROSSOVER',
+        name: 'Motel • Subway • Mall',
+        desc: 'Art the Clown, Bloody Santa & Pennywise hunt simultaneously across connected USA corridors!',
+        itemName: 'MASTER BADGE',
+        wallColor: 0x221620, floorColor: 0x131118, fogColor: 0x08040b, fogDensity: 0.135,
+        rain: false, redStrobe: true,
+        killers: ['ART', 'SANTA', 'PENNYWISE'],
+        map: [
+          '#############',
+          '#P..#I..#..K#',
+          '#.#D#.#D#.#.#',
+          '#...K...Q...#',
+          '###D#####D###',
+          '#I..#...#..I#',
+          '#.#.#.K.#.#.#',
+          '#.#...I...#.#',
+          '###D#####D###',
+          '#.....E.....#',
+          '#############'
+        ]
+      }
+    ];
+
+    const KILLER_PROFILES = {
+      ART: { name: 'ART THE CLOWN', skin: 0xf4f2ee, suit: 0x141418, accent: 0xc9182b, speed: 3.15 },
+      SANTA: { name: 'BLOODY SANTA ART', skin: 0xf4ece6, suit: 0xb01222, accent: 0xf5f5f5, speed: 3.05 },
+      PENNYWISE: { name: 'PENNYWISE', skin: 0xf5efe6, suit: 0x998e82, accent: 0xff2b2b, speed: 3.22 },
+      VALAK: { name: 'VALAK', skin: 0xd8dcd4, suit: 0x0a0b10, accent: 0xffd02e, speed: 3.18 }
+    };
+
+    // =========================================================================
+    // 2. PROCEDURAL WEB AUDIO ENGINE (Horn, Chainsaw, Whisper, Thunder, Stinger)
+    // =========================================================================
+    class HorrorAudio {
+      constructor() { this.ctx = null; }
+      ensure() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      playTone(freq, endFreq, dur, type = 'sawtooth', vol = 0.2) {
+        this.ensure();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(25, endFreq), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + dur);
+      }
+      horn() {
+        this.playTone(620, 480, 0.14, 'square', 0.18);
+        setTimeout(() => this.playTone(760, 520, 0.18, 'square', 0.2), 160);
+      }
+      chainsaw() { this.playTone(95, 165, 0.55, 'sawtooth', 0.22); }
+      pickup() { this.playTone(540, 920, 0.16, 'triangle', 0.16); }
+      strobe() { this.playTone(1200, 220, 0.22, 'sine', 0.24); }
+      whisper() { this.playTone(210, 140, 0.65, 'sine', 0.12); }
+      thunder() { this.playTone(70, 28, 0.9, 'sawtooth', 0.28); }
+      jumpscare() {
+        this.playTone(460, 110, 0.72, 'sawtooth', 0.36);
+        this.playTone(880, 190, 0.68, 'square', 0.26);
+      }
+    }
+    const audio = new HorrorAudio();
+
+    // =========================================================================
+    // 3. THREE.JS WEBGL2 ENGINE & TIGHT OTS 3D FEMALE PROTAGONIST
+    // =========================================================================
+    const canvas = document.getElementById('gl-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = false;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 48);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function makeGridTexture(baseHex, lineHex) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#' + baseHex.toString(16).padStart(6, '0');
+      g.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 240; i++) {
+        g.fillStyle = `rgba(0,0,0,${Math.random() * 0.25})`;
+        g.fillRect(Math.random() * 128, Math.random() * 128, 4, 4);
+      }
+      g.strokeStyle = lineHex; g.lineWidth = 2;
+      g.strokeRect(1, 1, 126, 126);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function buildFemaleSurvivorMesh() {
+      const grp = new THREE.Group();
+      const matJacket = new THREE.MeshStandardMaterial({ color: 0x1e2b3c, roughness: 0.7 });
+      const matJeans = new THREE.MeshStandardMaterial({ color: 0x1b2230, roughness: 0.85 });
+      const matSkin = new THREE.MeshStandardMaterial({ color: 0xd9b098, roughness: 0.65 });
+      const matHair = new THREE.MeshStandardMaterial({ color: 0x241812, roughness: 0.8 });
+
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.78, 0.16), matJeans);
+      legL.position.set(-0.11, 0.39, 0); grp.add(legL);
+      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.78, 0.16), matJeans);
+      legR.position.set(0.11, 0.39, 0); grp.add(legR);
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.56, 0.22), matJacket);
+      torso.position.set(0, 1.06, 0); grp.add(torso);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.24), matSkin);
+      head.position.set(0, 1.48, 0); grp.add(head);
+
+      const hair = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.26), matHair);
+      hair.position.set(0, 1.54, -0.02); grp.add(hair);
+      const bunL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), matHair);
+      bunL.position.set(-0.13, 1.62, -0.06); grp.add(bunL);
+      const bunR = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), matHair);
+      bunR.position.set(0.13, 1.62, -0.06); grp.add(bunR);
+
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.50, 0.12), matJacket);
+      armL.position.set(-0.26, 1.04, 0); grp.add(armL);
+
+      const armR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.50, 0.12), matJacket);
+      armR.position.set(0.26, 1.12, 0.16);
+      armR.rotation.x = -Math.PI * 0.38;
+      grp.add(armR);
+
+      const torch = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.035, 0.20, 8),
+        new THREE.MeshStandardMaterial({ color: 0x333b48, metalness: 0.7, roughness: 0.3 })
+      );
+      torch.rotation.x = Math.PI * 0.5;
+      torch.position.set(0.26, 1.12, 0.42);
+      grp.add(torch);
+
+      grp.userData = { legL, legR, armL, armR, head };
+      return grp;
+    }
+
+    function buildKillerMesh(profileKey) {
+      const p = KILLER_PROFILES[profileKey] || KILLER_PROFILES.ART;
+      const grp = new THREE.Group();
+      const matSuit = new THREE.MeshStandardMaterial({ color: p.suit, roughness: 0.7 });
+      const matSkin = new THREE.MeshStandardMaterial({ color: p.skin, roughness: 0.55 });
+      const matAcc = new THREE.MeshStandardMaterial({ color: p.accent, emissive: p.accent, emissiveIntensity: 0.22 });
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.12, 0.32), matSuit);
+      body.position.y = 0.92; grp.add(body);
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.60, 0.18), matSuit);
+      legL.position.set(-0.14, 0.30, 0); grp.add(legL);
+      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.60, 0.18), matSuit);
+      legR.position.set(0.14, 0.30, 0); grp.add(legR);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.38, 0.32), matSkin);
+      head.position.y = 1.68; grp.add(head);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: profileKey === 'PENNYWISE' ? 0xffaa00 : 0xff1f36 });
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
+      eyeL.position.set(-0.08, 1.72, 0.16); grp.add(eyeL);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
+      eyeR.position.set(0.08, 1.72, 0.16); grp.add(eyeR);
+
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.34), matAcc);
+      trim.position.set(0, 1.16, 0.01); grp.add(trim);
+      if (profileKey === 'ART' || profileKey === 'SANTA') {
+        const hat = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.30, 8), new THREE.MeshStandardMaterial({ color: p.accent }));
+        hat.position.set(0, 2.0, 0); grp.add(hat);
+      }
+      grp.userData = { head, legL, legR };
+      return grp;
+    }
+
+    // =========================================================================
+    // 4. GAME STATE & SIMULATION LOOP
+    // =========================================================================
+    let selectedEpIndex = 0;
+    let activeEp = EPISODES[0];
+    let worldGroup = null;
+    let survivorMesh = null;
+    let flashlight = null;
+    let ambientLight = null;
+    let strobeLight = null;
+    let rainPoints = null;
+
+    let state = {
+      playing: false,
+      thirdPerson: true,
+      flashlightOn: true,
+      hp: 3, stamina: 1,
+      yaw: 0, pitch: 0,
+      px: 3.9, pz: 3.9,
+      collected: 0, totalItems: 4,
+      artLockedExit: false,
+      cctvOpen: false, cctvCam: 0, cctvAnomaly: 2,
+      strobeCd: 0, invulnTimer: 0, jumpscareTimer: 0, jumpscareKiller: null,
+      blackoutTimer: 0, elapsed: 0,
+      items: [], doors: [], drains: [], mannequins: [], cctvs: [], exitPos: null, killers: []
+    };
+
+    const keys = {};
+    let joyF = 0, joyR = 0, sprintHeld = false;
+
+    function isSolidCell(gx, gz) {
+      if (gz < 0 || gz >= activeEp.map.length || gx < 0 || gx >= activeEp.map[0].length) return true;
+      if (activeEp.map[gz][gx] === '#') return true;
+      const d = state.doors.find(dr => dr.gx === gx && dr.gz === gz);
+      return d && !d.open;
+    }
+
+    function collides(wx, wz, r = 0.40) {
+      const pts = [[wx - r, wz - r], [wx + r, wz - r], [wx - r, wz + r], [wx + r, wz + r]];
+      for (const [x, z] of pts) {
+        if (isSolidCell(Math.floor(x / CELL), Math.floor(z / CELL))) return true;
+      }
+      return false;
+    }
+
+    function loadEpisode(epIdx) {
+      activeEp = EPISODES[epIdx];
+      if (worldGroup) scene.remove(worldGroup);
+      worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      scene.background = new THREE.Color(activeEp.fogColor);
+      scene.fog = new THREE.FogExp2(activeEp.fogColor, activeEp.fogDensity);
+
+      ambientLight = new THREE.AmbientLight(activeEp.redStrobe ? 0x3b1218 : 0x1a1e2a, 0.55);
+      worldGroup.add(ambientLight);
+      strobeLight = new THREE.PointLight(0xff1e33, 0, 14);
+      worldGroup.add(strobeLight);
+
+      const wallTex = makeGridTexture(activeEp.wallColor, 'rgba(255,255,255,0.06)');
+      const floorTex = makeGridTexture(activeEp.floorColor, 'rgba(255,255,255,0.05)');
+      const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 });
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: floorTex,
+        roughness: activeEp.rain ? 0.16 : 0.34,
+        metalness: activeEp.rain ? 0.42 : 0.18
+      });
+
+      const rows = activeEp.map.length, cols = activeEp.map[0].length;
+      floorTex.repeat.set(cols, rows);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(cols * CELL, rows * CELL), floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(cols * CELL * 0.5, 0, rows * CELL * 0.5);
+      worldGroup.add(floor);
+
+      if (!activeEp.rain) {
+        const ceil = new THREE.Mesh(new THREE.PlaneGeometry(cols * CELL, rows * CELL), wallMat);
+        ceil.rotation.x = Math.PI / 2;
+        ceil.position.set(cols * CELL * 0.5, WALL_H, rows * CELL * 0.5);
+        worldGroup.add(ceil);
+      }
+
+      state = {
+        playing: true, thirdPerson: true, flashlightOn: true,
+        hp: 3, stamina: 1, yaw: Math.PI, pitch: 0,
+        px: 3.9, pz: 3.9, collected: 0, totalItems: 0,
+        artLockedExit: false, cctvOpen: false, cctvCam: 0, cctvAnomaly: 2,
+        strobeCd: 0, invulnTimer: 0, jumpscareTimer: 0, jumpscareKiller: null,
+        blackoutTimer: 0, elapsed: 0,
+        items: [], doors: [], drains: [], mannequins: [], cctvs: [], exitPos: null, killers: []
+      };
+
+      const killerSpawns = [];
+      for (let gz = 0; gz < rows; gz++) {
+        for (let gx = 0; gx < cols; gx++) {
+          const ch = activeEp.map[gz][gx];
+          const wx = (gx + 0.5) * CELL, wz = (gz + 0.5) * CELL;
+          if (ch === '#') {
+            const box = new THREE.Mesh(new THREE.BoxGeometry(CELL, WALL_H, CELL), wallMat);
+            box.position.set(wx, WALL_H * 0.5, wz);
+            worldGroup.add(box);
+          } else if (ch === 'P') {
+            state.px = wx; state.pz = wz;
+          } else if (ch === 'E') {
+            state.exitPos = { x: wx, z: wz };
+            const gate = new THREE.Mesh(
+              new THREE.BoxGeometry(CELL * 0.68, WALL_H * 0.85, 0.22),
+              new THREE.MeshStandardMaterial({ color: 0x164a32, emissive: 0x20a86b, emissiveIntensity: 0.45 })
+            );
+            gate.position.set(wx, WALL_H * 0.42, wz);
+            worldGroup.add(gate);
+          } else if (ch === 'D') {
+            const doorMesh = new THREE.Mesh(
+              new THREE.BoxGeometry(CELL * 0.92, WALL_H * 0.88, 0.16),
+              new THREE.MeshStandardMaterial({ color: 0x563826, roughness: 0.8 })
+            );
+            doorMesh.position.set(wx, WALL_H * 0.44, wz);
+            worldGroup.add(doorMesh);
+            state.doors.push({ gx, gz, x: wx, z: wz, open: false, locked: false, mesh: doorMesh });
+          } else if (ch === 'I') {
+            const isBoat = activeEp.id === 3;
+            const mesh = isBoat
+              ? new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.56, 4), new THREE.MeshStandardMaterial({ color: 0xf4efe2, emissive: 0x444433 }))
+              : new THREE.Mesh(new THREE.OctahedronGeometry(0.26), new THREE.MeshStandardMaterial({ color: 0xf5b942, emissive: 0xf5b942, emissiveIntensity: 0.65 }));
+            mesh.position.set(wx, isBoat ? 0.24 : 0.95, wz);
+            if (isBoat) mesh.rotation.x = Math.PI * 0.5;
+            worldGroup.add(mesh);
+            state.items.push({ x: wx, z: wz, mesh, taken: false });
+          } else if (ch === 'W') {
+            const grate = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.95), new THREE.MeshStandardMaterial({ color: 0x181c22 }));
+            grate.position.set(wx, 0.04, wz); worldGroup.add(grate);
+            const eyeGlow = new THREE.PointLight(0xff9914, 1.2, 4.5);
+            eyeGlow.position.set(wx, 0.35, wz); worldGroup.add(eyeGlow);
+            state.drains.push({ x: wx, z: wz, whisperCd: 0 });
+          } else if (ch === 'Q') {
+            const m = new THREE.Group();
+            const mb = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.16, 1.35, 8), new THREE.MeshStandardMaterial({ color: 0xded9cf }));
+            mb.position.y = 0.72; m.add(mb);
+            const mh = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshStandardMaterial({ color: 0xeae5dc }));
+            mh.position.y = 1.54; m.add(mh);
+            m.position.set(wx, 0, wz);
+            worldGroup.add(m);
+            state.mannequins.push(m);
+          } else if (ch === 'T') {
+            const desk = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.65), new THREE.MeshStandardMaterial({ color: 0x1d2530 }));
+            desk.position.set(wx, 0.45, wz); worldGroup.add(desk);
+            const scr = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.08), new THREE.MeshStandardMaterial({ color: 0x5ce1e6, emissive: 0x38d399, emissiveIntensity: 0.75 }));
+            scr.position.set(wx, 1.15, wz); worldGroup.add(scr);
+            state.cctvs.push({ x: wx, z: wz });
+          } else if (ch === 'K') {
+            killerSpawns.push({ x: wx, z: wz });
+          }
+        }
+      }
+      state.totalItems = state.items.length;
+
+      // Spawn episode killers
+      activeEp.killers.forEach((kType, idx) => {
+        const sp = killerSpawns[idx % killerSpawns.length] || { x: cols * CELL * 0.5, z: rows * CELL * 0.5 };
+        const mesh = buildKillerMesh(kType);
+        mesh.position.set(sp.x, 0, sp.z);
+        worldGroup.add(mesh);
+        state.killers.push({ type: kType, x: sp.x, z: sp.z, mesh, stunTimer: 0, phase: idx * 1.3 });
+      });
+
+      // Spawn 3D Female Survivor + Spotlight Flashlight
+      survivorMesh = buildFemaleSurvivorMesh();
+      survivorMesh.position.set(state.px, 0, state.pz);
+      worldGroup.add(survivorMesh);
+
+      flashlight = new THREE.SpotLight(0xfff1d6, 3.6, 22, Math.PI * 0.25, 0.45, 1.2);
+      flashlight.target = new THREE.Object3D();
+      worldGroup.add(flashlight);
+      worldGroup.add(flashlight.target);
+
+      // Storm rain particles for Episode 3
+      if (activeEp.rain) {
+        const geo = new THREE.BufferGeometry();
+        const pos = new Float32Array(300 * 3);
+        for (let i = 0; i < 300; i++) {
+          pos[i * 3] = Math.random() * cols * CELL;
+          pos[i * 3 + 1] = Math.random() * 5;
+          pos[i * 3 + 2] = Math.random() * rows * CELL;
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        rainPoints = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x9ac7e8, size: 0.08, transparent: true, opacity: 0.6 }));
+        worldGroup.add(rainPoints);
+      } else {
+        rainPoints = null;
+      }
+
+      document.getElementById('hud-zone').textContent = activeEp.name.toUpperCase();
+      showBanner(`${activeEp.tag} — FIND ${state.totalItems} ${activeEp.itemName}S`, 3.6);
+      updateHud();
+    }
+
+    // =========================================================================
+    // 5. UI, BANNER, CCTV & INPUT BINDING
+    // =========================================================================
+    let bannerTimer = 0, subTimer = 0;
+    function showBanner(text, sec = 2.8) {
+      const b = document.getElementById('banner');
+      b.textContent = text; b.classList.remove('hidden');
+      bannerTimer = sec;
+    }
+    function showSub(speaker, text, sec = 3.2) {
+      const s = document.getElementById('subtitle-box');
+      s.innerHTML = `<b style="color:var(--scarlet)">${speaker}:</b> ${text}`;
+      s.classList.remove('hidden');
+      subTimer = sec;
+    }
+
+    function updateHud() {
+      document.getElementById('hud-obj').textContent = `${activeEp.itemName}S: ${state.collected} / ${state.totalItems}`;
+      document.getElementById('hud-hp').textContent = 'HP ' + '❤'.repeat(Math.max(0, state.hp));
+      document.getElementById('stamina-bar').style.width = `${Math.round(state.stamina * 100)}%`;
+      document.getElementById('btn-cam').textContent = state.thirdPerson ? 'OTS 3D' : '1ST CAM';
+      document.getElementById('btn-light').classList.toggle('active', state.flashlightOn);
+      const sec = Math.floor(state.elapsed);
+      const mm = String(Math.floor(sec / 60) + 14).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      document.getElementById('hud-rec').textContent = `REC • 02:${mm}:${ss} AM | USA-SECTOR 4`;
+    }
+
+    function getNearbyAction() {
+      const item = state.items.find(i => !i.taken && Math.hypot(i.x - state.px, i.z - state.pz) < 1.85);
+      if (item) return { type: 'ITEM', target: item, label: `TAKE ${activeEp.itemName}` };
+      const cctv = state.cctvs.find(c => Math.hypot(c.x - state.px, c.z - state.pz) < 2.3);
+      if (cctv) return { type: 'CCTV', target: cctv, label: 'OPEN SECURITY CCTV' };
+      const door = state.doors.find(d => Math.hypot(d.x - state.px, d.z - state.pz) < 2.35);
+      if (door) return { type: 'DOOR', target: door, label: door.open ? 'CLOSE DOOR' : (door.locked ? 'UNLOCK & OPEN' : 'OPEN DOOR') };
+      if (state.exitPos && Math.hypot(state.exitPos.x - state.px, state.exitPos.z - state.pz) < 2.2) {
+        return state.collected >= state.totalItems
+          ? { type: 'EXIT', label: 'ESCAPE AREA!' }
+          : { type: 'LOCKED', label: `NEED ${state.totalItems - state.collected} MORE` };
+      }
+      return null;
+    }
+
+    function triggerInteract() {
+      if (!state.playing || state.cctvOpen) return;
+      const act = getNearbyAction();
+      if (!act) return;
+      if (act.type === 'ITEM') {
+        act.target.taken = true;
+        act.target.mesh.visible = false;
+        state.collected++;
+        audio.pickup();
+        showBanner(state.collected >= state.totalItems ? 'ALL OBJECTIVES FOUND — RUN TO EXIT GATE!' : `COLLECTED ${activeEp.itemName}!`, 2.6);
+      } else if (act.type === 'DOOR') {
+        act.target.locked = false;
+        act.target.open = !act.target.open;
+        act.target.mesh.rotation.y = act.target.open ? Math.PI * 0.48 : 0;
+        audio.pickup();
+      } else if (act.type === 'CCTV') {
+        openCctv(true);
+      } else if (act.type === 'EXIT') {
+        endRun(true, 'YOU ESCAPED!', `Survived ${activeEp.name} in ${Math.floor(state.elapsed)}s!`);
+      }
+      updateHud();
+    }
+
+    function openCctv(open) {
+      state.cctvOpen = open;
+      document.getElementById('cctv-modal').classList.toggle('hidden', !open);
+      if (open) {
+        state.cctvAnomaly = Math.floor(Math.random() * 4);
+        renderCctv();
+      }
+    }
+    const CCTV_NAMES = ['CAM 01 • 1F TRIAGE', 'CAM 02 • 1F MORGUE', 'CAM 03 • 2F SURGICAL', 'CAM 04 • STAIRWELL'];
+    function renderCctv() {
+      const idx = state.cctvCam;
+      const anomaly = idx === state.cctvAnomaly;
+      document.getElementById('cctv-title').textContent = CCTV_NAMES[idx];
+      document.getElementById('cctv-status').textContent = anomaly ? '⚠ ANOMALY!' : 'NOMINAL';
+      document.getElementById('cctv-status').style.color = anomaly ? 'var(--scarlet)' : 'var(--emerald)';
+      document.getElementById('cctv-screen').classList.toggle('anomaly', anomaly);
+      document.getElementById('cctv-feed-art').textContent = anomaly ? '👻 🧍' : '🏥';
+      document.getElementById('cctv-feed-msg').textContent = anomaly
+        ? 'WARNING: Surgical mannequin shifted position + Valak shadow detected!'
+        : 'Hallway clear. Switch feeds to inspect all 4 hospital sectors.';
+    }
+
+    function triggerStrobe() {
+      if (!state.playing || state.strobeCd > 0) return;
+      state.strobeCd = 5.5;
+      audio.strobe();
+      const flash = document.getElementById('thunder-flash');
+      flash.style.opacity = '0.85'; setTimeout(() => flash.style.opacity = '0', 110);
+      let stunned = 0;
+      for (const k of state.killers) {
+        if (Math.hypot(k.x - state.px, k.z - state.pz) < 9.5) {
+          k.stunTimer = 3.5; stunned++;
+        }
+      }
+      showBanner(stunned ? 'KILLER STUNNED BY STROBE! RUN!' : 'STROBE FIRED!', 2.0);
+    }
+
+    function endRun(won, title, desc) {
+      state.playing = false;
+      if (document.pointerLockElement) document.exitPointerLock();
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('jumpscare-banner').classList.add('hidden');
+      document.getElementById('end-title').textContent = title;
+      document.getElementById('end-title').style.color = won ? 'var(--emerald)' : 'var(--scarlet)';
+      document.getElementById('end-desc').textContent = desc;
+      document.getElementById('end-modal').classList.remove('hidden');
+    }
+
+    // Build Episode Menu
+    const epGrid = document.getElementById('ep-grid');
+    EPISODES.forEach((ep, i) => {
+      const card = document.createElement('button');
+      card.className = 'ep-card' + (i === 0 ? ' active' : '');
+      card.innerHTML = `<div class="ep-tag">${ep.tag}</div><div class="ep-name">${ep.name}</div><div class="ep-desc">${ep.desc}</div>`;
+      card.onclick = () => {
+        selectedEpIndex = i;
+        [...epGrid.children].forEach((c, idx) => c.classList.toggle('active', idx === i));
+      };
+      epGrid.appendChild(card);
+    });
+
+    function startEpisode(idx) {
+      document.getElementById('menu-screen').classList.add('hidden');
+      document.getElementById('end-modal').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      audio.ensure();
+      loadEpisode(idx);
+    }
+
+    document.getElementById('btn-play').onclick = () => startEpisode(selectedEpIndex);
+    document.getElementById('btn-retry').onclick = () => startEpisode(selectedEpIndex);
+    document.getElementById('btn-end-menu').onclick = () => {
+      document.getElementById('end-modal').classList.add('hidden');
+      document.getElementById('menu-screen').classList.remove('hidden');
+    };
+    document.getElementById('btn-menu').onclick = () => {
+      state.playing = false;
+      if (document.pointerLockElement) document.exitPointerLock();
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('menu-screen').classList.remove('hidden');
+    };
+    const toggleFullscreen = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.();
+    };
+    document.getElementById('btn-fs').onclick = toggleFullscreen;
+    document.getElementById('btn-menu-fs').onclick = toggleFullscreen;
+    document.getElementById('btn-cam').onclick = () => { state.thirdPerson = !state.thirdPerson; updateHud(); };
+    document.getElementById('btn-light').onclick = () => { state.flashlightOn = !state.flashlightOn; updateHud(); };
+    document.getElementById('btn-strobe').onclick = triggerStrobe;
+    document.getElementById('btn-turn').onclick = () => { state.yaw += Math.PI; };
+    document.getElementById('interact-btn').onclick = triggerInteract;
+    document.getElementById('cctv-prev').onclick = () => { state.cctvCam = (state.cctvCam + 3) % 4; renderCctv(); };
+    document.getElementById('cctv-next').onclick = () => { state.cctvCam = (state.cctvCam + 1) % 4; renderCctv(); };
+    document.getElementById('cctv-close').onclick = () => openCctv(false);
+
+    const sprintBtn = document.getElementById('btn-sprint');
+    sprintBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); sprintHeld = true; });
+    sprintBtn.addEventListener('pointerup', () => sprintHeld = false);
+    sprintBtn.addEventListener('pointercancel', () => sprintHeld = false);
+
+    // PC Keyboard & PointerLock Mouse Look
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'KeyE') triggerInteract();
+      if (e.code === 'KeyV') { state.thirdPerson = !state.thirdPerson; updateHud(); }
+      if (e.code === 'KeyF') { state.flashlightOn = !state.flashlightOn; updateHud(); }
+      if (e.code === 'KeyQ') triggerStrobe();
+      if (e.code === 'KeyX') state.yaw += Math.PI;
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    canvas.addEventListener('click', () => {
+      if (state.playing && !state.cctvOpen && !('ontouchstart' in window)) {
+        canvas.requestPointerLock?.();
+      }
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (document.pointerLockElement === canvas && state.playing && !state.cctvOpen) {
+        state.yaw -= e.movementX * 0.0024;
+        state.pitch = Math.max(-0.55, Math.min(0.55, state.pitch - e.movementY * 0.0022));
+      }
+    });
+
+    // Mobile Virtual Joystick & Touch-Drag Look
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyId = null, lookId = null, lastLookX = 0, lastLookY = 0;
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (joyId === null) joyId = e.changedTouches[0].identifier;
+    });
+    window.addEventListener('touchstart', (e) => {
+      if (!state.playing || state.cctvOpen) return;
+      for (const t of e.changedTouches) {
+        if (t.target === canvas && lookId === null) {
+          lookId = t.identifier; lastLookX = t.clientX; lastLookY = t.clientY;
+        }
+      }
+    });
+    window.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyId) {
+          const rect = joyZone.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+          const dx = t.clientX - cx, dy = t.clientY - cy;
+          const dist = Math.min(44, Math.hypot(dx, dy));
+          const ang = Math.atan2(dy, dx);
+          const nx = Math.cos(ang) * dist, ny = Math.sin(ang) * dist;
+          joyKnob.style.transform = `translate(calc(-50% + ${nx}px), calc(-50% + ${ny}px))`;
+          joyF = -ny / 44; joyR = nx / 44;
+        } else if (t.identifier === lookId) {
+          state.yaw -= (t.clientX - lastLookX) * 0.0046;
+          state.pitch = Math.max(-0.55, Math.min(0.55, state.pitch - (t.clientY - lastLookY) * 0.0038));
+          lastLookX = t.clientX; lastLookY = t.clientY;
+        }
+      }
+    }, { passive: false });
+    window.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyId) {
+          joyId = null; joyF = 0; joyR = 0;
+          joyKnob.style.transform = 'translate(-50%, -50%)';
+        }
+        if (t.identifier === lookId) lookId = null;
+      }
+    });
+
+    // =========================================================================
+    // 6. MAIN 60 FPS ANIMATION LOOP
+    // =========================================================================
+    let lastTs = performance.now(), walkPhase = 0;
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (!state.playing) {
+        renderer.render(scene, camera);
+        return;
+      }
+      state.elapsed += dt;
+      if (state.strobeCd > 0) state.strobeCd = Math.max(0, state.strobeCd - dt);
+      if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+      if (state.blackoutTimer > 0) state.blackoutTimer = Math.max(0, state.blackoutTimer - dt);
+      if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) document.getElementById('banner').classList.add('hidden'); }
+      if (subTimer > 0) { subTimer -= dt; if (subTimer <= 0) document.getElementById('subtitle-box').classList.add('hidden'); }
+
+      // Player Movement (Keyboard + Touch Joystick)
+      let fwd = joyF + (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+      let rgt = joyR + (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+      const mag = Math.hypot(fwd, rgt);
+      const sprinting = (sprintHeld || keys['ShiftLeft']) && mag > 0.1 && state.stamina > 0.05;
+      if (!state.cctvOpen && state.jumpscareTimer <= 0 && mag > 0.08) {
+        const spd = sprinting ? 4.85 : 2.95;
+        state.stamina = sprinting ? Math.max(0, state.stamina - dt * 0.25) : Math.min(1, state.stamina + dt * 0.16);
+        const nf = fwd / Math.max(1, mag), nr = rgt / Math.max(1, mag);
+        const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+        const rx = Math.cos(state.yaw), rz = -Math.sin(state.yaw);
+        const vx = (fx * nf + rx * nr) * spd * dt;
+        const vz = (fz * nf + rz * nr) * spd * dt;
+        if (!collides(state.px + vx, state.pz)) state.px += vx;
+        if (!collides(state.px, state.pz + vz)) state.pz += vz;
+        walkPhase += dt * (sprinting ? 13 : 8);
+      } else {
+        state.stamina = Math.min(1, state.stamina + dt * 0.24);
+      }
+
+      // Ep 3 Derry Rainstorm Whisper & Rain fall
+      if (rainPoints) {
+        const arr = rainPoints.geometry.attributes.position.array;
+        for (let i = 1; i < arr.length; i += 3) {
+          arr[i] -= dt * 7.5;
+          if (arr[i] < 0) arr[i] = 4.6;
+        }
+        rainPoints.geometry.attributes.position.needsUpdate = true;
+        if (Math.random() < dt * 0.08) {
+          audio.thunder();
+          const tf = document.getElementById('thunder-flash');
+          tf.style.opacity = '0.7'; setTimeout(() => tf.style.opacity = '0', 140);
+        }
+      }
+      for (const dr of state.drains) {
+        if (dr.whisperCd > 0) dr.whisperCd -= dt;
+        if (Math.hypot(dr.x - state.px, dr.z - state.pz) < 2.6 && dr.whisperCd <= 0) {
+          dr.whisperCd = 7;
+          audio.whisper();
+          showSub('PENNYWISE', 'We all float down here... grab the paper boat!');
+        }
+      }
+
+      // Ep 4 Night Shift Hospital Red Strobe
+      if (activeEp.redStrobe && strobeLight) {
+        strobeLight.position.set(state.px, 2.5, state.pz);
+        strobeLight.intensity = 1.1 + Math.sin(state.elapsed * 6.5) * 1.05;
+      }
+
+      // Killers AI & Episode Signatures
+      for (const k of state.killers) {
+        const prof = KILLER_PROFILES[k.type];
+        if (k.stunTimer > 0) {
+          k.stunTimer -= dt;
+          k.mesh.rotation.z = Math.sin(state.elapsed * 20) * 0.14;
+          continue;
+        }
+        k.mesh.rotation.z = 0;
+        const dx = state.px - k.x, dz = state.pz - k.z;
+        const dist = Math.hypot(dx, dz);
+        const angleToPlayer = Math.atan2(dx, dz);
+        k.mesh.rotation.y = angleToPlayer;
+
+        // Ep 1: Art spots player -> squeaks horn + deadbolts exit door!
+        if (k.type === 'ART' && !state.artLockedExit && dist < 8.5) {
+          state.artLockedExit = true;
+          audio.horn();
+          const exitDoor = state.doors[state.doors.length - 1];
+          if (exitDoor) { exitDoor.open = false; exitDoor.locked = true; exitDoor.mesh.rotation.y = 0; }
+          showSub('ART THE CLOWN', '*SQUEAK-HONK!* He grinned and deadbolted the Costume Shop exit!');
+          showBanner('ART HONKED & LOCKED THE EXIT!', 3.2);
+        }
+        // Ep 2: Bloody Santa cuts lights + chainsaw rev!
+        if (k.type === 'SANTA' && dist < 7.8 && state.blackoutTimer <= 0 && Math.random() < dt * 0.45) {
+          state.blackoutTimer = 3.2;
+          audio.chainsaw();
+          showBanner('BLOODY SANTA CUT THE LIGHTS — CHAINSAW REVVING!', 2.6);
+        }
+
+        // Move Killer smoothly toward survivor
+        if (dist > 0.85 && !state.cctvOpen) {
+          const step = prof.speed * dt;
+          const kx = (dx / dist) * step, kz = (dz / dist) * step;
+          if (!collides(k.x + kx, k.z, 0.32)) k.x += kx;
+          if (!collides(k.x, k.z + kz, 0.32)) k.z += kz;
+          k.phase += dt * 9;
+          k.mesh.userData.legL.rotation.x = Math.sin(k.phase) * 0.55;
+          k.mesh.userData.legR.rotation.x = -Math.sin(k.phase) * 0.55;
+          k.mesh.position.set(k.x, Math.abs(Math.sin(k.phase)) * 0.05, k.z);
+        }
+
+        // Jumpscare Impact!
+        if (dist < 1.05 && state.invulnTimer <= 0 && state.jumpscareTimer <= 0) {
+          state.hp--;
+          state.invulnTimer = 2.8;
+          state.jumpscareTimer = state.hp <= 0 ? 1.55 : 0.82;
+          state.jumpscareKiller = k;
+          audio.jumpscare();
+          document.getElementById('damage-flash').style.opacity = '1';
+          setTimeout(() => document.getElementById('damage-flash').style.opacity = '0', 380);
+          document.getElementById('jumpscare-banner').textContent = `! ${prof.name} !`;
+          document.getElementById('jumpscare-banner').classList.remove('hidden');
+          updateHud();
+        }
+      }
+
+      // Update Tight Zoomed 3D Female Survivor & Over-The-Shoulder Camera (or 3D Jumpscare Camera Lock!)
+      if (state.jumpscareTimer > 0 && state.jumpscareKiller) {
+        state.jumpscareTimer -= dt;
+        const jk = state.jumpscareKiller;
+        const dx = state.px - jk.x, dz = state.pz - jk.z;
+        const d = Math.max(0.01, Math.hypot(dx, dz));
+        camera.position.set(jk.x + (dx / d) * 0.92 + (Math.random() - 0.5) * 0.08, 1.52 + (Math.random() - 0.5) * 0.08, jk.z + (dz / d) * 0.92);
+        camera.lookAt(jk.x, 1.62, jk.z);
+        survivorMesh.visible = false;
+        if (state.jumpscareTimer <= 0) {
+          document.getElementById('jumpscare-banner').classList.add('hidden');
+          if (state.hp <= 0) {
+            endRun(false, 'YOU DID NOT SURVIVE', `Caught by ${KILLER_PROFILES[jk.type].name} in ${activeEp.name}.`);
+            return;
+          }
+        }
+      } else {
+        survivorMesh.visible = state.thirdPerson;
+        survivorMesh.position.set(state.px, 0, state.pz);
+        survivorMesh.rotation.y = state.yaw + Math.PI;
+        survivorMesh.userData.legL.rotation.x = Math.sin(walkPhase) * 0.55;
+        survivorMesh.userData.legR.rotation.x = -Math.sin(walkPhase) * 0.55;
+
+        const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+        const rx = Math.cos(state.yaw), rz = -Math.sin(state.yaw);
+        if (state.thirdPerson) {
+          let back = 1.24, right = 0.36;
+          while (back > 0.35 && collides(state.px - fx * back + rx * right, state.pz - fz * back + rz * right, 0.22)) {
+            back -= 0.14; right *= 0.85;
+          }
+          camera.position.set(
+            state.px - fx * back + rx * right,
+            1.62 + Math.sin(walkPhase) * 0.03,
+            state.pz - fz * back + rz * right
+          );
+        } else {
+          camera.position.set(state.px, 1.58 + Math.sin(walkPhase) * 0.045, state.pz);
+        }
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = state.yaw;
+        camera.rotation.x = state.pitch;
+      }
+
+      // Flashlight intensity & blackout handling
+      if (flashlight) {
+        const blackOutMult = state.blackoutTimer > 0 ? 0.18 : 1.0;
+        flashlight.intensity = state.flashlightOn ? 3.8 * blackOutMult : 0;
+        flashlight.position.copy(camera.position);
+        flashlight.target.position.set(
+          camera.position.x - Math.sin(state.yaw) * 6,
+          camera.position.y + Math.sin(state.pitch) * 6,
+          camera.position.z - Math.cos(state.yaw) * 6
+        );
+      }
+
+      // Update Contextual Action Button
+      const act = getNearbyAction();
+      const ibtn = document.getElementById('interact-btn');
+      if (act && !state.cctvOpen && state.jumpscareTimer <= 0) {
+        ibtn.textContent = act.label; ibtn.classList.remove('hidden');
+      } else {
+        ibtn.classList.add('hidden');
+      }
+
+      updateHud();
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

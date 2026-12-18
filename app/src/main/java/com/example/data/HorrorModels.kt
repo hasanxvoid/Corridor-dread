@@ -582,6 +582,44 @@ enum class KillerType(
         ambushBehavior = "Freezes dead still when in your flashlight/camera view, then teleports closer behind you the instant you look away!",
         survivalTip = "Back out of rooms while keeping your eyes glued on Annabelle, then shut & lock the door between you!",
         threatRating = 5
+    ),
+    SANTA_MIME(
+        id = 11,
+        displayName = "BLOODY SANTA ART",
+        epithet = "Silent Night Chainsaw Mime",
+        weapon = "Bloodied Chainsaw & Horn",
+        portraitRes = 0,
+        spriteRes = 0,
+        baseSpeed = 1.94f,
+        chaseSpeed = 3.88f,
+        detectionRange = 13.0f,
+        doorBreakPower = 31f,
+        heightScale = 2.18f,
+        widthScale = 1.46f,
+        strobeVulnerable = true,
+        canIllusionDecoy = false,
+        causesBlackout = true,
+        voicePitch = 0.50f,
+        voiceRate = 0.72f,
+        speakAloud = false,
+        spotDialogues = listOf(
+            "*SQUEAK-HONK!* Bloody Santa Art grins through the snow-dusted doorway!",
+            "*A chainsaw starter cord rips loudly across the motel corridor!*",
+            "*Santa Art wipes crimson snow off his white mime cheek...*"
+        ),
+        stalkDialogues = listOf(
+            "*Jingle bells drag across wet motel tiles... he's peeking through a door crack.*",
+            "*Motel Christmas bulbs snap dark — someone just cut the breaker!*"
+        ),
+        doorSiegeDialogues = listOf(
+            "*CHAINSAW TEETH CHEW THROUGH THE MOTEL DOORFRAME!*",
+            "*Bloody Santa waves mockingly before revving the saw!*"
+        ),
+        attackDialogues = listOf("*BLOODY SANTA ART LUNGES WITH A ROARING CHAINSAW!*"),
+        dossierSummary = "Silent Night variant of Terrifier's Art in a soaked crimson Santa suit. Peeks through cracked motel & bathroom doors, cuts the lights, and ambushes at full chainsaw sprint.",
+        ambushBehavior = "Peeks silently through door cracks, blacks out Christmas lights, then revs his chainsaw into a relentless corridor charge.",
+        survivalTip = "Listen for jingle-bell scrapes and flickering bulbs — lock motel doors early and fire a Stun Flare when he revs!",
+        threatRating = 5
     )
 }
 
@@ -662,6 +700,33 @@ enum class CorridorTheme(
         title = "Terrifier Blood Stairwell",
         fogR = 0.058f, fogG = 0.034f, fogB = 0.036f, fogDensity = 0.084f,
         lightR = 1.0f, lightG = 0.66f, lightB = 0.48f, ambientBoost = 0.27f
+    ),
+    COSTUME_SHOP(
+        title = "USA Halloween Costume Shop",
+        fogR = 0.042f, fogG = 0.028f, fogB = 0.032f, fogDensity = 0.088f,
+        lightR = 1.0f, lightG = 0.62f, lightB = 0.34f, ambientBoost = 0.23f
+    ),
+    SILENT_NIGHT_MOTEL(
+        title = "Silent Night Highway Motel",
+        fogR = 0.028f, fogG = 0.044f, fogB = 0.068f, fogDensity = 0.086f,
+        lightR = 0.96f, lightG = 0.44f, lightB = 0.48f, ambientBoost = 0.24f,
+        isOutdoor = false, hasRain = true
+    ),
+    DERRY_RAINSTORM(
+        title = "Derry Rainstorm Street & Drain",
+        fogR = 0.022f, fogG = 0.032f, fogB = 0.048f, fogDensity = 0.092f,
+        lightR = 0.78f, lightG = 0.88f, lightB = 1.0f, ambientBoost = 0.22f,
+        isOutdoor = true, hasRain = true
+    ),
+    NIGHT_SHIFT_HOSPITAL(
+        title = "USA Night Shift Hospital",
+        fogR = 0.028f, fogG = 0.046f, fogB = 0.044f, fogDensity = 0.088f,
+        lightR = 0.72f, lightG = 0.96f, lightB = 0.86f, ambientBoost = 0.22f
+    ),
+    USA_CROSSOVER_CORRIDOR(
+        title = "USA Crossover: Motel • Subway • Mall",
+        fogR = 0.040f, fogG = 0.026f, fogB = 0.044f, fogDensity = 0.084f,
+        lightR = 1.0f, lightG = 0.68f, lightB = 0.56f, ambientBoost = 0.24f
     );
 
     val isCoastal: Boolean
@@ -741,7 +806,7 @@ data class GameSettings(
     val controlScale: Float = 1.0f,
     val selectedMode: GameMode = GameMode.STORY,
     val selectedDifficulty: Difficulty = Difficulty.NORMAL,
-    val protagonistGender: ProtagonistGender = ProtagonistGender.MALE,
+    val protagonistGender: ProtagonistGender = ProtagonistGender.FEMALE,
     val protagonistOutfit: ProtagonistOutfit = ProtagonistOutfit.PRESS_JACKET,
     val tutorialSeen: Boolean = false,
     val customKillerRoster: Set<KillerType> = setOf(
@@ -799,6 +864,7 @@ enum class InteractionPromptType {
     LEAVE_TABLE,
     DOOR_INTERACT,
     FLIP_BREAKER,
+    USE_CCTV,
     UNLOCK_EXIT,
     EXIT_LOCKED
 }
@@ -907,5 +973,13 @@ data class HudSnapshot(
     val isMultiFloor: Boolean = false,
     val activeFloorGrid: List<String> = emptyList(),
     val stairUpPositions: List<GridPos> = emptyList(),
-    val stairDownPositions: List<GridPos> = emptyList()
+    val stairDownPositions: List<GridPos> = emptyList(),
+    val jumpscareProgress: Float = 0f,
+    val canOpenCctv: Boolean = false,
+    val cctvOpen: Boolean = false,
+    val cctvFeedIndex: Int = 0,
+    val cctvFeedNames: List<String> = emptyList(),
+    val cctvAnomalyFeedIndex: Int = -1,
+    val cctvAnomalyMessage: String = "",
+    val stormDrainNearby: Boolean = false
 )

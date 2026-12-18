@@ -314,6 +314,78 @@ object CorridorMeshBuilder {
         return toMeshBuffer(verts)
     }
 
+    /**
+     * Articulated 3D Over-the-Shoulder Female Protagonist mesh (1.72m tall, oriented facing +Z).
+     * Character's anatomical right side is -X (where she holds her tactical flashlight forward along +Z).
+     * UV coordinates map cleanly to createFemaleSurvivorSprite() AND align with the vertex-shader stride/breathing masks.
+     */
+    fun buildFemaleProtagonist3DMesh(): MeshBuffer {
+        val verts = ArrayList<Float>(1400)
+
+        // Boots & athletic cargo legs (left = +X, right = -X)
+        addMappedBox(verts, 0.04f, 0.00f, -0.09f, 0.17f, 0.18f, 0.12f, 0.53f, 0.88f, 0.65f, 0.97f)
+        addMappedBox(verts, -0.17f, 0.00f, -0.09f, -0.04f, 0.18f, 0.12f, 0.35f, 0.88f, 0.47f, 0.97f)
+        addMappedBox(verts, 0.04f, 0.18f, -0.08f, 0.16f, 0.82f, 0.08f, 0.53f, 0.54f, 0.64f, 0.88f)
+        addMappedBox(verts, -0.16f, 0.18f, -0.08f, -0.04f, 0.82f, 0.08f, 0.36f, 0.54f, 0.47f, 0.88f)
+
+        // Tactical utility belt & hips
+        addMappedBox(verts, -0.17f, 0.81f, -0.09f, 0.17f, 0.91f, 0.09f, 0.35f, 0.50f, 0.65f, 0.55f)
+
+        // Athletic dark cropped coastal jacket torso
+        addMappedBox(verts, -0.19f, 0.91f, -0.10f, 0.19f, 1.34f, 0.10f, 0.32f, 0.27f, 0.68f, 0.50f)
+
+        // Left arm hanging naturally (+X side)
+        addMappedBox(verts, 0.19f, 0.95f, -0.06f, 0.29f, 1.32f, 0.07f, 0.23f, 0.28f, 0.31f, 0.48f)
+        addMappedBox(verts, 0.20f, 0.86f, -0.05f, 0.28f, 0.95f, 0.06f, 0.24f, 0.52f, 0.31f, 0.57f)
+
+        // Right arm (-X side) bent forward holding handheld tactical flashlight (+Z)
+        addMappedBox(verts, -0.29f, 1.08f, -0.05f, -0.19f, 1.32f, 0.09f, 0.69f, 0.28f, 0.77f, 0.43f)
+        addMappedBox(verts, -0.28f, 1.04f, 0.08f, -0.19f, 1.14f, 0.30f, 0.70f, 0.44f, 0.77f, 0.50f)
+        // Right hand + flashlight barrel & lit bezel extending forward
+        addMappedBox(verts, -0.27f, 1.05f, 0.28f, -0.20f, 1.14f, 0.44f, 0.75f, 0.44f, 0.85f, 0.48f)
+        addMappedBox(verts, -0.28f, 1.04f, 0.44f, -0.19f, 1.15f, 0.49f, 0.83f, 0.45f, 0.88f, 0.48f)
+
+        // Neck, head & signature dark chestnut twin-bun hairstyle
+        addMappedBox(verts, -0.05f, 1.34f, -0.05f, 0.05f, 1.42f, 0.05f, 0.46f, 0.23f, 0.54f, 0.27f)
+        addMappedBox(verts, -0.12f, 1.42f, -0.12f, 0.12f, 1.66f, 0.11f, 0.38f, 0.10f, 0.62f, 0.23f)
+        // Left bun (+X) & Right bun (-X)
+        addMappedBox(verts, 0.08f, 1.59f, -0.11f, 0.20f, 1.72f, 0.02f, 0.37f, 0.06f, 0.45f, 0.14f)
+        addMappedBox(verts, -0.20f, 1.59f, -0.11f, -0.08f, 1.72f, 0.02f, 0.55f, 0.06f, 0.63f, 0.14f)
+
+        return toMeshBuffer(verts)
+    }
+
+    private fun addMappedBox(
+        out: ArrayList<Float>,
+        x0: Float, y0: Float, z0: Float,
+        x1: Float, y1: Float, z1: Float,
+        u0: Float, v0: Float, u1: Float, v1: Float
+    ) {
+        addMappedQuad(out, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, 0f, 1f, 0f, u0, v0, u1, v1)
+        addMappedQuad(out, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, 0f, -1f, 0f, u0, v0, u1, v1)
+        addMappedQuad(out, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, 0f, 0f, 1f, u0, v0, u1, v1)
+        addMappedQuad(out, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, 0f, 0f, -1f, u0, v0, u1, v1)
+        addMappedQuad(out, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, -1f, 0f, 0f, u0, v0, u1, v1)
+        addMappedQuad(out, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, 1f, 0f, 0f, u0, v0, u1, v1)
+    }
+
+    private fun addMappedQuad(
+        out: ArrayList<Float>,
+        ax: Float, ay: Float, az: Float,
+        bx: Float, by: Float, bz: Float,
+        cx: Float, cy: Float, cz: Float,
+        dx: Float, dy: Float, dz: Float,
+        nx: Float, ny: Float, nz: Float,
+        u0: Float, v0: Float, u1: Float, v1: Float
+    ) {
+        pushVert(out, ax, ay, az, nx, ny, nz, u0, v0)
+        pushVert(out, bx, by, bz, nx, ny, nz, u0, v1)
+        pushVert(out, cx, cy, cz, nx, ny, nz, u1, v1)
+        pushVert(out, ax, ay, az, nx, ny, nz, u0, v0)
+        pushVert(out, cx, cy, cz, nx, ny, nz, u1, v1)
+        pushVert(out, dx, dy, dz, nx, ny, nz, u1, v0)
+    }
+
     private fun addBox(
         out: ArrayList<Float>,
         x0: Float, y0: Float, z0: Float,

@@ -767,6 +767,304 @@ object LevelCatalog {
                     )
                 )
             )
+        ),
+        LevelConfig(
+            levelNumber = 13,
+            title = "EPISODE 1: COSTUME SHOP",
+            subtitle = "Terrifier Silent Mime Universe",
+            locationBanner = "HALLOWEEN COSTUME SHOP • MILES COUNTY, USA",
+            theme = CorridorTheme.COSTUME_SHOP,
+            primaryKiller = KillerType.SAW_MIME,
+            killers = listOf(KillerType.SAW_MIME),
+            objectiveItemName = "NEON FUSE",
+            difficultyLabel = "EP. 1 • ISOLATED",
+            briefing = "After midnight inside a cramped American Halloween Costume Shop, Art the Clown lurks behind mask racks and plastic curtains. The moment he spots you, he honks his bicycle horn and bolts the front exit — collect 4 Neon Fuses to override the lock!",
+            gridRows = listOf(
+                "#################",
+                "#P..L...#I..L..M#",
+                "#.#.###D#D###.#.#",
+                "#.#..N..L..C#.#.#",
+                "#.###D#####D###.#",
+                "#L..#.......#..L#",
+                "#H.#.#D###D#.#.H#",
+                "#..L....I....L.U#",
+                "#D######D######D#",
+                "#L..K...L...I..L#",
+                "#.#.###D#D###.#.#",
+                "#I.C#...E...#N.G#",
+                "#################"
+            ),
+            roomZones = listOf(
+                RoomZone("CHECKOUT COUNTER", 1, 7, 1, 4),
+                RoomZone("MASK & WIG AISLE", 8, 15, 1, 4),
+                RoomZone("HALLOWEEN PROPS", 1, 15, 5, 8),
+                RoomZone("NEON EXIT CORRIDOR", 1, 15, 9, 11)
+            ),
+            documents = listOf(
+                LoreDocument(
+                    id = "doc_13_1",
+                    chapterNumber = 13,
+                    title = "Costume Shop Closing Shift Receipt",
+                    location = "Mask & Wig Aisle",
+                    body = "12:19 AM: Someone dressed in a dirty black-and-white clown suit stood completely silent by the mannequin rack. No voice, just two bicycle horn squeaks before the neon sign buzzed out."
+                ),
+                LoreDocument(
+                    id = "doc_13_2",
+                    chapterNumber = 13,
+                    title = "Miles County Bolt-Cutter Log",
+                    location = "Neon Exit Corridor",
+                    body = "He deadbolted the front glass doors from the inside so nobody could get out cleanly. Only the backup neon fuse panel by the rear stockroom can pop the magnetic exit latch."
+                )
+            )
+        ),
+        LevelConfig(
+            levelNumber = 14,
+            title = "EPISODE 2: SILENT NIGHT MOTEL",
+            subtitle = "Bloody Santa Chainsaw Universe",
+            locationBanner = "SNOWY HIGHWAY MOTEL • OHIO, USA",
+            theme = CorridorTheme.SILENT_NIGHT_MOTEL,
+            primaryKiller = KillerType.SANTA_MIME,
+            killers = listOf(KillerType.SANTA_MIME),
+            objectiveItemName = "CAR KEY",
+            difficultyLabel = "EP. 2 • ISOLATED",
+            briefing = "Snow blows past flickering motel neon and frost-cracked restroom tiles. Bloody Santa Art peeks silently through door cracks, cuts the corridor breakers, and revs a bloodied chainsaw. Grab 4 Car Keys to escape!",
+            gridRows = listOf(
+                "#################",
+                "#P..L..H#I.L...M#",
+                "#.#.###D#D###.#.#",
+                "#.#..C..L..N#.#.#",
+                "#.###D#####D###.#",
+                "#L..#..###..#..L#",
+                "#H.#.#D...D#.#.U#",
+                "#..L....I....L..#",
+                "#D######D######D#",
+                "#L..I...K...I..L#",
+                "#.##.#D#.#D#.##.#",
+                "#..G#...E...#N.C#",
+                "#################"
+            ),
+            roomZones = listOf(
+                RoomZone("MOTEL OFFICE", 1, 7, 1, 4),
+                RoomZone("ROOM 104 RESTROOM", 8, 15, 1, 4),
+                RoomZone("SNOWY BREEZEWAY", 1, 15, 5, 8),
+                RoomZone("HIGHWAY PARKING EXIT", 1, 15, 9, 11)
+            ),
+            documents = listOf(
+                LoreDocument(
+                    id = "doc_14_1",
+                    chapterNumber = 14,
+                    title = "Motel Night Clerk Note",
+                    location = "Room 104 Restroom",
+                    body = "Room 104 guest reported pale eyes staring through the cracked bathroom door wearing a soaked Santa beard. Moments later every holiday bulb went dark and a chainsaw coughed to life."
+                ),
+                LoreDocument(
+                    id = "doc_14_2",
+                    chapterNumber = 14,
+                    title = "Snowbound Cruiser Tow Slip",
+                    location = "Highway Parking Exit",
+                    body = "The 4 spare master keys for the getaway cruiser were scattered across the motel rooms before the clerk vanished. Watch door cracks before turning corners."
+                )
+            )
+        ),
+        LevelConfig(
+            levelNumber = 15,
+            title = "EPISODE 3: DERRY RAINSTORM",
+            subtitle = "Gutter Jester Boat Universe",
+            locationBanner = "WITCHAM STREET RAINSTORM • MAINE, USA",
+            theme = CorridorTheme.DERRY_RAINSTORM,
+            primaryKiller = KillerType.RED_CLOWN,
+            killers = listOf(KillerType.RED_CLOWN),
+            objectiveItemName = "PAPER BOAT",
+            difficultyLabel = "EP. 3 • ISOLATED",
+            briefing = "Torrential USA storm rain floods the curbs under jagged lightning. Do not linger beside the glowing storm drain grates when Pennywise whispers from the sewer. Recover all 4 floating Paper Boats and flee down the street!",
+            gridRows = listOf(
+                "#################",
+                "#P..L..B#I.L...M#",
+                "#.#.###D#D###.#.#",
+                "#W#..C..L..N#.#W#",
+                "#.###D#####D###.#",
+                "#L..#..###..#..L#",
+                "#H.#.#D.W.D#.#.H#",
+                "#..L..B.I.B..L.U#",
+                "#D######D######D#",
+                "#L..I...K...I..L#",
+                "#.##.#D#.#D#.##.#",
+                "#..G#..W.E..#N.C#",
+                "#################"
+            ),
+            roomZones = listOf(
+                RoomZone("WITCHAM CURB", 1, 7, 1, 4),
+                RoomZone("FLOODED ALLEY", 8, 15, 1, 4),
+                RoomZone("STORM DRAIN JUNCTION", 1, 15, 5, 8),
+                RoomZone("DERRY OVERPASS", 1, 15, 9, 11)
+            ),
+            documents = listOf(
+                LoreDocument(
+                    id = "doc_15_1",
+                    chapterNumber = 15,
+                    title = "Folded Newspaper Boat Scrap",
+                    location = "Flooded Alley",
+                    body = "Waxed newsprint stamped 'S.S. GEORGIE'. Wherever the rain funnels toward the iron storm grates, twin amber eyes reflect back from underneath the street."
+                ),
+                LoreDocument(
+                    id = "doc_15_2",
+                    chapterNumber = 15,
+                    title = "Derry Public Works Flood Alert",
+                    location = "Derry Overpass",
+                    body = "WARNING: Citizens report whispering voices coming up from sewer grates during heavy thunder. Never lean close to red balloons hovering over open drains."
+                )
+            )
+        ),
+        LevelConfig(
+            levelNumber = 16,
+            title = "EPISODE 4: NIGHT SHIFT HOSPITAL",
+            subtitle = "2-Floor CCTV Anomaly Universe",
+            locationBanner = "ST. JUDE MEMORIAL • BLACKWOOD, USA",
+            theme = CorridorTheme.NIGHT_SHIFT_HOSPITAL,
+            primaryKiller = KillerType.VALAK,
+            killers = listOf(KillerType.VALAK, KillerType.HOLLOW_MASK),
+            objectiveItemName = "WARD KEYCARD",
+            difficultyLabel = "EP. 4 • 2 FLOORS",
+            briefing = "Patrol both 1F Emergency and 2F Surgical Wing during a flickering red-strobe night shift. Access the Security CCTV Console on 1F to spot shifting ward mannequins and Valak anomalies across 4 live camera feeds!",
+            gridRows = listOf(
+                "#################",
+                "#P..L..H#I.L...M#",
+                "#.#.###D#D###.#.#",
+                "#.#..C..L....G#.#",
+                "#L...##D#D##...L#",
+                "#.#^#..#T#..#^#.#",
+                "#H...L.....L...U#",
+                "#D######D######D#",
+                "#L..Q...L...K..L#",
+                "#.##.#D#.#D#.##.#",
+                "#..C#...E...#N.H#",
+                "#...L.......L...#",
+                "#################"
+            ),
+            roomZones = listOf(
+                RoomZone("1F TRIAGE LOBBY", 1, 7, 1, 4),
+                RoomZone("1F AMBULANCE BAY", 8, 15, 1, 4),
+                RoomZone("1F CCTV SECURITY DESK", 1, 15, 5, 7),
+                RoomZone("1F MORGUE EXIT", 1, 15, 8, 11)
+            ),
+            documents = listOf(
+                LoreDocument(
+                    id = "doc_16_1",
+                    chapterNumber = 16,
+                    title = "Night Security CCTV Incident Log",
+                    location = "1F Morgue Exit",
+                    body = "03:11 AM: CAM 03 showed three surgical mannequins standing still. When I blinked and switched back from CAM 01, one mannequin stood right under the lens—and Valak was in the frame."
+                ),
+                LoreDocument(
+                    id = "doc_16_2",
+                    chapterNumber = 16,
+                    title = "2F Surgical Wing Quarantine Memo",
+                    location = "2F Surgical Ward",
+                    body = "Stairwells connect 1F Security Desk directly to 2F Surgical Wing. Check your CCTV terminal before heading upstairs so you know which corridor holds an anomaly."
+                )
+            ),
+            floors = listOf(
+                FloorLayer(
+                    floorIndex = 0,
+                    label = "1F EMERGENCY",
+                    baseY = 0f,
+                    gridRows = listOf(
+                        "#################",
+                        "#P..L..H#I.L...M#",
+                        "#.#.###D#D###.#.#",
+                        "#.#..C..L....G#.#",
+                        "#L...##D#D##...L#",
+                        "#.#^#..#T#..#^#.#",
+                        "#H...L.....L...U#",
+                        "#D######D######D#",
+                        "#L..Q...L...K..L#",
+                        "#.##.#D#.#D#.##.#",
+                        "#..C#...E...#N.H#",
+                        "#...L.......L...#",
+                        "#################"
+                    ),
+                    roomZones = listOf(
+                        RoomZone("1F TRIAGE LOBBY", 1, 7, 1, 4),
+                        RoomZone("1F AMBULANCE BAY", 8, 15, 1, 4),
+                        RoomZone("1F CCTV SECURITY DESK", 1, 15, 5, 7),
+                        RoomZone("1F MORGUE EXIT", 1, 15, 8, 11)
+                    )
+                ),
+                FloorLayer(
+                    floorIndex = 1,
+                    label = "2F SURGICAL WING",
+                    baseY = 3.10f,
+                    gridRows = listOf(
+                        "#################",
+                        "#I..L..M#H.L...I#",
+                        "#.#.###D#D###.#.#",
+                        "#.#..Q..L..K.C#.#",
+                        "#L...##D#D##...L#",
+                        "#.#v#..###..#v#.#",
+                        "#H...L..Q..L...U#",
+                        "#D######D######D#",
+                        "#L..I...L...Q..L#",
+                        "#.##.#D#.#D#.##.#",
+                        "#..C#...N...#M.H#",
+                        "#...L.......L...#",
+                        "#################"
+                    ),
+                    roomZones = listOf(
+                        RoomZone("2F SCRUB ROOM", 1, 7, 1, 4),
+                        RoomZone("2F OPERATING SUITE", 8, 15, 1, 4),
+                        RoomZone("2F MANNEQUIN HALL", 1, 15, 5, 8),
+                        RoomZone("2F NORTH WARD", 1, 15, 9, 11)
+                    )
+                )
+            )
+        ),
+        LevelConfig(
+            levelNumber = 17,
+            title = "EPISODE 5: USA CROSSOVER",
+            subtitle = "Motel • Subway • Midnight Mall",
+            locationBanner = "INTERSTATE CROSSOVER SECTOR • USA",
+            theme = CorridorTheme.USA_CROSSOVER_CORRIDOR,
+            primaryKiller = KillerType.SAW_MIME,
+            killers = listOf(KillerType.SAW_MIME, KillerType.SANTA_MIME, KillerType.RED_CLOWN),
+            objectiveItemName = "MASTER BADGE",
+            difficultyLabel = "EP. 5 • CROSSOVER",
+            briefing = "All three nightmares collide inside one connected American horror sector: escape the Motel Wing past Bloody Santa Art, slip through Pennywise's Subway Tunnel, and outrun Art the Clown across the Midnight Mall!",
+            gridRows = listOf(
+                "#################",
+                "#P..L..H#I.L...M#",
+                "#.#.###D#D###.#.#",
+                "#.#..C..L..N#.#.#",
+                "#.###D#####D###.#",
+                "#L..#..###..#..L#",
+                "#H.#.#D.B.D#.#.U#",
+                "#..L....I....L..#",
+                "#D######D######D#",
+                "#L..K..Q.I..K..L#",
+                "#.##.#D#.#D#.##.#",
+                "#I.G#...E...#N.K#",
+                "#################"
+            ),
+            roomZones = listOf(
+                RoomZone("MOTEL WING (BLOODY SANTA)", 1, 15, 1, 4),
+                RoomZone("SUBWAY TUNNEL (PENNYWISE)", 1, 15, 5, 7),
+                RoomZone("MIDNIGHT MALL (ART THE CLOWN)", 1, 15, 8, 11)
+            ),
+            documents = listOf(
+                LoreDocument(
+                    id = "doc_17_1",
+                    chapterNumber = 17,
+                    title = "Interstate Sector Evacuation Order",
+                    location = "Motel Wing",
+                    body = "Three separate USA homicide scenes merged along the old highway corridor: the motel chain, the flooded subway platform, and the shuttered midnight mall."
+                ),
+                LoreDocument(
+                    id = "doc_17_2",
+                    chapterNumber = 17,
+                    title = "Mall Security Emergency Broadcast",
+                    location = "Midnight Mall",
+                    body = "Art the Clown controls the mall shutters, Pennywise haunts the subway tiles, and Bloody Santa stalks the motel wing. Only 4 Master Badges unlock the interstate gate."
+                )
+            )
         )
     )
 

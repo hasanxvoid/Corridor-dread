@@ -234,6 +234,99 @@ object ProceduralTextures {
                     c.drawLine(76f + fi * 5f, 104f, 76f + fi * 6.5f, 84f + kotlin.math.abs(fi) * 4f, paint.apply { strokeWidth = 4.2f })
                 }
             }
+            CorridorTheme.COSTUME_SHOP -> {
+                // Dimly lit USA Halloween Costume Shop: narrow black-and-orange prop shelves + neon OPEN/CLOSED window sign
+                c.drawColor(Color.rgb(52, 42, 38))
+                drawBrickPattern(c, 64, 32, Color.rgb(28, 22, 20), rng)
+                // Dark metal retail costume racks & hanging mask silhouettes
+                paint.color = Color.rgb(24, 22, 26)
+                c.drawRect(14f, 52f, 242f, 228f, paint)
+                paint.color = Color.rgb(44, 36, 32)
+                for (sy in listOf(76f, 128f, 180f)) {
+                    c.drawRect(14f, sy, 242f, sy + 7f, paint)
+                }
+                // Creepy hanging Halloween masks & prop skulls on shelves
+                for (mx in listOf(44f, 98f, 156f, 208f)) {
+                    paint.color = Color.rgb(188, 178, 166)
+                    c.drawOval(mx - 12f, 88f, mx + 12f, 118f, paint)
+                    paint.color = Color.rgb(24, 18, 20)
+                    c.drawCircle(mx - 4f, 99f, 2.5f, paint)
+                    c.drawCircle(mx + 4f, 99f, 2.5f, paint)
+                }
+                // Neon red/amber OPEN / CLOSED storefront sign strip
+                paint.color = Color.argb(190, 255, 58, 42)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 3f
+                c.drawRoundRect(58f, 18f, 198f, 48f, 6f, 6f, paint)
+                paint.style = Paint.Style.FILL
+                paint.textSize = 18f
+                paint.isFakeBoldText = true
+                paint.textAlign = Paint.Align.CENTER
+                c.drawText("COSTUMES • OPEN", 128f, 39f, paint)
+                drawBloodAndGrimeDrips(c, rng, Color.argb(140, 134, 12, 18), 10)
+            }
+            CorridorTheme.SILENT_NIGHT_MOTEL -> {
+                // Snowy USA highway motel & dirty tiled restroom with flickering Christmas string bulbs
+                c.drawColor(Color.rgb(86, 94, 96))
+                paint.color = Color.rgb(66, 78, 78)
+                c.drawRect(0f, 132f, 256f, 256f, paint)
+                drawTileGrid(c, 32, Color.rgb(34, 42, 42), rng, 14, startY = 128)
+                // Dirty cracked motel wood paneling on top
+                for (x in 0 until TEX_SIZE step 24) {
+                    paint.color = if ((x / 24) % 2 == 0) Color.rgb(68, 48, 36) else Color.rgb(54, 38, 28)
+                    c.drawRect(x.toFloat(), 0f, (x + 22).toFloat(), 132f, paint)
+                }
+                // Tangled Christmas string lights (red, green, icy white)
+                paint.color = Color.rgb(18, 24, 18)
+                paint.strokeWidth = 2.5f
+                c.drawLine(0f, 28f, 256f, 38f, paint)
+                val xmas = intArrayOf(Color.rgb(255, 48, 52), Color.rgb(52, 235, 118), Color.rgb(255, 224, 148))
+                for (i in 0 until 6) {
+                    paint.color = xmas[i % xmas.size]
+                    c.drawCircle(20f + i * 44f, 32f + (i % 2) * 8f, 6.5f, paint)
+                }
+                drawBloodAndGrimeDrips(c, rng, Color.argb(165, 142, 14, 18), 16)
+            }
+            CorridorTheme.DERRY_RAINSTORM -> {
+                // Rain-soaked dark USA suburban fence, wet brick garden walls & storm-curb concrete
+                c.drawColor(Color.rgb(42, 48, 56))
+                drawBrickPattern(c, 64, 32, Color.rgb(22, 26, 32), rng)
+                // Wet wooden suburban picket shadow trim
+                paint.color = Color.rgb(30, 34, 40)
+                for (px in 0 until TEX_SIZE step 22) {
+                    c.drawRect(px.toFloat(), 96f, (px + 14).toFloat(), 256f, paint)
+                }
+                // Damp moss & rain runoff streaks
+                drawBloodAndGrimeDrips(c, rng, Color.argb(105, 24, 38, 48), 18)
+                drawBloodAndGrimeDrips(c, rng, Color.argb(95, 128, 18, 22), 6)
+            }
+            CorridorTheme.NIGHT_SHIFT_HOSPITAL -> {
+                // Grimy abandoned USA Night Shift Hospital: scarred tile, red quarantine band, blood wall writing
+                c.drawColor(Color.rgb(92, 108, 104))
+                paint.color = Color.rgb(58, 76, 74)
+                c.drawRect(0f, 124f, 256f, 256f, paint)
+                drawTileGrid(c, 32, Color.rgb(28, 38, 38), rng, 14, startY = 124)
+                paint.color = Color.rgb(156, 28, 34)
+                c.drawRect(0f, 114f, 256f, 124f, paint)
+                // Blood scrawl warning across upper plaster
+                paint.color = Color.argb(180, 152, 16, 20)
+                paint.textSize = 22f
+                paint.isFakeBoldText = true
+                paint.textAlign = Paint.Align.CENTER
+                c.drawText("DON'T BLINK", 128f, 82f, paint)
+                drawBloodAndGrimeDrips(c, rng, Color.argb(145, 124, 12, 18), 14)
+            }
+            CorridorTheme.USA_CROSSOVER_CORRIDOR -> {
+                // Gritty USA Crossover Corridor: subway white/grime tiles + neon mall trim + blood splatters
+                c.drawColor(Color.rgb(88, 86, 84))
+                drawTileGrid(c, 32, Color.rgb(36, 36, 40), rng, 16, startY = 0)
+                // Subway station hazard/neon stripe
+                paint.color = Color.rgb(196, 42, 48)
+                c.drawRect(0f, 98f, 256f, 114f, paint)
+                paint.color = Color.rgb(44, 148, 212)
+                c.drawRect(0f, 114f, 256f, 122f, paint)
+                drawBloodAndGrimeDrips(c, rng, Color.argb(155, 134, 14, 20), 15)
+            }
         }
 
         if (!theme.isOutdoor) {
@@ -367,6 +460,49 @@ object ProceduralTextures {
                 }
                 paint.color = Color.argb(95, 124, 12, 18)
                 c.drawRect(42f, 12f, 68f, 240f, paint)
+            }
+            CorridorTheme.COSTUME_SHOP -> {
+                // Scuffed glossy black-and-gray Halloween shop linoleum floor with wet footprints
+                val t = 64
+                for (y in 0 until TEX_SIZE step t) {
+                    for (x in 0 until TEX_SIZE step t) {
+                        val dark = ((x / t) + (y / t)) % 2 == 0
+                        paint.color = if (dark) Color.rgb(34, 32, 36) else Color.rgb(62, 58, 60)
+                        c.drawRect(x.toFloat(), y.toFloat(), (x + t).toFloat(), (y + t).toFloat(), paint)
+                    }
+                }
+            }
+            CorridorTheme.SILENT_NIGHT_MOTEL -> {
+                // Dirty highway motel restroom & hallway ceramic tiles dusted with slushy snow & crimson tracks
+                drawTileGrid(c, 32, Color.rgb(28, 32, 36), rng, 18)
+                c.drawColor(Color.argb(72, 46, 54, 62))
+                paint.color = Color.argb(85, 206, 222, 236)
+                c.drawOval(34f, 44f, 162f, 134f, paint)
+            }
+            CorridorTheme.DERRY_RAINSTORM -> {
+                // Wet reflective rain-soaked suburban asphalt & storm gutter puddle sheen
+                c.drawColor(Color.rgb(28, 32, 38))
+                paint.color = Color.argb(120, 44, 58, 76)
+                c.drawOval(22f, 36f, 220f, 194f, paint)
+                paint.color = Color.argb(95, 84, 112, 146)
+                c.drawOval(54f, 68f, 184f, 158f, paint)
+                // Yellow faded suburban street lane dash
+                paint.color = Color.argb(135, 178, 142, 44)
+                c.drawRect(118f, 18f, 138f, 92f, paint)
+                c.drawRect(118f, 148f, 138f, 228f, paint)
+            }
+            CorridorTheme.NIGHT_SHIFT_HOSPITAL, CorridorTheme.USA_CROSSOVER_CORRIDOR -> {
+                // Wet grimy checkered hospital / subway-mall tile floor
+                val t = 42
+                for (y in 0 until TEX_SIZE step t) {
+                    for (x in 0 until TEX_SIZE step t) {
+                        val dark = ((x / t) + (y / t)) % 2 == 0
+                        paint.color = if (dark) Color.rgb(42, 48, 50) else Color.rgb(74, 80, 82)
+                        c.drawRect(x.toFloat(), y.toFloat(), (x + t).toFloat(), (y + t).toFloat(), paint)
+                    }
+                }
+                paint.color = Color.argb(72, 24, 34, 42)
+                c.drawOval(44f, 62f, 210f, 190f, paint)
             }
         }
 
@@ -1041,6 +1177,60 @@ object ProceduralTextures {
                     c.drawRect(cx + 88f, bodyTop + 148f, cx + 106f, bodyTop + 216f, p)
                 }
             }
+            com.example.data.KillerType.SANTA_MIME -> {
+                // BLOODY SANTA ART: Soaked crimson Santa coat + white fur trim + chalk-white mime face + tiny hat + chainsaw
+                p.color = Color.rgb(138, 18, 24)
+                c.drawRoundRect(cx - 106f, bodyTop, cx + 106f, bodyBot, 38f, 38f, p)
+                // Bloodstained white Santa fur center trim & collar
+                p.color = Color.rgb(218, 212, 206)
+                c.drawRect(cx - 22f, bodyTop + 6f, cx + 22f, bodyBot - 16f, p)
+                c.drawRoundRect(cx - 72f, bodyTop - 6f, cx + 72f, bodyTop + 28f, 16f, 16f, p)
+                // Heavy black belt & tarnished gold buckle
+                p.color = Color.rgb(18, 16, 18)
+                c.drawRect(cx - 98f, bodyTop + 108f, cx + 98f, bodyTop + 134f, p)
+                p.color = Color.rgb(198, 162, 58)
+                c.drawRect(cx - 24f, bodyTop + 104f, cx + 24f, bodyTop + 138f, p)
+                // Heavy dark blood splatters across coat & fur
+                p.color = Color.argb(190, 88, 6, 10)
+                c.drawOval(cx - 64f, bodyTop + 34f, cx + 18f, bodyTop + 98f, p)
+                c.drawCircle(cx + 42f, bodyTop + 68f, 24f, p)
+                // Chalk-white mime face
+                p.color = Color.rgb(232, 228, 224)
+                c.drawOval(cx - headR * 0.84f, headY - headR, cx + headR * 0.84f, headY + headR * 0.96f, p)
+                // Bloodstained fake Santa beard
+                p.color = Color.rgb(220, 216, 212)
+                c.drawArc(cx - headR * 0.86f, headY + 4f, cx + headR * 0.86f, headY + headR * 1.32f, 0f, 180f, true, p)
+                p.color = Color.argb(165, 146, 12, 18)
+                c.drawOval(cx - 28f, headY + 24f, cx + 22f, headY + 66f, p)
+                // Classic Art the Clown blackened eyes, sharp black eyebrows, black nose & sadistic grin
+                p.color = Color.rgb(16, 14, 18)
+                c.drawOval(cx - headR * 0.48f, headY - 16f, cx - headR * 0.14f, headY + 8f, p)
+                c.drawOval(cx + headR * 0.14f, headY - 16f, cx + headR * 0.48f, headY + 8f, p)
+                p.color = Color.rgb(255, 62, 52)
+                c.drawCircle(cx - headR * 0.31f, headY - 4f, 4f, p)
+                c.drawCircle(cx + headR * 0.31f, headY - 4f, 4f, p)
+                p.color = Color.rgb(18, 16, 20)
+                c.drawCircle(cx, headY + 8f, 6.5f, p)
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 5f
+                c.drawArc(cx - 28f, headY + 8f, cx + 28f, headY + 34f, 10f, 160f, false, p)
+                p.style = Paint.Style.FILL
+                // Signature tiny red Santa hat perched sideways on top
+                p.color = Color.rgb(168, 18, 24)
+                c.drawArc(cx - 32f, headY - headR * 1.46f, cx + 24f, headY - headR * 0.72f, 180f, 180f, true, p)
+                p.color = Color.rgb(232, 228, 224)
+                c.drawRoundRect(cx - 36f, headY - headR * 1.06f, cx + 26f, headY - headR * 0.84f, 8f, 8f, p)
+                c.drawCircle(cx + 26f, headY - headR * 1.38f, 9f, p)
+                if (!isPortrait) {
+                    // Bloodstained chainsaw held low in right hand
+                    p.color = Color.rgb(168, 26, 30)
+                    c.drawRoundRect(cx + 24f, bodyTop + 86f, cx + 88f, bodyTop + 128f, 10f, 10f, p)
+                    p.color = Color.rgb(176, 182, 190)
+                    c.drawRoundRect(cx + 76f, bodyTop + 96f, w - 8f, bodyTop + 116f, 8f, 8f, p)
+                    p.color = Color.argb(190, 152, 12, 18)
+                    c.drawRect(cx + 104f, bodyTop + 96f, w - 14f, bodyTop + 116f, p)
+                }
+            }
             else -> {
                 // ANNABELLE: Victorian cursed porcelain doll with crimson ribbon, pigtails & cracked cheeks
                 p.color = Color.rgb(214, 206, 196)
@@ -1242,6 +1432,115 @@ object ProceduralTextures {
         c.drawOval(132f, 118f, 162f, 160f, p)
         c.drawOval(98f, 188f, 130f, 232f, p)
         addSurfaceNoise(bmp, rng, 10)
+        return bmp
+    }
+
+    /** Folded S.S. Georgie-style newspaper Paper Boat floating in Derry rainwater. */
+    fun createPaperBoatTexture(): Bitmap {
+        val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.shader = RadialGradient(
+            64f, 68f, 56f,
+            intArrayOf(Color.argb(190, 168, 224, 255), Color.TRANSPARENT),
+            null, Shader.TileMode.CLAMP
+        )
+        c.drawCircle(64f, 68f, 56f, p)
+        p.shader = null
+        // Paper boat hull & center sail triangle
+        p.color = Color.rgb(236, 232, 220)
+        val hull = android.graphics.Path().apply {
+            moveTo(16f, 72f)
+            lineTo(112f, 72f)
+            lineTo(92f, 102f)
+            lineTo(36f, 102f)
+            close()
+        }
+        c.drawPath(hull, p)
+        p.color = Color.rgb(218, 214, 200)
+        val sail = android.graphics.Path().apply {
+            moveTo(38f, 72f)
+            lineTo(64f, 26f)
+            lineTo(90f, 72f)
+            close()
+        }
+        c.drawPath(sail, p)
+        p.color = Color.rgb(168, 34, 42)
+        p.textSize = 11f
+        p.isFakeBoldText = true
+        p.textAlign = Paint.Align.CENTER
+        c.drawText("GEORGIE", 64f, 92f, p)
+        return bmp
+    }
+
+    /** Pitch-black Derry curb Storm Drain grate with glowing Pennywise eyes inside! */
+    fun createStormDrainTexture(): Bitmap {
+        val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = Color.rgb(34, 38, 44)
+        c.drawRoundRect(8f, 24f, 120f, 112f, 8f, 8f, p)
+        p.color = Color.rgb(6, 7, 10)
+        c.drawRect(18f, 44f, 110f, 100f, p)
+        // Iron storm grate bars
+        p.color = Color.rgb(48, 54, 60)
+        for (x in 28..100 step 16) {
+            c.drawRect(x.toFloat(), 44f, (x + 5).toFloat(), 100f, p)
+        }
+        // Glowing amber-yellow Pennywise eyes inside the pitch-black drain!
+        p.shader = RadialGradient(48f, 72f, 16f, Color.rgb(255, 224, 64), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        c.drawCircle(48f, 72f, 16f, p)
+        p.shader = RadialGradient(80f, 72f, 16f, Color.rgb(255, 224, 64), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        c.drawCircle(80f, 72f, 16f, p)
+        p.shader = null
+        p.color = Color.rgb(255, 244, 156)
+        c.drawCircle(48f, 72f, 4.5f, p)
+        c.drawCircle(80f, 72f, 4.5f, p)
+        return bmp
+    }
+
+    /** Eerie USA Hospital / Mall Mannequin standing stiffly in red-strobe corridors. */
+    fun createMannequinTexture(): Bitmap {
+        val bmp = Bitmap.createBitmap(192, 384, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val cx = 96f
+        p.color = Color.rgb(198, 192, 184)
+        c.drawOval(cx - 26f, 18f, cx + 26f, 76f, p)
+        c.drawRect(cx - 10f, 74f, cx + 10f, 98f, p)
+        c.drawRoundRect(cx - 42f, 96f, cx + 42f, 212f, 18f, 18f, p)
+        // Stiff slightly posed mannequin arms & legs
+        c.drawRoundRect(cx - 60f, 102f, cx - 40f, 208f, 10f, 10f, p)
+        c.drawRoundRect(cx + 40f, 102f, cx + 66f, 196f, 10f, 10f, p)
+        c.drawRoundRect(cx - 32f, 212f, cx - 8f, 366f, 10f, 10f, p)
+        c.drawRoundRect(cx + 8f, 212f, cx + 32f, 366f, 10f, 10f, p)
+        // Blank hollow painted eyes & cracked face shadow
+        p.color = Color.rgb(42, 38, 38)
+        c.drawCircle(cx - 10f, 44f, 3.5f, p)
+        c.drawCircle(cx + 10f, 44f, 3.5f, p)
+        p.strokeWidth = 2f
+        c.drawLine(cx + 6f, 24f, cx + 14f, 58f, p)
+        return bmp
+    }
+
+    /** Security Office glowing green/cyan CCTV Console monitor for Episode 4. */
+    fun createCctvMonitorTexture(): Bitmap {
+        val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = Color.rgb(34, 40, 46)
+        c.drawRoundRect(16f, 22f, 112f, 96f, 8f, 8f, p)
+        p.color = Color.rgb(12, 34, 30)
+        c.drawRect(24f, 30f, 104f, 86f, p)
+        p.color = Color.rgb(52, 232, 168)
+        p.textSize = 16f
+        p.isFakeBoldText = true
+        p.textAlign = Paint.Align.CENTER
+        c.drawText("CCTV", 64f, 58f, p)
+        p.textSize = 11f
+        c.drawText("CAM-01", 64f, 76f, p)
+        p.color = Color.rgb(220, 44, 54)
+        c.drawCircle(94f, 38f, 4f, p)
         return bmp
     }
 }

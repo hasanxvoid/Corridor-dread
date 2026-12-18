@@ -99,12 +99,17 @@ class HorrorGLRenderer(
     private var shadowTex = 0
     private var survivorTex = 0
     private var boatTex = 0
+    private var paperBoatTex = 0
+    private var stormDrainTex = 0
+    private var mannequinTex = 0
+    private var cctvTex = 0
     private val killerTextures = HashMap<KillerType, Int>()
 
     private var levelGpuMeshes: LevelGpuMeshes? = null
     private var doorMesh: GpuMesh? = null
     private var billboardMesh: GpuMesh? = null
     private var characterMesh: GpuMesh? = null
+    private var survivor3DMesh: GpuMesh? = null
     private var shadowMesh: GpuMesh? = null
     private var loadedLevelNumber = -1
     private var loadedKillerTexVersion = -1
@@ -165,6 +170,7 @@ class HorrorGLRenderer(
         doorMesh = uploadVbo(CorridorMeshBuilder.buildDoorPanelMesh())
         billboardMesh = uploadVbo(CorridorMeshBuilder.buildUnitBillboard())
         characterMesh = uploadVbo(CorridorMeshBuilder.buildArticulatedCharacterMesh(8, 14))
+        survivor3DMesh = uploadVbo(CorridorMeshBuilder.buildFemaleProtagonist3DMesh())
         shadowMesh = uploadVbo(CorridorMeshBuilder.buildFloorShadowQuad())
 
         furnitureTex = uploadBitmap(ProceduralTextures.createFurnitureTexture(), repeat = false)
@@ -188,6 +194,10 @@ class HorrorGLRenderer(
         shadowTex = uploadBitmap(ProceduralTextures.createContactShadowTexture(), repeat = false)
         survivorTex = uploadBitmap(ProceduralTextures.createFemaleSurvivorSprite(), repeat = false)
         boatTex = uploadBitmap(ProceduralTextures.createSpeedboatTexture(), repeat = false)
+        paperBoatTex = uploadBitmap(ProceduralTextures.createPaperBoatTexture(), repeat = false)
+        stormDrainTex = uploadBitmap(ProceduralTextures.createStormDrainTexture(), repeat = false)
+        mannequinTex = uploadBitmap(ProceduralTextures.createMannequinTexture(), repeat = false)
+        cctvTex = uploadBitmap(ProceduralTextures.createCctvMonitorTexture(), repeat = false)
 
         killerTextures.clear()
         reloadKillerTextures(deleteExisting = false)
@@ -365,7 +375,11 @@ class HorrorGLRenderer(
         drawGpuMesh(levelMeshes.walls, wallTex)
 
         // Wet / polished floors catch stronger flashlight & lamp specular sheen
-        GLES20.glUniform1f(uSpecStrengthLoc, (if (theme.hasRain) 0.72f else 0.46f) * specScale)
+        val isWetOrPolished = theme.hasRain ||
+            theme == com.example.data.CorridorTheme.COSTUME_SHOP ||
+            theme == com.example.data.CorridorTheme.NIGHT_SHIFT_HOSPITAL ||
+            theme == com.example.data.CorridorTheme.USA_CROSSOVER_CORRIDOR
+        GLES20.glUniform1f(uSpecStrengthLoc, (if (isWetOrPolished) 0.78f else 0.46f) * specScale)
         drawGpuMesh(levelMeshes.floors, floorTex)
 
         GLES20.glUniform1f(uSpecStrengthLoc, 0.12f * specScale)
@@ -465,6 +479,10 @@ class HorrorGLRenderer(
                 BillboardKind.KILLER -> killerTextures[sp.killerType] ?: continue
                 BillboardKind.SURVIVOR -> survivorTex
                 BillboardKind.BOAT -> boatTex
+                BillboardKind.PAPER_BOAT -> paperBoatTex
+                BillboardKind.STORM_DRAIN -> stormDrainTex
+                BillboardKind.MANNEQUIN -> mannequinTex
+                BillboardKind.CCTV_MONITOR -> cctvTex
                 BillboardKind.ITEM -> itemTex
                 BillboardKind.DOCUMENT -> documentTex
                 BillboardKind.BREAKER -> breakerTex
@@ -474,6 +492,33 @@ class HorrorGLRenderer(
                 BillboardKind.LAMP -> lampTex
                 BillboardKind.BALLOON -> balloonTex
                 BillboardKind.PARTICLE -> particleTex
+            }
+
+            if (sp.kind == BillboardKind.SURVIVOR) {
+                val s3d = survivor3DMesh
+                Matrix.setIdentityM(modelMatrix, 0)
+                Matrix.translateM(modelMatrix, 0, sp.x, sp.y, sp.z)
+                Matrix.rotateM(modelMatrix, 0, sp.yawDeg, 0f, 1f, 0f)
+                if (sp.tiltDeg != 0f) {
+                    Matrix.rotateM(modelMatrix, 0, sp.tiltDeg, 0f, 0f, 1f)
+                }
+                if (s3d != null && s3d.vertexCount > 0) {
+                    val scaleY = (sp.height / 1.72f).coerceIn(0.62f, 1.15f)
+                    Matrix.scaleM(modelMatrix, 0, 1.0f, scaleY, 1.0f)
+                    Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
+                    GLES20.glUniformMatrix4fv(uModelLoc, 1, false, modelMatrix, 0)
+                    GLES20.glUniformMatrix4fv(uMvpLoc, 1, false, mvpMatrix, 0)
+                    GLES20.glUniform1f(uEmissiveBoostLoc, sp.emissiveBoost)
+                    GLES20.glUniform3f(uTintLoc, sp.tintR, sp.tintG, sp.tintB)
+                    GLES20.glUniform1f(uIsBillboardLoc, 0f)
+                    GLES20.glUniform1f(uIsKillerLoc, 0.6f)
+                    GLES20.glUniform4f(uAnimParamsLoc, sp.walkPhase, sp.chaseFactor, 0f, 0f)
+                    GLES20.glEnable(GLES20.GL_CULL_FACE)
+                    drawGpuMesh(s3d, texId)
+                    GLES20.glDisable(GLES20.GL_CULL_FACE)
+                    GLES20.glUniform1f(uIsBillboardLoc, 1f)
+                    continue
+                }
             }
 
             val angleRad = atan2(camX - sp.x, camZ - sp.z)
@@ -498,7 +543,7 @@ class HorrorGLRenderer(
                 GLES20.glUniform4f(uAnimParamsLoc, sp.walkPhase, sp.chaseFactor, sp.headTwitch, sp.lungeAmount)
                 drawGpuMesh(kMesh, texId)
             } else if (sp.kind == BillboardKind.SURVIVOR) {
-                // Articulated 3rd-person survivor (0.6 = animated walk/sprint, cool tactical rim, no red killer eyes)
+                // Fallback articulated survivor
                 GLES20.glUniform1f(uIsKillerLoc, 0.6f)
                 GLES20.glUniform4f(uAnimParamsLoc, sp.walkPhase, sp.chaseFactor, 0f, 0f)
                 drawGpuMesh(kMesh, texId)

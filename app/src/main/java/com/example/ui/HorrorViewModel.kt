@@ -140,13 +140,12 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
     fun startRecommendedLevel() {
         val mode = _uiState.value.settings.selectedMode
         if (mode == GameMode.CUSTOM_NIGHTMARE || mode == GameMode.SURVIVAL) {
-            startLevel(9)
+            startLevel(17)
             return
         }
         val records = _uiState.value.progress.levelRecords
-        // Prioritize the 3-Level Nightmare Party: Blackwood Coast campaign (Levels 9 -> 10 -> 11), then classic chapters
-        val nextCoastal = listOf(9, 10, 11).firstOrNull { lvl -> records[lvl]?.completed != true }
-        startLevel(nextCoastal ?: 9)
+        val nextEpisode = listOf(13, 14, 15, 16, 17, 9, 10, 11).firstOrNull { lvl -> records[lvl]?.completed != true }
+        startLevel(nextEpisode ?: 13)
     }
 
     fun startLevel(levelNumber: Int) {

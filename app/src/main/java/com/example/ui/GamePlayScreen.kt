@@ -161,6 +161,7 @@ fun GamePlayScreen(
     BackHandler {
         when {
             state.inGameSettingsOpen -> onCloseSettings()
+            hud.cctvOpen -> simulation.toggleCctv(false)
             hud.equipmentWheelOpen -> simulation.toggleEquipmentWheel()
             state.showTutorialOverlay -> onDismissTutorial()
             hud.activeDocument != null -> simulation.dismissDocumentModal()
@@ -198,7 +199,7 @@ fun GamePlayScreen(
     }
 
     val controlsBlocked = state.isPaused || state.showBriefingOverlay || state.showTutorialOverlay ||
-        state.inGameSettingsOpen || hud.equipmentWheelOpen || hud.died || hud.escaped || hud.activeDocument != null
+        state.inGameSettingsOpen || hud.equipmentWheelOpen || hud.cctvOpen || hud.died || hud.escaped || hud.activeDocument != null
 
     Box(modifier = Modifier.fillMaxSize().background(VoidBlack)) {
         // 1. Live 9:16 Portrait Hardware-Accelerated 3D OpenGL ES 2.0 Blackwood Viewport
@@ -477,7 +478,7 @@ fun GamePlayScreen(
                         InteractionPromptType.UNLOCK_EXIT, InteractionPromptType.PICKUP_MEDKIT -> SafeEmerald
                         InteractionPromptType.EXIT_LOCKED -> BrightScarlet
                         InteractionPromptType.PICKUP_ITEM, InteractionPromptType.PICKUP_DOCUMENT, InteractionPromptType.FLIP_BREAKER -> FlickerAmber
-                        InteractionPromptType.PICKUP_BATTERY -> Color(0xFF60E0FF)
+                        InteractionPromptType.PICKUP_BATTERY, InteractionPromptType.USE_CCTV -> Color(0xFF5CE1E6)
                         else -> BoneWhite
                     }
                     val icon = when (hud.interactionPrompt) {
@@ -488,6 +489,7 @@ fun GamePlayScreen(
                         InteractionPromptType.ENTER_LOCKER, InteractionPromptType.HIDE_UNDER_TABLE -> Icons.Filled.VisibilityOff
                         InteractionPromptType.LEAVE_LOCKER, InteractionPromptType.LEAVE_TABLE -> Icons.Filled.MeetingRoom
                         InteractionPromptType.FLIP_BREAKER -> Icons.Filled.Power
+                        InteractionPromptType.USE_CCTV -> Icons.Filled.Videocam
                         else -> Icons.Filled.DoorFront
                     }
                     Button(
@@ -748,6 +750,16 @@ fun GamePlayScreen(
             )
         }
 
+        // 8c. Episode 4 Security Office CCTV Anomaly Monitor Modal
+        if (hud.cctvOpen && !hud.died && !hud.escaped && !state.isPaused) {
+            CctvMonitorOverlay(
+                hud = hud,
+                onPrevFeed = { simulation.cycleCctvFeed(-1) },
+                onNextFeed = { simulation.cycleCctvFeed(1) },
+                onDismiss = { simulation.toggleCctv(false) }
+            )
+        }
+
         // 9. Document Reader Modal (when player discovers a Blackwood clue!)
         hud.activeDocument?.let { doc ->
             DocumentReaderModal(
@@ -758,9 +770,9 @@ fun GamePlayScreen(
             )
         }
 
-        // 10. Full-Screen Jumpscare Overlay
+        // 10. Real-Time 3D Camera-Lock Jumpscare Vignette Overlay
         if (hud.jumpscareActive && hud.jumpscareKiller != null) {
-            JumpscareOverlay(killer = hud.jumpscareKiller, textureVersion = state.customTextureVersion)
+            JumpscareOverlay(killer = hud.jumpscareKiller, progress = hud.jumpscareProgress)
         }
 
         // 11. Chapter Briefing Overlay
