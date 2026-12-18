@@ -1066,10 +1066,15 @@ object LevelCatalog {
                 )
             )
         )
-    )
+    ) + MasterEpisodesCatalog.episodes
 
+    val classicChapters: List<LevelConfig> = levels.filter { it.episodeNumber == null }
+    val masterEpisodes: List<LevelConfig> = levels.filter { it.episodeNumber != null }.sortedBy { it.episodeNumber }
     val allDocuments: List<LoreDocument> = levels.flatMap { it.documents }
 
     fun getLevel(levelNumber: Int): LevelConfig =
         levels.firstOrNull { it.levelNumber == levelNumber } ?: levels.first()
+
+    fun getEpisode(episodeNumber: Int): LevelConfig =
+        masterEpisodes.firstOrNull { it.episodeNumber == episodeNumber } ?: masterEpisodes.first()
 }

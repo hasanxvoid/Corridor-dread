@@ -178,6 +178,8 @@ class HorrorAudioEngine(context: Context) {
             var heartbeatPhase = 0.0
             var rainFilterL = 0.0
             var rainFilterR = 0.0
+            var scareSilenceTimer = 0.0
+            val maxActiveVoices = 14
             val dt = 1.0 / sampleRate
 
             while (isActive) {
@@ -192,6 +194,18 @@ class HorrorAudioEngine(context: Context) {
                 while (true) {
                     val sp = pendingEvents.poll() ?: break
                     if (enabled) {
+                        if (sp.event == GameSoundEvent.CHASE_STINGER || sp.event == GameSoundEvent.JUMPSCARE_FATAL) {
+                            scareSilenceTimer = 0.24
+                        }
+                        if (voices.size >= maxActiveVoices) {
+                            // Drop oldest low-priority voice before adding a new one
+                            val dropIdx = voices.indexOfFirst {
+                                it.event == GameSoundEvent.FOOTSTEP_WALK ||
+                                    it.event == GameSoundEvent.KILLER_FOOTSTEP ||
+                                    it.event == GameSoundEvent.UI_CLICK
+                            }.takeIf { it >= 0 } ?: 0
+                            voices.removeAt(dropIdx)
+                        }
                         val p = sp.pan.coerceIn(-1f, 1f).toDouble()
                         val v = sp.volume.coerceIn(0.1f, 1.0f).toDouble()
                         val normPan = (p + 1.0) * 0.5
@@ -217,8 +231,11 @@ class HorrorAudioEngine(context: Context) {
                     var sampleL = 0.0
                     var sampleR = 0.0
                     if (isOn && focusMult > 0.01) {
+                        val scareDuck = if (scareSilenceTimer > 0.0) 0.25 else 1.0
+                        if (scareSilenceTimer > 0.0) scareSilenceTimer = (scareSilenceTimer - dt).coerceAtLeast(0.0)
+
                         // 1. Atmospheric Dark Ambience Drone
-                        val droneVol = (if (inGame) 0.13 + dread * 0.14 else 0.065) * musVol
+                        val droneVol = (if (inGame) 0.13 + dread * 0.14 else 0.065) * musVol * scareDuck
                         val droneL = sin(2.0 * PI * 43.8 * globalTime) * 0.55 +
                             sin(2.0 * PI * (46.8 + dread * 5.2) * globalTime) * 0.40 +
                             sin(2.0 * PI * 89.0 * globalTime) * 0.14
@@ -228,21 +245,25 @@ class HorrorAudioEngine(context: Context) {
                         sampleL += droneL * droneVol
                         sampleR += droneR * droneVol
 
-                        // 2. Outdoor Rainstorm & Rolling Coastal Ocean Waves + Night Wind
-                        if (isRain || isCoastal) {
+                        // 2. Outdoor Rainstorm, Rolling Coastal Ocean Waves & Dread Night Wind
+                        if (isRain || isCoastal || (inGame && dread > 0.35f)) {
                             val whiteL = rng.nextDouble() * 2.0 - 1.0
                             val whiteR = rng.nextDouble() * 2.0 - 1.0
                             rainFilterL = rainFilterL * 0.86 + whiteL * 0.14
                             rainFilterR = rainFilterR * 0.86 + whiteR * 0.14
                             if (isRain) {
-                                sampleL += rainFilterL * 0.14 * musVol
-                                sampleR += rainFilterR * 0.14 * musVol
+                                sampleL += rainFilterL * 0.14 * musVol * scareDuck
+                                sampleR += rainFilterR * 0.14 * musVol * scareDuck
                             }
                             if (isCoastal) {
                                 // Slow Atlantic ocean wave swell + eerie coastal night breeze
                                 val swell = 0.42 + 0.58 * (0.5 + 0.5 * sin(2.0 * PI * 0.14 * globalTime))
-                                sampleL += rainFilterL * 0.17 * swell * musVol
-                                sampleR += rainFilterR * 0.17 * swell * musVol
+                                sampleL += rainFilterL * 0.17 * swell * musVol * scareDuck
+                                sampleR += rainFilterR * 0.17 * swell * musVol * scareDuck
+                            } else if (!isRain && dread > 0.35f) {
+                                val wind = (dread - 0.35) * 0.14 * (0.5 + 0.5 * sin(2.0 * PI * 0.25 * globalTime))
+                                sampleL += rainFilterL * wind * musVol * scareDuck
+                                sampleR += rainFilterR * wind * musVol * scareDuck
                             }
                         }
 

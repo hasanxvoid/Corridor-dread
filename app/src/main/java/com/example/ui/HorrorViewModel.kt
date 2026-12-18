@@ -140,12 +140,12 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
     fun startRecommendedLevel() {
         val mode = _uiState.value.settings.selectedMode
         if (mode == GameMode.CUSTOM_NIGHTMARE || mode == GameMode.SURVIVAL) {
-            startLevel(17)
+            startLevel(27)
             return
         }
         val records = _uiState.value.progress.levelRecords
-        val nextEpisode = listOf(13, 14, 15, 16, 17, 9, 10, 11).firstOrNull { lvl -> records[lvl]?.completed != true }
-        startLevel(nextEpisode ?: 13)
+        val nextEpisode = (18..27).firstOrNull { lvl -> records[lvl]?.completed != true }
+        startLevel(nextEpisode ?: 18)
     }
 
     fun startLevel(levelNumber: Int) {
@@ -257,7 +257,10 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun startNextLevel() {
-        val next = (_uiState.value.activeLevelNumber + 1).coerceAtMost(LevelCatalog.levels.size)
+        val cur = _uiState.value.activeLevelNumber
+        val curCfg = LevelCatalog.getLevel(cur)
+        val next = curCfg.nextEpisodeNumber?.let { LevelCatalog.getEpisode(it).levelNumber }
+            ?: (cur + 1).coerceAtMost(LevelCatalog.levels.size)
         startLevel(next)
     }
 

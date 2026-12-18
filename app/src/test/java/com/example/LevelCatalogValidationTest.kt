@@ -12,6 +12,12 @@ import com.example.data.ProtagonistOutfit
 import com.example.engine.CorridorMeshBuilder
 import com.example.engine.CorridorNavigation
 import com.example.engine.GameSimulation
+import com.example.engine.render3d.Character3DRenderData
+import com.example.engine.render3d.CharacterAnimClip
+import com.example.engine.render3d.MAX_SKIN_BONES
+import com.example.engine.render3d.ProceduralRigFactory
+import com.example.engine.render3d.PropMesh3DFactory
+import com.example.engine.render3d.SkeletalAnimator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -22,9 +28,11 @@ class LevelCatalogValidationTest {
 
     @Test
     fun allPreservedContentCountsRemainIntact() {
-        assertEquals(17, LevelCatalog.levels.size)
+        assertEquals(27, LevelCatalog.levels.size)
+        assertEquals(17, LevelCatalog.classicChapters.size)
+        assertEquals(10, LevelCatalog.masterEpisodes.size)
         assertEquals(11, KillerType.entries.size)
-        assertEquals(35, LevelCatalog.allDocuments.size)
+        assertEquals(56, LevelCatalog.allDocuments.size)
         assertEquals(5, GameMode.entries.size)
         assertEquals(4, Difficulty.entries.size)
         assertEquals(2, ProtagonistGender.entries.size)
@@ -34,7 +42,7 @@ class LevelCatalogValidationTest {
 
     @Test
     fun allSeventeenBlackwoodCoastalStairwellAndUsaChaptersAreRectangularWithReachableGoals() {
-        assertEquals(17, LevelCatalog.levels.size)
+        assertEquals(27, LevelCatalog.levels.size)
         for (level in LevelCatalog.levels) {
             val w = level.width
             val h = level.height
@@ -214,7 +222,8 @@ class LevelCatalogValidationTest {
         repeat(20) { sim.step(0.03f) }
         assertTrue((lastHud?.peekAmount ?: 0f) > 0.3f)
         val rf = sim.captureRenderState()
-        assertTrue(rf.billboards.count { it.kind == com.example.engine.BillboardKind.KILLER } == 5)
+        assertEquals(5, rf.characters3d.count { !it.isSurvivor })
+        assertTrue(rf.billboards.none { it.kind == com.example.engine.BillboardKind.KILLER })
     }
 
     @Test
@@ -236,9 +245,10 @@ class LevelCatalogValidationTest {
         assertEquals(10, lastHud?.activeKillerCount)
         assertTrue((lastHud?.waypointDistanceMeters ?: 0) > 0)
 
-        // Verify 3rd-person survivor billboard is rendered
+        // Verify genuine 3D rigged survivor is emitted in characters3d (not flat billboard)
         val rfThird = sim.captureRenderState()
-        assertTrue(rfThird.billboards.any { it.kind == com.example.engine.BillboardKind.SURVIVOR })
+        assertTrue(rfThird.characters3d.any { it.isSurvivor })
+        assertTrue(rfThird.billboards.none { it.kind == com.example.engine.BillboardKind.SURVIVOR })
 
         // Toggle camera to 1st-Person and back
         sim.toggleCameraMode()
@@ -288,8 +298,8 @@ class LevelCatalogValidationTest {
         // Step simulation to verify multi-floor killer AI & 3D floor-offset capture work cleanly
         repeat(25) { sim.step(0.03f) }
         val rf = sim.captureRenderState()
-        assertTrue(rf.billboards.count { it.kind == com.example.engine.BillboardKind.KILLER } == 5)
-        assertTrue(rf.billboards.any { it.groundY != 0f })
+        assertEquals(5, rf.characters3d.count { !it.isSurvivor })
+        assertTrue(rf.characters3d.any { !it.isSurvivor && it.groundY != 0f })
 
         // Verify multi-floor navigation pathing from 1F start -> 2F Attic Key & B1 Cellar Key
         val ch12 = LevelCatalog.getLevel(12)
@@ -332,13 +342,13 @@ class LevelCatalogValidationTest {
         assertEquals(1, lastHud?.activeKillerCount)
         assertEquals(com.example.data.CameraMode.THIRD_PERSON, lastHud?.cameraMode)
         val rf13 = sim.captureRenderState()
-        assertTrue(rf13.billboards.any { it.kind == com.example.engine.BillboardKind.SURVIVOR })
+        assertTrue(rf13.characters3d.any { it.isSurvivor })
 
         // Ep 2 Silent Night Motel: isolated Bloody Santa Art
         sim.loadLevel(14, GameMode.STORY, Difficulty.NORMAL, startImmediately = true)
         assertEquals(1, lastHud?.activeKillerCount)
         val rf14 = sim.captureRenderState()
-        assertEquals(KillerType.SANTA_MIME, rf14.billboards.first { it.kind == com.example.engine.BillboardKind.KILLER }.killerType)
+        assertEquals(KillerType.SANTA_MIME, rf14.characters3d.first { !it.isSurvivor }.killerType)
 
         // Ep 3 Derry Rainstorm: isolated Pennywise + Paper Boats & Storm Drains
         sim.loadLevel(15, GameMode.STORY, Difficulty.NORMAL, startImmediately = true)
@@ -357,5 +367,58 @@ class LevelCatalogValidationTest {
         // Ep 5 USA Crossover: Art + Bloody Santa + Pennywise hunt simultaneously
         sim.loadLevel(17, GameMode.STORY, Difficulty.NORMAL, startImmediately = true)
         assertEquals(3, lastHud?.activeKillerCount)
+    }
+
+    @Test
+    fun genuine3dSkeletalRigsAnimatorAnd3dPropsValidateCleanly() {
+        val animator = SkeletalAnimator()
+        val skinOut = FloatArray(MAX_SKIN_BONES * 16)
+
+        for (killer in KillerType.entries) {
+            val model = ProceduralRigFactory.buildKillerRig(killer)
+            assertEquals(16, model.bones.size)
+            assertTrue("${killer.name} should build multiple PBR primitives", model.primitives.size >= 4)
+            for (prim in model.primitives) {
+                assertTrue(prim.vertices.isNotEmpty())
+                assertTrue(prim.indices.isNotEmpty())
+            }
+            for (clip in listOf(CharacterAnimClip.IDLE, CharacterAnimClip.PATROL, CharacterAnimClip.STALK, CharacterAnimClip.CHASE, CharacterAnimClip.ATTACK, CharacterAnimClip.DOOR_SIEGE, CharacterAnimClip.STUNNED)) {
+                val pose = Character3DRenderData(
+                    isSurvivor = false,
+                    killerType = killer,
+                    x = 2f, y = 0f, z = 2f,
+                    yawDeg = 45f,
+                    headYawDeg = 30f,
+                    headPitchDeg = -10f,
+                    clip = clip,
+                    animTimeSec = 0.65f,
+                    lungeAmount = if (clip == CharacterAnimClip.ATTACK) 0.9f else 0f
+                )
+                animator.computeSkinMatrices(model, pose, skinOut)
+                assertTrue("Skin matrix must contain finite values", skinOut.all { it.isFinite() })
+            }
+        }
+
+        for (gender in ProtagonistGender.entries) {
+            val surv = ProceduralRigFactory.buildSurvivorRig(gender)
+            assertEquals(16, surv.bones.size)
+            assertTrue(surv.primitives.size >= 5)
+            val pose = Character3DRenderData(
+                isSurvivor = true,
+                survivorGender = gender,
+                x = 1f, y = 0f, z = 1f,
+                yawDeg = 90f,
+                clip = CharacterAnimClip.PATROL,
+                animTimeSec = 0.4f
+            )
+            animator.computeSkinMatrices(surv, pose, skinOut)
+            assertTrue(skinOut.all { it.isFinite() })
+        }
+
+        // Verify 3D world prop meshes replace flat billboards
+        assertTrue(PropMesh3DFactory.buildMedkitMesh().vertexCount > 24)
+        assertTrue(PropMesh3DFactory.buildMannequinMesh().vertexCount > 100)
+        assertTrue(PropMesh3DFactory.buildStormDrainMesh().vertexCount > 100)
+        assertTrue(PropMesh3DFactory.buildVolumetricConeMesh().vertexCount > 30)
     }
 }

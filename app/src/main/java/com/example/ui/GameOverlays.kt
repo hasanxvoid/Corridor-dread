@@ -588,6 +588,7 @@ fun CctvMonitorOverlay(
 @Composable
 fun ChapterBriefingOverlay(
     levelNumber: Int,
+    episodeNumber: Int? = null,
     title: String,
     subtitle: String,
     locationBanner: String,
@@ -636,14 +637,15 @@ fun ChapterBriefingOverlay(
                 )
 
                 Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
-                    Text("CHAPTER $levelNumber • $subtitle", style = MaterialTheme.typography.labelSmall, color = AshGray)
+                    val stageTag = if (episodeNumber != null) "EPISODE $episodeNumber" else "CHAPTER $levelNumber"
+                    Text("$stageTag • $subtitle", style = MaterialTheme.typography.labelSmall, color = AshGray)
                     Text(title, style = MaterialTheme.typography.headlineSmall, color = BoneWhite)
-                    Text("ACTIVE THREAT: ${killer.displayName}", style = MaterialTheme.typography.labelLarge, color = BrightScarlet)
+                    Text("ACTIVE THREAT: ${killer.displayName} • THREAT ${killer.threatRating}/5", style = MaterialTheme.typography.labelLarge, color = BrightScarlet)
                     Spacer(Modifier.height(8.dp))
                     Text(briefing, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 19.sp), color = BoneWhite)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Tip: Hold PEEK L/R at corners, slam & barricade doors, and HOLD BREATH when hiding in closets!",
+                        text = "Tip: ${killer.survivalTip}",
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
                         color = SafeEmerald
                     )
@@ -833,6 +835,10 @@ fun GameOverOverlay(
 @Composable
 fun LevelEscapedOverlay(
     levelNumber: Int,
+    episodeNumber: Int? = null,
+    nextEpisodeNumber: Int? = null,
+    endingSummary: String = "",
+    nextEpisodeTeaser: String = "",
     levelTitle: String,
     endingType: EscapeEndingType,
     elapsedSeconds: Int,
@@ -880,24 +886,53 @@ fun LevelEscapedOverlay(
                 } else if (isTruth) {
                     Icon(Icons.Filled.Star, contentDescription = null, tint = FlickerAmber, modifier = Modifier.size(36.dp))
                 }
-                Text(endingType.title, style = MaterialTheme.typography.headlineSmall, color = accentColor, textAlign = TextAlign.Center)
+                Text(
+                    text = if (episodeNumber != null) "EPISODE $episodeNumber SURVIVED" else endingType.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = accentColor,
+                    textAlign = TextAlign.Center
+                )
                 Text(levelTitle, style = MaterialTheme.typography.titleMedium, color = BoneWhite, textAlign = TextAlign.Center)
-                Text(endingType.subtitle, style = MaterialTheme.typography.bodyMedium, color = AshGray, textAlign = TextAlign.Center)
+                Text(
+                    text = endingSummary.ifBlank { endingType.subtitle },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AshGray,
+                    textAlign = TextAlign.Center
+                )
                 Text(
                     "Time: ${formatTime(elapsedSeconds)} • Clues: $docsCollected/$docsTotal\nDoor Sieges Survived: $doorsSurvived • Close Calls: $closeCalls",
                     style = MaterialTheme.typography.labelSmall,
                     color = FlickerAmber,
                     textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(8.dp))
+                if (nextEpisodeTeaser.isNotBlank()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(VoidBlack.copy(alpha = 0.68f))
+                            .border(1.dp, FlickerAmber.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                            .padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = nextEpisodeTeaser,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp, fontStyle = FontStyle.Italic),
+                            color = BoneWhite,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 if (hasNextLevel) {
-                    val nextLabel = when (levelNumber) {
-                        9 -> "CONTINUE TO LVL 2 • LIGHTHOUSE"
-                        10 -> "CONTINUE TO LVL 3 • FINAL GAUNTLET"
-                        13 -> "CONTINUE TO EP. 2 • SILENT NIGHT MOTEL"
-                        14 -> "CONTINUE TO EP. 3 • DERRY RAINSTORM"
-                        15 -> "CONTINUE TO EP. 4 • NIGHT SHIFT HOSPITAL"
-                        16 -> "CONTINUE TO EP. 5 • USA CROSSOVER"
+                    val nextLabel = when {
+                        nextEpisodeNumber != null -> "CONTINUE TO EPISODE $nextEpisodeNumber"
+                        levelNumber == 9 -> "CONTINUE TO LVL 2 • LIGHTHOUSE"
+                        levelNumber == 10 -> "CONTINUE TO LVL 3 • FINAL GAUNTLET"
+                        levelNumber == 13 -> "CONTINUE TO EP. 2 • SILENT NIGHT MOTEL"
+                        levelNumber == 14 -> "CONTINUE TO EP. 3 • DERRY RAINSTORM"
+                        levelNumber == 15 -> "CONTINUE TO EP. 4 • NIGHT SHIFT HOSPITAL"
+                        levelNumber == 16 -> "CONTINUE TO EP. 5 • USA CROSSOVER"
                         else -> "NEXT CHAPTER (CH. ${levelNumber + 1})"
                     }
                     Button(

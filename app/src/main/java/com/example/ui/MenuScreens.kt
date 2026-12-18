@@ -254,7 +254,7 @@ fun MainMenuScreen(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .heightIn(min = 36.dp)
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(6.dp))
                         .background(CorridorCharcoal.copy(alpha = 0.90f))
                         .border(1.dp, FlickerAmber.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
@@ -316,7 +316,7 @@ fun MainMenuScreen(
                     text = when (settings.selectedMode) {
                         GameMode.CUSTOM_NIGHTMARE -> "HUNT • ${settings.customKillerRoster.size} CUSTOM KILLERS"
                         GameMode.SURVIVAL -> "ENTER SURVIVAL NIGHT"
-                        else -> if (progress.levelRecords[13]?.completed == true) "CONTINUE USA HORROR EPISODES" else "START EP. 1 • COSTUME SHOP"
+                        else -> if (progress.levelRecords[18]?.completed == true) "CONTINUE 10-EPISODE CAMPAIGN" else "START EPISODE 1: SILENT STALKER"
                     },
                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
                     letterSpacing = 1.2.sp,
@@ -325,10 +325,10 @@ fun MainMenuScreen(
                 )
             }
 
-            // USA MULTI-UNIVERSE EPISODES (EP. 1 - 5 QUICK-LAUNCH STRIP)
+            // 10 MAJOR SURVIVAL HORROR EPISODES (EP. 1–10 QUICK-LAUNCH STRIP)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "USA MULTI-UNIVERSE EPISODES (EP. 1–5)",
+                    text = "10 SURVIVAL HORROR EPISODES (EP. 1–10)",
                     style = MaterialTheme.typography.labelSmall,
                     color = BrightScarlet,
                     letterSpacing = 1.4.sp
@@ -337,21 +337,15 @@ fun MainMenuScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(end = 4.dp)
                 ) {
-                    val episodes = listOf(
-                        Triple(13, "EP. 1 • ART", "COSTUME SHOP"),
-                        Triple(14, "EP. 2 • SANTA", "SILENT NIGHT MOTEL"),
-                        Triple(15, "EP. 3 • IT", "DERRY RAINSTORM"),
-                        Triple(16, "EP. 4 • CCTV", "NIGHT HOSPITAL"),
-                        Triple(17, "EP. 5 • ALL 3", "USA CROSSOVER")
-                    )
-                    items(episodes) { (lvlNum, tagLabel, shortName) ->
-                        val cleared = progress.levelRecords[lvlNum]?.completed == true
+                    items(LevelCatalog.masterEpisodes) { ep ->
+                        val cleared = progress.levelRecords[ep.levelNumber]?.completed == true
+                        val epNum = ep.episodeNumber ?: 1
                         Column(
                             horizontalAlignment = Alignment.Start,
                             verticalArrangement = Arrangement.Center,
                             modifier = Modifier
-                                .width(136.dp)
-                                .height(62.dp)
+                                .width(154.dp)
+                                .height(66.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(
                                     if (cleared) SafeEmerald.copy(alpha = 0.18f)
@@ -362,18 +356,21 @@ fun MainMenuScreen(
                                     if (cleared) SafeEmerald else BrightScarlet.copy(alpha = 0.80f),
                                     RoundedCornerShape(8.dp)
                                 )
-                                .clickable { onSelectLevel(lvlNum) }
+                                .clickable { onSelectLevel(ep.levelNumber) }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
-                                .testTag("episode_card_${lvlNum}")
+                                .testTag("episode_card_${ep.levelNumber}")
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = tagLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                    color = if (cleared) SafeEmerald else FlickerAmber
+                                    text = "EP. $epNum • ${ep.primaryKiller.displayName}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                    color = if (cleared) SafeEmerald else FlickerAmber,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 if (cleared) {
                                     Icon(
@@ -385,7 +382,7 @@ fun MainMenuScreen(
                                 }
                             }
                             Text(
-                                text = shortName,
+                                text = ep.title.substringAfter(": "),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                                 color = BoneWhite,
                                 maxLines = 1,
@@ -828,6 +825,8 @@ fun ChapterSelectScreen(
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
+    var showMainEpisodes by remember { mutableStateOf(true) }
+    val visibleLevels = if (showMainEpisodes) LevelCatalog.masterEpisodes else LevelCatalog.classicChapters
 
     Scaffold(
         containerColor = VoidBlack,
@@ -838,7 +837,8 @@ fun ChapterSelectScreen(
                     .fillMaxWidth()
                     .displayCutoutPadding()
                     .statusBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -853,7 +853,7 @@ fun ChapterSelectScreen(
                     Spacer(Modifier.width(4.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "ALL CHAPTERS (1–17)",
+                            if (showMainEpisodes) "10 MAIN EPISODES (EP. 1–10)" else "CLASSIC & COASTAL (CH. 1–17)",
                             style = MaterialTheme.typography.headlineSmall,
                             color = BoneWhite,
                             maxLines = 1,
@@ -864,6 +864,37 @@ fun ChapterSelectScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = FlickerAmber
                         )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (showMainEpisodes) BloodCrimson else RustSurface)
+                            .border(1.dp, if (showMainEpisodes) FlickerAmber else MutedStone.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                            .clickable { showMainEpisodes = true }
+                            .testTag("tab_master_episodes")
+                    ) {
+                        Text("10 HORROR EPISODES", style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp), color = BoneWhite)
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (!showMainEpisodes) BloodCrimson else RustSurface)
+                            .border(1.dp, if (!showMainEpisodes) FlickerAmber else MutedStone.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                            .clickable { showMainEpisodes = false }
+                            .testTag("tab_classic_chapters")
+                    ) {
+                        Text("BONUS CH. 1–17", style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp), color = BoneWhite)
                     }
                 }
             }
@@ -877,7 +908,7 @@ fun ChapterSelectScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(LevelCatalog.levels) { level ->
+            items(visibleLevels) { level ->
                 ChapterCard(
                     level = level,
                     record = progress.levelRecords[level.levelNumber],
@@ -933,7 +964,7 @@ private fun ChapterCard(
                         .background(Brush.verticalGradient(listOf(Color.Transparent, VoidBlack.copy(alpha = 0.82f))))
                 )
                 Text(
-                    text = "CH ${level.levelNumber}",
+                    text = if (level.episodeNumber != null) "EP ${level.episodeNumber}" else "CH ${level.levelNumber}",
                     style = MaterialTheme.typography.labelSmall,
                     color = BoneWhite,
                     modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
@@ -1067,7 +1098,19 @@ fun StalkerDossierScreen(
                 val hasCustomPhoto = remember(killer.id, textureVersion) {
                     CustomKillerTextureStore.hasCustomImage(context, killer.id)
                 }
-                val playChapter = killer.id.coerceAtMost(LevelCatalog.levels.size)
+                val playChapter = when (killer) {
+                    KillerType.HOLLOW_MASK -> 18
+                    KillerType.JASON_VOORHEES -> 19
+                    KillerType.FURNACE_CLAW -> 20
+                    KillerType.STITCHED_DOLL -> 21
+                    KillerType.LEATHERFACE -> 22
+                    KillerType.VALAK -> 23
+                    KillerType.RED_CLOWN -> 24
+                    KillerType.THE_SHROUD -> 25
+                    KillerType.SAW_MIME -> 26
+                    KillerType.SANTA_MIME -> 14
+                    KillerType.ANNABELLE -> 8
+                }
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -1213,11 +1256,18 @@ fun StalkerDossierScreen(
                             Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                when {
-                                    killer == KillerType.SAW_MIME -> "HUNT IN EP. 1 • COSTUME SHOP (CH. 13)"
-                                    killer == KillerType.SANTA_MIME -> "HUNT IN EP. 2 • SILENT NIGHT MOTEL (CH. 14)"
-                                    killer.id <= 7 -> "HUNT IN CHAPTER $playChapter"
-                                    else -> "HUNT IN NIGHTMARE HOLLOW (CH. 8)"
+                                when (killer) {
+                                    KillerType.HOLLOW_MASK -> "HUNT IN EPISODE 1 • THE SILENT STALKER"
+                                    KillerType.JASON_VOORHEES -> "HUNT IN EPISODE 2 • SUDDEN AMBUSH"
+                                    KillerType.FURNACE_CLAW -> "HUNT IN EPISODE 3 • SLOW PURSUIT"
+                                    KillerType.STITCHED_DOLL -> "HUNT IN EPISODE 4 • UNEXPECTED"
+                                    KillerType.LEATHERFACE -> "HUNT IN EPISODE 5 • DOOR BREAK"
+                                    KillerType.VALAK -> "HUNT IN EPISODE 6 • HAUNTED PRESENCE"
+                                    KillerType.RED_CLOWN -> "HUNT IN EPISODE 7 • PSYCHOLOGICAL"
+                                    KillerType.THE_SHROUD -> "HUNT IN EPISODE 8 • SMART HUNTER"
+                                    KillerType.SAW_MIME -> "HUNT IN EPISODE 9 • UNPREDICTABLE"
+                                    KillerType.SANTA_MIME -> "HUNT IN SILENT NIGHT MOTEL (CH. 14)"
+                                    KillerType.ANNABELLE -> "HUNT IN NIGHTMARE HOLLOW (CH. 8)"
                                 },
                                 style = MaterialTheme.typography.labelLarge
                             )

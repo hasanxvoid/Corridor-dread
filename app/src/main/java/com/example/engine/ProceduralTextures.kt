@@ -317,15 +317,81 @@ object ProceduralTextures {
                 drawBloodAndGrimeDrips(c, rng, Color.argb(145, 124, 12, 18), 14)
             }
             CorridorTheme.USA_CROSSOVER_CORRIDOR -> {
-                // Gritty USA Crossover Corridor: subway white/grime tiles + neon mall trim + blood splatters
                 c.drawColor(Color.rgb(88, 86, 84))
                 drawTileGrid(c, 32, Color.rgb(36, 36, 40), rng, 16, startY = 0)
-                // Subway station hazard/neon stripe
                 paint.color = Color.rgb(196, 42, 48)
                 c.drawRect(0f, 98f, 256f, 114f, paint)
                 paint.color = Color.rgb(44, 148, 212)
                 c.drawRect(0f, 114f, 256f, 122f, paint)
                 drawBloodAndGrimeDrips(c, rng, Color.argb(155, 134, 14, 20), 15)
+            }
+            CorridorTheme.SUBURBAN_HADDONFIELD -> {
+                // American suburban house striped floral/peeling wallpaper + dark windowframe shadow
+                c.drawColor(Color.rgb(74, 68, 62))
+                for (x in 0 until TEX_SIZE step 32) {
+                    paint.color = Color.argb(40, 46, 52, 60)
+                    c.drawRect(x.toFloat(), 0f, (x + 12).toFloat(), 256f, paint)
+                }
+                paint.color = Color.rgb(38, 32, 28)
+                c.drawRect(0f, 144f, 256f, 256f, paint) // wainscoting
+                paint.color = Color.rgb(20, 26, 38)
+                c.drawRect(84f, 44f, 172f, 122f, paint) // dark suburban window silhouette
+                paint.color = Color.rgb(54, 46, 40)
+                c.drawRect(126f, 44f, 130f, 122f, paint)
+                c.drawRect(84f, 80f, 172f, 84f, paint)
+            }
+            CorridorTheme.LAKESIDE_CAMP -> {
+                // Weathered lakeside camp timber planks + wet pine needles
+                c.drawColor(Color.rgb(46, 38, 30))
+                for (y in 0 until TEX_SIZE step 32) {
+                    val d = rng.nextInt(-8, 10)
+                    paint.color = Color.rgb(58 + d, 44 + d, 32 + d)
+                    c.drawRect(0f, y.toFloat(), 256f, (y + 29).toFloat(), paint)
+                    paint.color = Color.rgb(22, 18, 14)
+                    c.drawRect(0f, (y + 29).toFloat(), 256f, (y + 32).toFloat(), paint)
+                }
+                drawBloodAndGrimeDrips(c, rng, Color.argb(125, 24, 38, 28), 16)
+            }
+            CorridorTheme.NIGHTMARE_BOILER_SCHOOL -> {
+                // Scorched brick & rusted boiler pipes for Freddy's school nightmare
+                c.drawColor(Color.rgb(66, 36, 30))
+                drawBrickPattern(c, 64, 32, Color.rgb(32, 16, 14), rng)
+                paint.color = Color.rgb(92, 46, 26)
+                c.drawRect(0f, 34f, 256f, 52f, paint) // rusty boiler pipe
+                drawBloodAndGrimeDrips(c, rng, Color.argb(145, 96, 16, 16), 14)
+            }
+            CorridorTheme.TOY_STORE_HOUSE -> {
+                // Faded pastel toy store shelves + dirty striped wall decals
+                c.drawColor(Color.rgb(86, 78, 72))
+                paint.color = Color.rgb(122, 44, 48)
+                c.drawRect(0f, 92f, 256f, 108f, paint)
+                paint.color = Color.rgb(44, 78, 126)
+                c.drawRect(0f, 108f, 256f, 122f, paint)
+                paint.color = Color.rgb(50, 42, 36)
+                c.drawRect(18f, 134f, 238f, 224f, paint)
+                drawBloodAndGrimeDrips(c, rng, Color.argb(125, 118, 14, 18), 10)
+            }
+            CorridorTheme.SEWER_NEIGHBORHOOD -> {
+                // Slime-stained sewer concrete blockwork & rust drain pipe
+                c.drawColor(Color.rgb(48, 56, 50))
+                drawBrickPattern(c, 64, 32, Color.rgb(24, 28, 24), rng)
+                drawBloodAndGrimeDrips(c, rng, Color.argb(140, 26, 48, 32), 20)
+            }
+            CorridorTheme.ABANDONED_CIRCUS -> {
+                // Faded crimson/cream carnival striped tent canvas with grime & blood
+                for (x in 0 until TEX_SIZE step 42) {
+                    paint.color = if ((x / 42) % 2 == 0) Color.rgb(104, 26, 30) else Color.rgb(122, 114, 96)
+                    c.drawRect(x.toFloat(), 0f, (x + 42).toFloat(), 256f, paint)
+                }
+                drawBloodAndGrimeDrips(c, rng, Color.argb(150, 96, 12, 18), 16)
+            }
+            CorridorTheme.BLACKWOOD_FACILITY_MANSION -> {
+                // Cold reinforced underground containment panels over dark wood molding
+                c.drawColor(Color.rgb(52, 54, 62))
+                drawTileGrid(c, 64, Color.rgb(24, 26, 32), rng, 12, startY = 0)
+                paint.color = Color.rgb(132, 24, 28)
+                c.drawRect(0f, 112f, 256f, 124f, paint)
+                drawBloodAndGrimeDrips(c, rng, Color.argb(150, 128, 14, 20), 14)
             }
         }
 
@@ -491,8 +557,8 @@ object ProceduralTextures {
                 c.drawRect(118f, 18f, 138f, 92f, paint)
                 c.drawRect(118f, 148f, 138f, 228f, paint)
             }
-            CorridorTheme.NIGHT_SHIFT_HOSPITAL, CorridorTheme.USA_CROSSOVER_CORRIDOR -> {
-                // Wet grimy checkered hospital / subway-mall tile floor
+            CorridorTheme.NIGHT_SHIFT_HOSPITAL, CorridorTheme.USA_CROSSOVER_CORRIDOR,
+            CorridorTheme.BLACKWOOD_FACILITY_MANSION -> {
                 val t = 42
                 for (y in 0 until TEX_SIZE step t) {
                     for (x in 0 until TEX_SIZE step t) {
@@ -503,6 +569,31 @@ object ProceduralTextures {
                 }
                 paint.color = Color.argb(72, 24, 34, 42)
                 c.drawOval(44f, 62f, 210f, 190f, paint)
+            }
+            CorridorTheme.SUBURBAN_HADDONFIELD, CorridorTheme.TOY_STORE_HOUSE -> {
+                c.drawColor(Color.rgb(68, 50, 38))
+                for (y in 0 until TEX_SIZE step 24) {
+                    paint.color = Color.rgb(74, 54, 40)
+                    c.drawRect(0f, y.toFloat(), 256f, (y + 21).toFloat(), paint)
+                    paint.color = Color.rgb(34, 24, 18)
+                    c.drawRect(0f, (y + 21).toFloat(), 256f, (y + 24).toFloat(), paint)
+                }
+            }
+            CorridorTheme.LAKESIDE_CAMP, CorridorTheme.SEWER_NEIGHBORHOOD -> {
+                c.drawColor(Color.rgb(26, 32, 30))
+                paint.color = Color.argb(115, 36, 52, 48)
+                c.drawOval(24f, 34f, 212f, 188f, paint)
+            }
+            CorridorTheme.NIGHTMARE_BOILER_SCHOOL -> {
+                c.drawColor(Color.rgb(52, 42, 38))
+                drawTileGrid(c, 32, Color.rgb(28, 22, 20), rng, 14)
+            }
+            CorridorTheme.ABANDONED_CIRCUS -> {
+                c.drawColor(Color.rgb(44, 34, 30))
+                for (i in 0 until 24) {
+                    paint.color = Color.argb(60, 74, 56, 34)
+                    c.drawRect(rng.nextFloat() * 210f, rng.nextFloat() * 220f, rng.nextFloat() * 240f + 16f, rng.nextFloat() * 240f + 16f, paint)
+                }
             }
         }
 

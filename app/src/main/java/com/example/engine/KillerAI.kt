@@ -100,6 +100,25 @@ class KillerEntity(
     var idleActivityLabel: String = ""
     var zoneIndex: Int = 0
     var suspiciousTimer: Float = 0f
+
+    // Genuine 3D Character Orientation, Smooth Turning & Head Tracking
+    var yawDeg: Float = Random.nextFloat() * 360f
+    var headYawDeg: Float = 0f
+    var headPitchDeg: Float = 0f
+    var animTimeSec: Float = Random.nextFloat() * 4f
+
+    // 12-State Horror FSM, Readable Attack Telegraph, Anti-Stuck & Home Patrol Anchor
+    var homePatrolPos: FloorGridPos? = null
+    var attackWindupTimer: Float = 0f
+    var recoverTimer: Float = 0f
+    var retreatTimer: Float = 0f
+    var observeTimer: Float = 0f
+    var fearWatchedBuild: Float = 0f
+    var fakeRetreatPending: Boolean = false
+    var lastProgressX: Float = x
+    var lastProgressZ: Float = z
+    var stuckTimer: Float = 0f
+    var unstuckNudgeCooldown: Float = 0f
 }
 
 object CorridorNavigation {
@@ -504,7 +523,8 @@ object CorridorNavigation {
         return when (killer.state) {
             KillerAiState.CHASE, KillerAiState.ATTACK -> sin(killer.walkPhase * 1.1f) * 4.8f
             KillerAiState.DOOR_SIEGE -> sin(killer.walkPhase * 2.5f) * 6.5f
-            KillerAiState.STUNNED -> sin(killer.walkPhase * 5f) * 9.5f
+            KillerAiState.OBSERVE, KillerAiState.STALK -> 6.5f + sin(killer.animTimeSec * 1.2f) * 2.2f
+            KillerAiState.STUNNED, KillerAiState.RECOVER -> sin(killer.walkPhase * 5f) * 8.5f
             else -> sin(killer.walkPhase) * 1.8f
         }
     }
@@ -513,7 +533,7 @@ object CorridorNavigation {
         return when (killer.state) {
             KillerAiState.CHASE, KillerAiState.ATTACK -> abs(sin(killer.walkPhase)) * 0.11f
             KillerAiState.DOOR_SIEGE -> abs(sin(killer.walkPhase * 1.6f)) * 0.06f
-            KillerAiState.STUNNED, KillerAiState.IDLE -> 0f
+            KillerAiState.STUNNED, KillerAiState.IDLE, KillerAiState.OBSERVE -> 0f
             else -> abs(sin(killer.walkPhase)) * 0.04f
         }
     }

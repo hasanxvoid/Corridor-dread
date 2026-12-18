@@ -20,6 +20,12 @@ import com.example.data.LevelCatalog
 import com.example.data.LevelConfig
 import com.example.data.LoreDocument
 import com.example.data.ProtagonistGender
+import com.example.engine.ai.EncounterDirector
+import com.example.engine.ai.HorrorArchetype
+import com.example.engine.ai.HorrorBehaviorRegistry
+import com.example.engine.ai.PathfinderSteering
+import com.example.engine.render3d.Character3DRenderData
+import com.example.engine.render3d.CharacterAnimClip
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -107,6 +113,8 @@ data class RenderFrameState(
     val activeLights: List<ActiveLight>,
     val doors: List<DoorRenderData>,
     val billboards: List<BillboardRenderData>,
+    val characters3d: List<Character3DRenderData> = emptyList(),
+    val protagonistGender: ProtagonistGender = ProtagonistGender.FEMALE,
     val nightmareRedFactor: Float = 0f,
     val nightmarePurpleFactor: Float = 0f,
     val tealMistFactor: Float = 0f,
@@ -281,6 +289,8 @@ class GameSimulation(
     private val splinters = ArrayList<SplinterParticle>()
     private var exitPos = FloorGridPos(0, 1, 1)
     private val killers = ArrayList<KillerEntity>()
+    private val encounterDirector = EncounterDirector()
+    private var clueEmitCooldown = 0f
 
     // Dynamic atmosphere, survival & subtitles
     private var elapsedTime = 0f
@@ -326,6 +336,8 @@ class GameSimulation(
 
     // Episode-specific horror states (Ep 1 Art exit lock, Ep 3 Storm Drain whisper, Ep 4 CCTV Monitor)
     private var ep1ExitLockedByArt: Boolean = false
+    private var ep1StarePromptShown: Boolean = false
+    private var hallucinationCooldown: Float = 0f
     private var stormDrainWhisperCooldown: Float = 0f
     private var stormDrainNearby: Boolean = false
     private var cctvOpen: Boolean = false
@@ -495,6 +507,7 @@ class GameSimulation(
                     val kz = (sp.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
                     val kbY = floorBaseY(sp.floorIndex)
                     val entity = KillerEntity(kt, kx, kz, floorIndex = sp.floorIndex, groundY = kbY)
+                    entity.homePatrolPos = sp
                     // Level 9 (Crashed Party): All 10 killers start in CREEPY_IDLE around the estate bonfire!
                     if (level.levelNumber == 9 && gameMode != GameMode.SURVIVAL) {
                         entity.state = KillerAiState.CREEPY_IDLE
@@ -505,10 +518,18 @@ class GameSimulation(
                         entity.zoneIndex = zIdx
                         entity.state = KillerAiState.CREEPY_IDLE
                         entity.idleActivityLabel = creepyPartyActivityFor(kt)
+                    } else if (level.levelNumber == 18 && kt == KillerType.HOLLOW_MASK) {
+                        // Master Episode 1: Michael Myers starts silently observing from the suburban hall/porch
+                        entity.state = KillerAiState.OBSERVE
+                        entity.observeTimer = 4.5f
                     }
                     killers.add(entity)
                 }
             }
+            encounterDirector.reset()
+            clueEmitCooldown = 0f
+            ep1StarePromptShown = false
+            hallucinationCooldown = 6f
 
             // Initialize ambient dust motes / falling storm rain particles around player
             repeat(64) {
@@ -609,6 +630,7 @@ class GameSimulation(
             lastAnnouncedZone = 0
 
             val introMsg = when {
+                level.levelNumber in 18..27 -> "${level.title} • FIND $totalItems ${level.objectiveItemName}S!"
                 level.levelNumber == 13 -> "EPISODE 1 • HALLOWEEN COSTUME SHOP • ART THE CLOWN STALKS THESE AISLES!"
                 level.levelNumber == 14 -> "EPISODE 2 • SILENT NIGHT MOTEL • WATCH DOOR CRACKS FOR BLOODY SANTA ART!"
                 level.levelNumber == 15 -> "EPISODE 3 • DERRY RAINSTORM • RECOVER 4 PAPER BOATS — AVOID STORM DRAINS!"
@@ -625,6 +647,56 @@ class GameSimulation(
                 else -> "FIND $totalItems ${level.objectiveItemName}S • ${level.locationBanner}"
             }
             when (level.levelNumber) {
+                18 -> {
+                    subtitleSpeaker = "Survivor"
+                    subtitleText = "Lampkin Lane is dead silent... wait, who is standing down by the front porch?"
+                    subtitleTimer = 4.6f
+                }
+                19 -> {
+                    subtitleSpeaker = "Survivor"
+                    subtitleText = "Lightning cut the camp floodlights. Keep the cabin doors locked behind you!"
+                    subtitleTimer = 4.6f
+                }
+                20 -> {
+                    subtitleSpeaker = "Freddy Krueger"
+                    subtitleText = "*SCRAPE...* Don't fall asleep down in the boiler hall, kid..."
+                    subtitleTimer = 4.6f
+                }
+                21 -> {
+                    subtitleSpeaker = "Survivor"
+                    subtitleText = "Check under the beds and shelves—something small just bolted across the room!"
+                    subtitleTimer = 4.6f
+                }
+                22 -> {
+                    subtitleSpeaker = "Survivor"
+                    subtitleText = "Chainsaw exhaust is pouring under the motel doors! Keep the side corridors open!"
+                    subtitleTimer = 4.6f
+                }
+                23 -> {
+                    subtitleSpeaker = "Dispatch"
+                    subtitleText = "Sanctuary CCTV is live on 1F. Watch for static surges whenever Valak materializes."
+                    subtitleTimer = 4.6f
+                }
+                24 -> {
+                    subtitleSpeaker = "Pennywise"
+                    subtitleText = "Down here in the storm drains, everything floats... even your paper boats!"
+                    subtitleTimer = 4.6f
+                }
+                25 -> {
+                    subtitleSpeaker = "Ghostface"
+                    subtitleText = "*RING...* Let's see how long you stay hidden inside that bedroom closet."
+                    subtitleTimer = 4.6f
+                }
+                26 -> {
+                    subtitleSpeaker = "Survivor"
+                    subtitleText = "Art is somewhere inside the carnival funhouse... watch every staircase angle!"
+                    subtitleTimer = 4.6f
+                }
+                27 -> {
+                    subtitleSpeaker = "Survivor"
+                    subtitleText = "B1 Facility and 1F Mansion are crawling with all five killers—grab the Containment Keys!"
+                    subtitleTimer = 4.8f
+                }
                 12 -> {
                     subtitleSpeaker = "Survivor"
                     subtitleText = "Steps creaking upstairs and down in the cellar... Art the Clown is inside this house."
@@ -916,11 +988,12 @@ class GameSimulation(
         showBanner("GLASS BOTTLE SHATTERED — LURING KILLERS! ($decoyBottles LEFT)", 2.4f)
         val bottleCell = worldToGrid(bx, bz)
         val bottleFloorCell = FloorGridPos(playerFloor, bottleCell.x, bottleCell.z)
+        encounterDirector.recordClue(bottleFloorCell, "SHATTERED BOTTLE")
         for (k in killers) {
             if (k.state != KillerAiState.STUNNED && k.state != KillerAiState.CREEPY_IDLE &&
                 hypot(k.x - bx, k.z - bz) < 16f && kotlin.math.abs(k.groundY - playerGroundY) < 4.5f
             ) {
-                k.state = KillerAiState.INVESTIGATE
+                k.state = KillerAiState.INVESTIGATE_SOUND
                 k.lastKnownPlayerGrid = bottleCell
                 k.lastKnownPlayerFloorGrid = bottleFloorCell
                 k.stateTimer = 8.0f
@@ -1119,9 +1192,10 @@ class GameSimulation(
 
             val flareCell = worldToGrid(fx, fz)
             val flareFloorCell = FloorGridPos(playerFloor, flareCell.x, flareCell.z)
+            encounterDirector.recordClue(flareFloorCell, "DECOY FLARE")
             for (k in killers) {
                 if (k.state != KillerAiState.STUNNED) {
-                    k.state = KillerAiState.INVESTIGATE
+                    k.state = KillerAiState.INVESTIGATE_SOUND
                     k.lastKnownPlayerGrid = flareCell
                     k.lastKnownPlayerFloorGrid = flareFloorCell
                     k.stateTimer = 8.5f
@@ -1335,6 +1409,7 @@ class GameSimulation(
                     nearDoor.isOpen = true
                 }
                 handInteractPulse = 0.9f
+                encounterDirector.recordClue(nearDoor.floorGridPos, if (nearDoor.isOpen) "OPENED DOOR" else "SLAMMED DOOR")
                 emitSpatialSound(
                     GameSoundEvent.DOOR_CREAK,
                     (nearDoor.gridPos.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE,
@@ -1495,6 +1570,7 @@ class GameSimulation(
             if (strobeCooldown > 0f) strobeCooldown = (strobeCooldown - effectiveDt).coerceAtLeast(0f)
             if (barricadeCooldown > 0f) barricadeCooldown = (barricadeCooldown - effectiveDt).coerceAtLeast(0f)
             if (stormDrainWhisperCooldown > 0f) stormDrainWhisperCooldown = (stormDrainWhisperCooldown - effectiveDt).coerceAtLeast(0f)
+            if (hallucinationCooldown > 0f) hallucinationCooldown = (hallucinationCooldown - effectiveDt).coerceAtLeast(0f)
             if (strobeFlashAlpha > 0f) strobeFlashAlpha = (strobeFlashAlpha - effectiveDt * 2.8f).coerceAtLeast(0f)
             if (flareFlashAlpha > 0f) flareFlashAlpha = (flareFlashAlpha - effectiveDt * 2.4f).coerceAtLeast(0f)
             if (hurtFlashAlpha > 0f) hurtFlashAlpha = (hurtFlashAlpha - effectiveDt * 1.35f).coerceAtLeast(0f)
@@ -1691,6 +1767,12 @@ class GameSimulation(
 
             // Smooth chase & sprint FOV surge
             val isActivelySprinting = !isHiding && sprintHeld && stamina > 0.08f && !isCrouching && hypot(moveForwardInput, moveRightInput) > 0.1f
+            clueEmitCooldown = (clueEmitCooldown - dt).coerceAtLeast(0f)
+            if (isActivelySprinting && clueEmitCooldown <= 0f) {
+                clueEmitCooldown = 2.6f
+                val sc = worldToGrid(playerX, playerZ)
+                encounterDirector.recordClue(FloorGridPos(playerFloor, sc.x, sc.z), "SPRINT TRAIL")
+            }
             val targetFovSurge = (if (isActivelySprinting) 4.2f else 0f) + (if (wasBeingChased) 3.0f else 0f)
             smoothFovSurge += (targetFovSurge - smoothFovSurge) * (dt * 6.5f).coerceAtMost(1f)
 
@@ -1741,7 +1823,9 @@ class GameSimulation(
             val wx = (cell.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
             val wz = (cell.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
             if (cell.floorIndex != playerFloor || hypot(wx - playerX, wz - playerZ) > 7.5f) {
-                killers.add(KillerEntity(candidate, wx, wz, floorIndex = cell.floorIndex, groundY = floorBaseY(cell.floorIndex)))
+                val ent = KillerEntity(candidate, wx, wz, floorIndex = cell.floorIndex, groundY = floorBaseY(cell.floorIndex))
+                ent.homePatrolPos = cell
+                killers.add(ent)
                 showBanner("WARNING: ${candidate.displayName} ENTERED NIGHTMARE HOLLOW!", 3.2f)
                 emitSpatialSound(GameSoundEvent.CHASE_STINGER, wx, wz)
                 return
@@ -1803,6 +1887,7 @@ class GameSimulation(
     }
 
     private fun stepKillersLocked(dt: Float, playerNoiseRadius: Float, activelyHoldingBreath: Boolean) {
+        encounterDirector.tick(dt)
         if (killers.isEmpty()) {
             dreadLevel = (dreadLevel - dt * 2f).coerceAtLeast(0f)
             emfGlitchLevel = (emfGlitchLevel - dt * 2.5f).coerceAtLeast(0f)
@@ -1827,12 +1912,17 @@ class GameSimulation(
         var targetEmf = 0f
 
         for (k in killers) {
+            val behavior = HorrorBehaviorRegistry.specFor(k.type)
+            k.animTimeSec += dt
             if (k.attackCooldown > 0f) k.attackCooldown -= dt
             if (k.cueCooldown > 0f) k.cueCooldown -= dt
             if (k.dialogueCooldown > 0f) k.dialogueCooldown -= dt
             if (k.watchingFrozenTimer > 0f) k.watchingFrozenTimer = (k.watchingFrozenTimer - dt).coerceAtLeast(0f)
             if (k.teleportCooldown > 0f) k.teleportCooldown = (k.teleportCooldown - dt).coerceAtLeast(0f)
             if (k.phoneAmbushTimer > 0f) k.phoneAmbushTimer = (k.phoneAmbushTimer - dt).coerceAtLeast(0f)
+            if (k.recoverTimer > 0f) k.recoverTimer = (k.recoverTimer - dt).coerceAtLeast(0f)
+            if (k.retreatTimer > 0f) k.retreatTimer = (k.retreatTimer - dt).coerceAtLeast(0f)
+            if (k.observeTimer > 0f) k.observeTimer = (k.observeTimer - dt).coerceAtLeast(0f)
 
             // Creepy slasher head twitch
             k.twitchTimer -= dt
@@ -1863,7 +1953,31 @@ class GameSimulation(
                 k.stunTimer -= dt
                 k.walkPhase += dt * 10f
                 k.lungeAmount = (k.lungeAmount - dt * 4f).coerceAtLeast(0f)
-                if (k.stunTimer <= 0f) k.state = KillerAiState.PATROL
+                k.attackWindupTimer = 0f
+                if (k.stunTimer <= 0f) {
+                    k.state = KillerAiState.RECOVER
+                    k.recoverTimer = 0.65f
+                }
+                continue
+            }
+
+            if (k.state == KillerAiState.RECOVER) {
+                k.walkPhase += dt * 2.4f
+                k.lungeAmount = (k.lungeAmount - dt * 4f).coerceAtLeast(0f)
+                if (k.recoverTimer <= 0f) {
+                    if (behavior.fakeRetreatChance > 0.20f && rng.nextFloat() < behavior.fakeRetreatChance) {
+                        k.state = KillerAiState.RETREAT
+                        k.retreatTimer = 2.6f
+                        k.fakeRetreatPending = behavior.archetype == HorrorArchetype.UNPREDICTABLE_ERRATIC ||
+                            behavior.archetype == HorrorArchetype.PSYCHOLOGICAL_TERROR
+                        k.targetFloorGrid = PathfinderSteering.pickFairVantageCell(
+                            floors, playerFloor, playerCell, camFwdX, camFwdZ, 4, 7, rng
+                        ) ?: k.homePatrolPos
+                    } else {
+                        k.state = KillerAiState.RETURN_TO_PATROL
+                        k.targetFloorGrid = k.homePatrolPos ?: CorridorNavigation.pickRandomWalkableMultiFloor(floors, rng)
+                    }
+                }
                 continue
             }
 
@@ -1914,8 +2028,10 @@ class GameSimulation(
                     )
                     k.state = if (level.levelNumber == 9 && k.type !in primaryHunters) {
                         KillerAiState.PATROL
-                    } else {
+                    } else if (encounterDirector.canEnterActiveChase(k, killers, difficulty)) {
                         KillerAiState.CHASE
+                    } else {
+                        KillerAiState.STALK
                     }
                     k.lastKnownPlayerGrid = playerCell
                     k.lastKnownPlayerFloorGrid = playerFloorGrid
@@ -1933,7 +2049,7 @@ class GameSimulation(
             val isSilentStalker = k.type == KillerType.SAW_MIME || k.type == KillerType.SANTA_MIME ||
                 k.type == KillerType.HOLLOW_MASK || k.type == KillerType.VALAK ||
                 k.type == KillerType.ANNABELLE || k.type == KillerType.THE_SHROUD
-            if (isSilentStalker && !isHiding && hasLos && dy < 1.35f && dist in 1.25f..3.15f) {
+            if (isSilentStalker && !isHiding && hasLos && dy < 1.35f && dist in 1.35f..3.15f) {
                 if (lookDot < -0.35f) {
                     k.behindTrapArmed = true
                 } else if (k.behindTrapArmed && lookDot > 0.72f && k.attackCooldown <= 0f && invulnTimer <= 0f) {
@@ -1948,7 +2064,11 @@ class GameSimulation(
                     emitKillerSignatureCue(k.type, k.x, k.z)
                     triggerKillerSpeechLocked(k, k.type.attackDialogues, urgent = true)
                     showBanner("RIGHT BEHIND YOU! ${k.type.displayName}!", 2.2f)
-                    k.state = KillerAiState.CHASE
+                    k.state = if (encounterDirector.canEnterActiveChase(k, killers, difficulty)) {
+                        KillerAiState.CHASE
+                    } else {
+                        KillerAiState.APPROACH
+                    }
                     k.lastKnownPlayerGrid = playerCell
                     k.lastKnownPlayerFloorGrid = playerFloorGrid
                     k.chaseMemoryTimer = 7.5f
@@ -1957,14 +2077,15 @@ class GameSimulation(
                 k.behindTrapArmed = false
             }
 
-            // Per-Killer Signature Horror Mechanics (All 11 Killers!)
+            // Per-Killer Signature Horror Mechanics & Archetype Behaviors
             var killerSpeedBonus = 1.0f
             when (k.type) {
                 KillerType.SAW_MIME -> {
-                    // Art the Clown (Terrifier): Silent doorway/aisle head-tilt freeze + mocking twin-horn + Ep 1 exit lock!
-                    if (inPlayerView && dist3d in 3.0f..10.5f && !k.doorwayFreezeDone) {
+                    if (inPlayerView && dist3d in 3.2f..10.5f && !k.doorwayFreezeDone) {
                         k.doorwayFreezeDone = true
                         k.watchingFrozenTimer = 1.15f
+                        k.observeTimer = 1.6f
+                        k.state = KillerAiState.OBSERVE
                         k.headTwitch = 1.45f
                         emitSpatialSound(GameSoundEvent.KILLER_CUE_SAW, k.x, k.z)
                         val kGx = (k.x / CorridorMeshBuilder.CELL_SIZE).toInt()
@@ -1972,7 +2093,6 @@ class GameSimulation(
                         val artOnStair = stairAt(k.floorIndex, kGx, kGz) != null || stairAt(playerFloor, playerCell.x, playerCell.z) != null
                         if (level.levelNumber == 13 && !ep1ExitLockedByArt) {
                             ep1ExitLockedByArt = true
-                            // Deadbolt the costume shop exit corridor doors in theatrical Terrifier fashion!
                             doors.values.filter { !it.isBroken }.minByOrNull { d ->
                                 hypot((d.gridPos.x - exitPos.x).toFloat(), (d.gridPos.z - exitPos.z).toFloat())
                             }?.let { exitDoor ->
@@ -1995,7 +2115,6 @@ class GameSimulation(
                     }
                 }
                 KillerType.SANTA_MIME -> {
-                    // Bloody Santa Art: Peeks through motel door cracks, cuts the corridor breakers, then revs chainsaw rush!
                     if (inPlayerView && dist3d in 3.2f..10.2f && !k.doorwayFreezeDone) {
                         k.doorwayFreezeDone = true
                         k.watchingFrozenTimer = 0.85f
@@ -2011,7 +2130,6 @@ class GameSimulation(
                     }
                 }
                 KillerType.RED_CLOWN -> {
-                    // Pennywise: Spawns floating Red Balloon omen ahead & flickers lights
                     if (dist3d < 9.5f && k.cueCooldown <= 0.1f && balloons.size < 6) {
                         val aheadCell = CorridorNavigation.pickNearbySearchCell(playerGrid, playerCell, 2, rng)
                         val aheadFloorPos = FloorGridPos(playerFloor, aheadCell.x, aheadCell.z)
@@ -2022,7 +2140,6 @@ class GameSimulation(
                     }
                 }
                 KillerType.FURNACE_CLAW -> {
-                    // Freddy Krueger: Nightmare Dimension Shift (Blood-Red + Purple Strobe Mist!)
                     if (dist3d < 10.5f || k.state == KillerAiState.CHASE) {
                         val prox = ((10.5f - dist3d) / 9.0f).coerceIn(0.25f, 1f)
                         targetRedShift = maxOf(targetRedShift, 0.88f * prox)
@@ -2031,81 +2148,134 @@ class GameSimulation(
                     }
                 }
                 KillerType.HOLLOW_MASK -> {
-                    // Michael Myers: Freezes when caught in direct flashlight beam afar; advances silently faster when looked away
-                    if (inFlashlightCone && dist3d > 4.2f) {
-                        k.watchingFrozenTimer = 0.35f
+                    // Fear of Being Watched: Freezes & stares when spotted afar, stalks silently when you look away!
+                    if ((inFlashlightCone || (inPlayerView && dist3d > 5.0f)) && dist3d > 4.2f) {
+                        k.watchingFrozenTimer = 0.45f
+                        k.fearWatchedBuild = (k.fearWatchedBuild + dt * 0.65f).coerceAtMost(1f)
                         k.headTwitch = 0.55f
-                    } else if (!inPlayerView && dist3d < 13f) {
+                        if (k.state != KillerAiState.CHASE && k.state != KillerAiState.ATTACK && k.state != KillerAiState.DOOR_SIEGE) {
+                            k.state = KillerAiState.OBSERVE
+                            k.observeTimer = 1.6f
+                            if (!ep1StarePromptShown) {
+                                ep1StarePromptShown = true
+                                emitSpatialSound(GameSoundEvent.KILLER_CUE_BREATH, k.x, k.z)
+                                showBanner("HE STANDS MOTIONLESS IN THE DARK... WATCHING YOU.", 2.6f)
+                            }
+                        }
+                    } else if (!inPlayerView && dist3d < 13.5f) {
                         killerSpeedBonus = 1.24f
+                        if (k.state == KillerAiState.OBSERVE) {
+                            k.state = KillerAiState.STALK
+                            k.lastKnownPlayerGrid = playerCell
+                            k.lastKnownPlayerFloorGrid = playerFloorGrid
+                        }
                     }
                 }
                 KillerType.STITCHED_DOLL -> {
-                    // Chucky: Ankle-height speed burst out of dark corners
+                    // Unexpected ankle-height ambush near corners/tables when player turns away
+                    if (!inPlayerView && !isHiding && dist3d in 3.2f..8.2f && k.teleportCooldown <= 0f) {
+                        val nearTable = underTables.firstOrNull {
+                            it.floorIndex == playerFloor && distanceToCell2D(it) in 2.6f..6.2f
+                        }
+                        if (nearTable != null) {
+                            val tx = (nearTable.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                            val tz = (nearTable.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                            if (encounterDirector.isFairRelocation(tx, tz, playerX, playerZ, camFwdX, camFwdZ, minSafeDist = 2.7f)) {
+                                k.teleportCooldown = 11.5f
+                                k.floorIndex = nearTable.floorIndex
+                                k.groundY = floorBaseY(nearTable.floorIndex)
+                                k.x = tx
+                                k.z = tz
+                                k.state = if (encounterDirector.canEnterActiveChase(k, killers, difficulty)) KillerAiState.CHASE else KillerAiState.APPROACH
+                                k.lastKnownPlayerGrid = playerCell
+                                k.lastKnownPlayerFloorGrid = playerFloorGrid
+                                k.chaseMemoryTimer = 6.5f
+                                emitSpatialSound(GameSoundEvent.KILLER_CUE_DOLL, k.x, k.z)
+                                showBanner("CHUCKY SPRANG FROM UNDER THE TABLE!", 2.2f)
+                            }
+                        }
+                    }
                     if (dist3d < 6.5f && k.state == KillerAiState.CHASE) {
-                        killerSpeedBonus = 1.14f
+                        killerSpeedBonus = 1.18f
                     }
                 }
                 KillerType.THE_SHROUD -> {
-                    // Ghostface: Sudden landline Phone-Ring warning before sprinting corner ambush
-                    if (dist3d < 10.5f && k.phoneAmbushTimer <= 0f && k.state != KillerAiState.CHASE && !isHiding) {
+                    if (dist3d < 10.5f && k.phoneAmbushTimer <= 0f && k.state != KillerAiState.CHASE && k.state != KillerAiState.ATTACK && !isHiding) {
                         k.phoneAmbushTimer = 14f
                         emitLocalSound(GameSoundEvent.KILLER_CUE_PHONE_RING)
                         subtitleSpeaker = k.type.displayName
                         subtitleText = "*RING... RING...* What's your favorite scary movie?"
                         subtitleTimer = 3.2f
-                        k.state = KillerAiState.CHASE
+                        k.state = if (encounterDirector.canEnterActiveChase(k, killers, difficulty)) {
+                            KillerAiState.CHASE
+                        } else {
+                            KillerAiState.APPROACH
+                        }
                         k.lastKnownPlayerGrid = playerCell
                         k.lastKnownPlayerFloorGrid = playerFloorGrid
                         k.chaseMemoryTimer = 7.5f
                     }
                 }
                 KillerType.LEATHERFACE -> {
-                    // Leatherface: Straight-line corridor chainsaw charge
                     if (hasLos && k.state == KillerAiState.CHASE && dist3d < 10f) {
-                        killerSpeedBonus = 1.18f
+                        killerSpeedBonus = 1.20f
                     }
                 }
                 KillerType.VALAK -> {
-                    // Valak (The Nun): Severe bodycam static glitch + purple mist + sudden teleport ambush!
+                    // Haunted Apparition: Severe static + vanishes cleanly into RETREAT if approached directly!
                     if (dist3d < 9.5f) {
                         val vProx = ((9.5f - dist3d) / 8.0f).coerceIn(0f, 1f)
                         targetEmf = maxOf(targetEmf, 0.35f + vProx * 0.65f)
                         targetPurpleShift = maxOf(targetPurpleShift, 0.30f + vProx * 0.65f)
                         if (dist3d < 4.2f && inPlayerView && k.teleportCooldown <= 0f && !isHiding) {
-                            k.teleportCooldown = 6.5f
+                            k.teleportCooldown = 7.5f
                             emitLocalSound(GameSoundEvent.KILLER_CUE_STATIC)
-                            val ambushCell = CorridorNavigation.pickNearbySearchCell(playerGrid, playerCell, 1, rng)
-                            if (ambushCell != playerCell) {
-                                k.floorIndex = playerFloor
-                                k.groundY = playerGroundY
-                                k.x = (ambushCell.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
-                                k.z = (ambushCell.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
-                                k.behindTrapArmed = true
-                                showBanner("BODYCAM STATIC SURGE — VALAK VANISHED!", 2.2f)
+                            val fairSpot = PathfinderSteering.pickFairVantageCell(
+                                floors, playerFloor, playerCell, camFwdX, camFwdZ, 4, 7, rng
+                            )
+                            if (fairSpot != null) {
+                                val wx = (fairSpot.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                                val wz = (fairSpot.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                                if (encounterDirector.isFairRelocation(wx, wz, playerX, playerZ, camFwdX, camFwdZ)) {
+                                    k.floorIndex = fairSpot.floorIndex
+                                    k.groundY = floorBaseY(fairSpot.floorIndex)
+                                    k.x = wx
+                                    k.z = wz
+                                    k.state = KillerAiState.RETREAT
+                                    k.retreatTimer = 2.0f
+                                    k.behindTrapArmed = true
+                                    showBanner("BODYCAM STATIC SURGE — VALAK VANISHED INTO THE MIST!", 2.2f)
+                                }
                             }
                         }
                     }
                 }
                 KillerType.JASON_VOORHEES -> {
-                    // Jason Voorhees: Smashes room lights into pitch darkness when approaching
-                    if (dist3d < 7.8f && blackoutTimer < 1.2f) {
-                        blackoutTimer = 3.2f
+                    if (dist3d < 8.4f && blackoutTimer < 1.2f) {
+                        blackoutTimer = 3.4f
+                    }
+                    if (k.state == KillerAiState.CHASE && (blackoutFactor > 0.2f || dist3d < 8.8f)) {
+                        killerSpeedBonus = 1.28f
                     }
                 }
                 KillerType.ANNABELLE -> {
-                    // Annabelle: "Don't Look Away" — freezes when watched, teleports closer (even across stairs!) the instant you look away!
+                    // Don't Look Away rule with strict fair-relocation guarantee (never pops right in front of nose)
                     if (inPlayerView) {
                         k.watchingFrozenTimer = 0.25f
                         k.wasWatchedLastTick = true
-                    } else if (k.wasWatchedLastTick && !isHiding && k.teleportCooldown <= 0f && dist3d > 1.8f) {
+                    } else if (k.wasWatchedLastTick && !isHiding && k.teleportCooldown <= 0f && dist3d > 2.4f) {
                         k.wasWatchedLastTick = false
-                        k.teleportCooldown = 1.85f
+                        k.teleportCooldown = 2.1f
                         val kInit = worldToGrid(k.x, k.z)
                         var curCell = FloorGridPos(k.floorIndex, kInit.x, kInit.z)
                         for (hop in 0 until 2) {
                             val stepCell = CorridorNavigation.nextStepTowardMultiFloor(floors, stairConnections, curCell, playerFloorGrid)
                             if (stepCell != null && stepCell != playerFloorGrid && doors[stepCell]?.isSolidNow != true) {
-                                curCell = stepCell
+                                val hopX = (stepCell.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                                val hopZ = (stepCell.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                                if (encounterDirector.isFairRelocation(hopX, hopZ, playerX, playerZ, camFwdX, camFwdZ, minSafeDist = 2.6f)) {
+                                    curCell = stepCell
+                                } else break
                             } else break
                         }
                         k.floorIndex = curCell.floorIndex
@@ -2120,19 +2290,19 @@ class GameSimulation(
                 }
             }
 
-            val baseSight = k.type.detectionRange * difficulty.detectMult
+            // Perception: Stealth, Lighting, Noise & Crouching Sensitivity
+            val baseSight = k.type.detectionRange * difficulty.detectMult * behavior.lightSensitivityMult
             val effectiveSightRange = when {
                 isHiding && !flashlightOn -> 0f
                 isHiding && flashlightOn -> 6.8f
                 flashlightOn -> baseSight
-                isCrouching -> baseSight * 0.48f
+                isCrouching -> baseSight * behavior.crouchStealthBonus
                 else -> baseSight * 0.70f
             }
 
-            val noiseDetectMult = if (k.type == KillerType.JASON_VOORHEES) 1.50f else 1.0f
             val spottedPlayer = hasLos && dist3d <= effectiveSightRange
             val heardPlayer = (!isHiding || (!activelyHoldingBreath && playerNoiseRadius > 0.1f)) &&
-                dist3d <= (playerNoiseRadius * noiseDetectMult)
+                dist3d <= (playerNoiseRadius * behavior.noiseSensitivityMult)
 
             if (k.avoidDoorTimer > 0f) {
                 k.avoidDoorTimer = (k.avoidDoorTimer - dt).coerceAtLeast(0f)
@@ -2142,7 +2312,8 @@ class GameSimulation(
                 }
             }
 
-            if (spottedPlayer) {
+            if (spottedPlayer && k.state != KillerAiState.ATTACK && k.state != KillerAiState.RETREAT) {
+                val closeOrAggressive = dist3d < 7.2f || !behavior.freezeWhenObservedAfar || !inPlayerView
                 if (k.state != KillerAiState.CHASE && k.state != KillerAiState.DOOR_SIEGE) {
                     emitSpatialSound(GameSoundEvent.CHASE_STINGER, k.x, k.z)
                     emitKillerSignatureCue(k.type, k.x, k.z)
@@ -2151,7 +2322,15 @@ class GameSimulation(
                         blackoutTimer = 3.4f
                     }
                 }
-                k.state = KillerAiState.CHASE
+                if (closeOrAggressive && encounterDirector.canEnterActiveChase(k, killers, difficulty)) {
+                    k.state = KillerAiState.CHASE
+                } else if (k.state != KillerAiState.OBSERVE) {
+                    k.state = if (dist3d > 8.5f && behavior.archetype == HorrorArchetype.SILENT_STALKER) {
+                        KillerAiState.STALK
+                    } else {
+                        KillerAiState.APPROACH
+                    }
+                }
                 k.siegeDoorPos = null
                 k.siegeDoorFloorPos = null
                 k.avoidDoorPos = null
@@ -2160,8 +2339,8 @@ class GameSimulation(
                 k.lastKnownPlayerGrid = playerCell
                 k.lastKnownPlayerFloorGrid = playerFloorGrid
                 k.chaseMemoryTimer = 7.2f
-            } else if (heardPlayer && k.state != KillerAiState.CHASE && k.state != KillerAiState.DOOR_SIEGE) {
-                k.state = KillerAiState.INVESTIGATE
+            } else if (heardPlayer && k.state != KillerAiState.CHASE && k.state != KillerAiState.ATTACK && k.state != KillerAiState.DOOR_SIEGE) {
+                k.state = KillerAiState.INVESTIGATE_SOUND
                 k.lastKnownPlayerGrid = playerCell
                 k.lastKnownPlayerFloorGrid = playerFloorGrid
                 k.stateTimer = 6.2f
@@ -2178,7 +2357,7 @@ class GameSimulation(
                 k.cueCooldown = 5.5f + rng.nextFloat() * 5.0f
             }
 
-            // If frozen by signature mechanic (Art doorway freeze / Michael flashlight beam / Annabelle watched), stay eerily still!
+            // If frozen by signature mechanic (Art doorway freeze / Michael flashlight beam / Annabelle watched), hold eerily still
             if (k.watchingFrozenTimer > 0f) {
                 k.lungeAmount = (k.lungeAmount - dt * 3f).coerceAtLeast(0f)
                 continue
@@ -2190,6 +2369,17 @@ class GameSimulation(
             var moveSpeed = k.type.baseSpeed * difficulty.speedMult * killerSpeedBonus
             var destFloorCell: FloorGridPos? = null
 
+            // Check telegraphed melee ATTACK trigger when close enough with unobstructed LOS
+            if ((k.state == KillerAiState.CHASE || k.state == KillerAiState.APPROACH || k.state == KillerAiState.STALK) &&
+                dy < 1.35f && dist < 1.52f && k.attackCooldown <= 0f && invulnTimer <= 0f && (!isHiding || flashlightOn) &&
+                CorridorNavigation.hasLineOfSightMultiFloor(floors, stairConnections, doors, k.floorIndex, k.x, k.z, playerFloor, playerX, playerZ)
+            ) {
+                k.state = KillerAiState.ATTACK
+                k.attackWindupTimer = behavior.attackWindupSec
+                k.lungeAmount = 1.0f
+                emitKillerSignatureCue(k.type, k.x, k.z)
+            }
+
             when (k.state) {
                 KillerAiState.DOOR_SIEGE -> {
                     anyChasing = true
@@ -2200,7 +2390,7 @@ class GameSimulation(
                     if (door == null || door.isBroken || door.isOpen) {
                         k.siegeDoorPos = null
                         k.siegeDoorFloorPos = null
-                        k.state = KillerAiState.CHASE
+                        k.state = if (encounterDirector.canEnterActiveChase(k, killers, difficulty)) KillerAiState.CHASE else KillerAiState.APPROACH
                         k.lastKnownPlayerGrid = playerCell
                         k.lastKnownPlayerFloorGrid = playerFloorGrid
                         k.chaseMemoryTimer = 6.0f
@@ -2209,7 +2399,6 @@ class GameSimulation(
                         val dwx = (door.gridPos.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
                         val dwz = (door.gridPos.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
 
-                        // First: terrifying handle rattle!
                         if (!k.triedHandle) {
                             k.triedHandle = true
                             door.shakeAmount = 0.75f
@@ -2217,7 +2406,6 @@ class GameSimulation(
                             triggerKillerSpeechLocked(k, k.type.doorSiegeDialogues, urgent = false)
                             k.doorBangTimer = 0.85f
                         } else if (k.fakeSilenceTimer > 0f) {
-                            // Psychological horror trick: monster stops knocking to listen silently outside!
                             k.fakeSilenceTimer -= dt
                             if (k.fakeSilenceTimer <= 0f) {
                                 if (rng.nextFloat() < 0.45f) {
@@ -2265,7 +2453,6 @@ class GameSimulation(
                                 }
 
                                 if (door.durability <= 0f) {
-                                    // VIOLENT DOOR SMASH-THROUGH!
                                     door.isBroken = true
                                     door.isOpen = true
                                     door.isLocked = false
@@ -2290,13 +2477,116 @@ class GameSimulation(
                         }
                     }
                 }
-                KillerAiState.CHASE, KillerAiState.ATTACK -> {
+                KillerAiState.ATTACK -> {
                     anyChasing = true
-                    moveSpeed = k.type.chaseSpeed * difficulty.speedMult
+                    moveSpeed = k.type.chaseSpeed * 0.45f * difficulty.speedMult
+                    k.attackWindupTimer -= dt
+                    k.lungeAmount = 1.0f
+                    if (k.attackWindupTimer <= 0f) {
+                        val hitDist = hypot(playerX - k.x, playerZ - k.z)
+                        val hitDy = kotlin.math.abs(playerGroundY - k.groundY)
+                        if (hitDy < 1.35f && hitDist < 1.48f && k.attackCooldown <= 0f && invulnTimer <= 0f && (!isHiding || flashlightOn) &&
+                            CorridorNavigation.hasLineOfSightMultiFloor(floors, stairConnections, doors, k.floorIndex, k.x, k.z, playerFloor, playerX, playerZ)
+                        ) {
+                            if (isHiding) {
+                                isHiding = false
+                                hideSpotType = HideSpotType.NONE
+                                playerX = preHideX
+                                playerZ = preHideZ
+                                playerFloor = preHideFloor
+                                playerGroundY = preHideGroundY
+                                hidingCellPos = null
+                            }
+                            health -= 1
+                            k.attackCooldown = 3.8f
+                            invulnTimer = 2.6f
+                            hurtFlashAlpha = 1.0f
+                            shakeTimer = 0.85f
+                            jumpscareKiller = k.type
+                            triggerKillerSpeechLocked(k, k.type.attackDialogues, urgent = true)
+
+                            if (health <= 0) {
+                                died = true
+                                jumpscareTimer = 1.75f
+                                jumpscareDuration = 1.75f
+                                emitLocalSound(GameSoundEvent.JUMPSCARE_FATAL)
+                            } else {
+                                jumpscareTimer = 0.72f
+                                jumpscareDuration = 0.72f
+                                stamina = 1.0f
+                                k.state = KillerAiState.RECOVER
+                                k.recoverTimer = behavior.recoverSec
+                                emitLocalSound(GameSoundEvent.PLAYER_HIT)
+                                showBanner("WOUNDED! RUN BEHIND A DOOR OR HEAL! ($health/$maxHealth HP)", 2.8f)
+                            }
+                            publishHudLocked()
+                        } else {
+                            // Player dodged, slammed a door, or sprinted clear of the windup!
+                            k.state = KillerAiState.RECOVER
+                            k.recoverTimer = 0.55f
+                        }
+                    }
+                }
+                KillerAiState.OBSERVE -> {
+                    moveSpeed = 0f
+                    k.walkPhase += dt * 1.4f
+                    if (k.observeTimer <= 0f) {
+                        k.state = if (dist3d < 7.5f && encounterDirector.canEnterActiveChase(k, killers, difficulty)) {
+                            KillerAiState.APPROACH
+                        } else {
+                            KillerAiState.STALK
+                        }
+                        k.lastKnownPlayerGrid = playerCell
+                        k.lastKnownPlayerFloorGrid = playerFloorGrid
+                    }
+                }
+                KillerAiState.STALK -> {
+                    moveSpeed = k.type.baseSpeed * behavior.stalkSpeedMult * difficulty.speedMult * killerSpeedBonus
+                    val target = k.lastKnownPlayerFloorGrid ?: playerFloorGrid
+                    destFloorCell = PathfinderSteering.computeSteerTarget(
+                        k, floors, stairConnections, doors, killerFloorGrid, target, activeAvoidFloorDoor
+                    )?.nextFloorCell
+                    if (dist3d < 6.4f && hasLos && !isHiding) {
+                        k.state = if (encounterDirector.canEnterActiveChase(k, killers, difficulty)) {
+                            KillerAiState.CHASE
+                        } else {
+                            KillerAiState.APPROACH
+                        }
+                        k.chaseMemoryTimer = 7.2f
+                    } else if (killerFloorGrid == target && !hasLos) {
+                        k.state = KillerAiState.SEARCH
+                        k.stateTimer = 5.5f
+                        k.searchSweepsLeft = 2
+                    }
+                }
+                KillerAiState.APPROACH -> {
+                    moveSpeed = k.type.baseSpeed * behavior.approachSpeedMult * difficulty.speedMult * killerSpeedBonus
+                    val target = k.lastKnownPlayerFloorGrid ?: playerFloorGrid
+                    destFloorCell = PathfinderSteering.computeSteerTarget(
+                        k, floors, stairConnections, doors, killerFloorGrid, target, activeAvoidFloorDoor
+                    )?.nextFloorCell
+                    if (hasLos && !isHiding && dist3d < 6.2f && encounterDirector.canEnterActiveChase(k, killers, difficulty)) {
+                        k.state = KillerAiState.CHASE
+                        k.chaseMemoryTimer = 7.0f
+                    } else if (killerFloorGrid == target) {
+                        k.state = KillerAiState.SEARCH
+                        k.stateTimer = 5.5f
+                        k.searchSweepsLeft = 2
+                    }
+                }
+                KillerAiState.CHASE -> {
+                    anyChasing = true
+                    moveSpeed = k.type.chaseSpeed * difficulty.speedMult * killerSpeedBonus
                     k.chaseMemoryTimer -= dt
                     if (hasLos && !isHiding && dy < 1.35f) {
-                        val stepX = (dx / dist.coerceAtLeast(0.01f)) * moveSpeed * dt
-                        val stepZ = (dz / dist.coerceAtLeast(0.01f)) * moveSpeed * dt
+                        val sep = PathfinderSteering.computeSeparationForce(k, killers)
+                        val dirToPlayerX = dx / dist.coerceAtLeast(0.01f)
+                        val dirToPlayerZ = dz / dist.coerceAtLeast(0.01f)
+                        val steerX = dirToPlayerX + sep.first * 0.45f
+                        val steerZ = dirToPlayerZ + sep.second * 0.45f
+                        val sLen = hypot(steerX, steerZ).coerceAtLeast(0.01f)
+                        val stepX = (steerX / sLen) * moveSpeed * dt
+                        val stepZ = (steerZ / sLen) * moveSpeed * dt
                         val nextCell = worldToGrid(k.x + stepX, k.z + stepZ)
                         val blockingDoor = doors[FloorGridPos(k.floorIndex, nextCell.x, nextCell.z)]?.takeIf { it.isSolidNow }
                         if (blockingDoor != null) {
@@ -2307,15 +2597,15 @@ class GameSimulation(
                             k.groundY = ngY
                             k.walkPhase += dt * 11.2f
                         } else {
-                            destFloorCell = CorridorNavigation.nextStepTowardMultiFloor(
-                                floors, stairConnections, killerFloorGrid, playerFloorGrid, activeAvoidFloorDoor
-                            )
+                            destFloorCell = PathfinderSteering.computeSteerTarget(
+                                k, floors, stairConnections, doors, killerFloorGrid, playerFloorGrid, activeAvoidFloorDoor
+                            )?.nextFloorCell
                         }
                     } else {
                         val target = k.lastKnownPlayerFloorGrid ?: playerFloorGrid
-                        destFloorCell = CorridorNavigation.nextStepTowardMultiFloor(
-                            floors, stairConnections, killerFloorGrid, target, activeAvoidFloorDoor
-                        )
+                        destFloorCell = PathfinderSteering.computeSteerTarget(
+                            k, floors, stairConnections, doors, killerFloorGrid, target, activeAvoidFloorDoor
+                        )?.nextFloorCell
                         if (killerFloorGrid == target || k.chaseMemoryTimer <= 0f) {
                             k.state = KillerAiState.SEARCH
                             k.stateTimer = 5.5f
@@ -2329,48 +2619,91 @@ class GameSimulation(
                         }
                     }
                 }
-                KillerAiState.SEARCH, KillerAiState.INVESTIGATE -> {
+                KillerAiState.SEARCH, KillerAiState.INVESTIGATE_SOUND -> {
                     moveSpeed = k.type.baseSpeed * 1.24f * difficulty.speedMult
                     k.stateTimer -= dt
                     val target = k.lastKnownPlayerFloorGrid
                     if (target == null || k.stateTimer <= 0f) {
-                        k.state = KillerAiState.PATROL
+                        k.state = KillerAiState.RETURN_TO_PATROL
                         k.targetGrid = null
-                        k.targetFloorGrid = null
+                        k.targetFloorGrid = k.homePatrolPos ?: CorridorNavigation.pickRandomWalkableMultiFloor(floors, rng)
                     } else if (killerFloorGrid == target) {
                         if (k.searchSweepsLeft > 0) {
                             k.searchSweepsLeft -= 1
-                            val sweepGrid = CorridorNavigation.pickNearbySearchCell(floorGrid(target.floorIndex), target.gridPos, 2, rng)
-                            val nextSweep = FloorGridPos(target.floorIndex, sweepGrid.x, sweepGrid.z)
-                            k.lastKnownPlayerGrid = sweepGrid
+                            // Check nearby hiding locker/table cell if Ghostface or searching!
+                            val hideSpotNear = (lockers + underTables).firstOrNull {
+                                it.floorIndex == target.floorIndex &&
+                                    hypot((it.x - target.x).toFloat(), (it.z - target.z).toFloat()) <= 3.5f
+                            }
+                            val nextSweep = if (hideSpotNear != null && k.searchSweepsLeft == 1) {
+                                hideSpotNear
+                            } else {
+                                val sweepGrid = CorridorNavigation.pickNearbySearchCell(floorGrid(target.floorIndex), target.gridPos, 2, rng)
+                                FloorGridPos(target.floorIndex, sweepGrid.x, sweepGrid.z)
+                            }
+                            k.lastKnownPlayerGrid = nextSweep.gridPos
                             k.lastKnownPlayerFloorGrid = nextSweep
                             k.stateTimer = k.stateTimer.coerceAtLeast(3.5f)
-                            destFloorCell = CorridorNavigation.nextStepTowardMultiFloor(
-                                floors, stairConnections, killerFloorGrid, nextSweep, activeAvoidFloorDoor
-                            )
+                            destFloorCell = PathfinderSteering.computeSteerTarget(
+                                k, floors, stairConnections, doors, killerFloorGrid, nextSweep, activeAvoidFloorDoor
+                            )?.nextFloorCell
                         } else {
-                            k.state = KillerAiState.PATROL
+                            k.state = KillerAiState.RETURN_TO_PATROL
                             k.targetGrid = null
-                            k.targetFloorGrid = null
+                            k.targetFloorGrid = k.homePatrolPos ?: CorridorNavigation.pickRandomWalkableMultiFloor(floors, rng)
                         }
                     } else {
-                        destFloorCell = CorridorNavigation.nextStepTowardMultiFloor(
-                            floors, stairConnections, killerFloorGrid, target, activeAvoidFloorDoor
-                        )
+                        destFloorCell = PathfinderSteering.computeSteerTarget(
+                            k, floors, stairConnections, doors, killerFloorGrid, target, activeAvoidFloorDoor
+                        )?.nextFloorCell
                         if (destFloorCell == null && activeAvoidFloorDoor != null) {
-                            // No alternate route exists — clear avoidance and try direct route
                             k.avoidDoorPos = null
                             k.avoidDoorFloorPos = null
                             k.avoidDoorTimer = 0f
-                            destFloorCell = CorridorNavigation.nextStepTowardMultiFloor(floors, stairConnections, killerFloorGrid, target)
+                            destFloorCell = PathfinderSteering.computeSteerTarget(
+                                k, floors, stairConnections, doors, killerFloorGrid, target, null
+                            )?.nextFloorCell
                         }
+                    }
+                }
+                KillerAiState.RETREAT -> {
+                    moveSpeed = k.type.baseSpeed * behavior.retreatSpeedMult * difficulty.speedMult
+                    val retreatTarget = k.targetFloorGrid ?: k.homePatrolPos ?: CorridorNavigation.pickRandomWalkableMultiFloor(floors, rng)
+                    k.targetFloorGrid = retreatTarget
+                    destFloorCell = PathfinderSteering.computeSteerTarget(
+                        k, floors, stairConnections, doors, killerFloorGrid, retreatTarget, activeAvoidFloorDoor
+                    )?.nextFloorCell
+                    if (k.fakeRetreatPending && k.retreatTimer < 0.9f && dist3d < 10.5f && !isHiding) {
+                        // Fake retreat surprise ambush (Art the Clown / Pennywise)
+                        k.fakeRetreatPending = false
+                        k.state = KillerAiState.APPROACH
+                        k.lastKnownPlayerGrid = playerCell
+                        k.lastKnownPlayerFloorGrid = playerFloorGrid
+                        emitKillerSignatureCue(k.type, k.x, k.z)
+                    } else if (k.retreatTimer <= 0f || killerFloorGrid == retreatTarget) {
+                        k.fakeRetreatPending = false
+                        k.state = KillerAiState.RETURN_TO_PATROL
+                        k.targetFloorGrid = k.homePatrolPos ?: CorridorNavigation.pickRandomWalkableMultiFloor(floors, rng)
+                    }
+                }
+                KillerAiState.RETURN_TO_PATROL -> {
+                    moveSpeed = k.type.baseSpeed * difficulty.speedMult
+                    val anchor = k.targetFloorGrid ?: k.homePatrolPos ?: CorridorNavigation.pickRandomWalkableMultiFloor(floors, rng)
+                    k.targetFloorGrid = anchor
+                    destFloorCell = PathfinderSteering.computeSteerTarget(
+                        k, floors, stairConnections, doors, killerFloorGrid, anchor, activeAvoidFloorDoor
+                    )?.nextFloorCell
+                    if (killerFloorGrid == anchor || destFloorCell == null) {
+                        k.state = KillerAiState.PATROL
+                        k.targetFloorGrid = null
+                        k.targetGrid = null
                     }
                 }
                 KillerAiState.AMBUSH_WAIT, KillerAiState.IDLE -> {
                     moveSpeed = 0f
                     k.stateTimer -= dt
                     if (dist3d < 5.0f && !isHiding && hasLos) {
-                        k.state = KillerAiState.CHASE
+                        k.state = if (encounterDirector.canEnterActiveChase(k, killers, difficulty)) KillerAiState.CHASE else KillerAiState.APPROACH
                         k.lastKnownPlayerGrid = playerCell
                         k.lastKnownPlayerFloorGrid = playerFloorGrid
                         k.chaseMemoryTimer = 6.5f
@@ -2381,21 +2714,35 @@ class GameSimulation(
                     }
                 }
                 KillerAiState.PATROL -> {
-                    if (k.targetFloorGrid == null || killerFloorGrid == k.targetFloorGrid) {
-                        val patTarget = if (rng.nextFloat() < 0.42f) {
-                            playerFloorGrid
-                        } else {
-                            CorridorNavigation.pickRandomWalkableMultiFloor(floors, rng)
+                    // Intelligent Hunters inspect recent opened-door / sprint clue trails!
+                    val clue = if (behavior.investigateOpenedDoors) {
+                        encounterDirector.consumeNearestRecentClue(killerFloorGrid)
+                    } else null
+                    if (clue != null) {
+                        k.state = KillerAiState.INVESTIGATE_SOUND
+                        k.lastKnownPlayerGrid = clue.pos.gridPos
+                        k.lastKnownPlayerFloorGrid = clue.pos
+                        k.stateTimer = 7.0f
+                        k.searchSweepsLeft = 1
+                    } else {
+                        if (k.targetFloorGrid == null || killerFloorGrid == k.targetFloorGrid) {
+                            val patTarget = if (rng.nextFloat() < 0.42f) {
+                                playerFloorGrid
+                            } else {
+                                CorridorNavigation.pickRandomWalkableMultiFloor(floors, rng)
+                            }
+                            k.targetFloorGrid = patTarget
+                            k.targetGrid = patTarget.gridPos
                         }
-                        k.targetFloorGrid = patTarget
-                        k.targetGrid = patTarget.gridPos
+                        val tFloor = k.targetFloorGrid!!
+                        destFloorCell = PathfinderSteering.computeSteerTarget(
+                            k, floors, stairConnections, doors, killerFloorGrid, tFloor, activeAvoidFloorDoor
+                        )?.nextFloorCell ?: PathfinderSteering.computeSteerTarget(
+                            k, floors, stairConnections, doors, killerFloorGrid, tFloor, null
+                        )?.nextFloorCell
                     }
-                    val tFloor = k.targetFloorGrid!!
-                    destFloorCell = CorridorNavigation.nextStepTowardMultiFloor(
-                        floors, stairConnections, killerFloorGrid, tFloor, activeAvoidFloorDoor
-                    ) ?: CorridorNavigation.nextStepTowardMultiFloor(floors, stairConnections, killerFloorGrid, tFloor)
                 }
-                KillerAiState.CREEPY_IDLE, KillerAiState.SUSPICIOUS, KillerAiState.STUNNED -> {}
+                KillerAiState.CREEPY_IDLE, KillerAiState.SUSPICIOUS, KillerAiState.STUNNED, KillerAiState.RECOVER -> {}
             }
 
             if (destFloorCell != null && moveSpeed > 0f) {
@@ -2414,8 +2761,9 @@ class GameSimulation(
                         ((destFloorCell.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE) to
                             ((destFloorCell.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE)
                     }
-                    val mx = tx - k.x
-                    val mz = tz - k.z
+                    val sep = PathfinderSteering.computeSeparationForce(k, killers)
+                    val mx = (tx - k.x) + sep.first * 0.32f
+                    val mz = (tz - k.z) + sep.second * 0.32f
                     val mdist = hypot(mx, mz)
                     if (mdist > 0.04f) {
                         val step = (moveSpeed * dt).coerceAtMost(mdist)
@@ -2425,63 +2773,48 @@ class GameSimulation(
                             k.x = nx
                             k.z = nz
                         } else {
-                            // Glide cleanly around cell corner toward center of current/next cell
-                            k.x += (mx / mdist) * step * 0.7f
-                            k.z += (mz / mdist) * step * 0.7f
+                            tryMoveKillerSlideLocked(k, (mx / mdist) * step, (mz / mdist) * step)
                         }
                         val (nf, ngY) = resolveElevationAndFloor(k.floorIndex, k.x, k.z)
                         k.floorIndex = nf
                         k.groundY = ngY
                         k.walkPhase += dt * (if (k.state == KillerAiState.CHASE) 11.2f else 6.0f)
+
+                        val targetMoveYaw = Math.toDegrees(atan2(mx.toDouble(), mz.toDouble())).toFloat()
+                        k.yawDeg = smoothAngleDeg(k.yawDeg, targetMoveYaw, dt * (if (k.state == KillerAiState.CHASE) 360f else 220f))
                     }
                 }
+            } else {
+                val faceYaw = Math.toDegrees(atan2((playerX - k.x).toDouble(), (playerZ - k.z).toDouble())).toFloat()
+                k.yawDeg = smoothAngleDeg(k.yawDeg, faceYaw, dt * 180f)
             }
+
+            // Anti-stuck monitoring & corner snag recovery
+            PathfinderSteering.updateStuckRecovery(
+                killer = k,
+                dt = dt,
+                isTryingToMove = moveSpeed > 0.2f && destFloorCell != null,
+                floors = floors,
+                rng = rng,
+                isFreeCell = { cx, cz, fIdx -> !collidesWithWorld(cx, cz, 0.28f, fIdx) }
+            )
+
+            // Procedural neck & head tracking toward player when nearby and not stunned
+            val toPlayerYaw = Math.toDegrees(atan2((playerX - k.x).toDouble(), (playerZ - k.z).toDouble())).toFloat()
+            val relHeadYaw = if (k.state != KillerAiState.STUNNED && k.state != KillerAiState.RECOVER && dist3d < 15f) {
+                wrapAngleDeg(toPlayerYaw - k.yawDeg).coerceIn(-55f, 55f)
+            } else 0f
+            val toPlayerPitch = if (k.state != KillerAiState.STUNNED && k.state != KillerAiState.RECOVER && dist3d < 15f) {
+                Math.toDegrees(atan2((playerGroundY - k.groundY).toDouble(), dist.coerceAtLeast(0.4f).toDouble())).toFloat().coerceIn(-25f, 25f)
+            } else 0f
+            k.headYawDeg += (relHeadYaw - k.headYawDeg) * (dt * 7f).coerceAtMost(1f)
+            k.headPitchDeg += (toPlayerPitch - k.headPitchDeg) * (dt * 7f).coerceAtMost(1f)
 
             // Realistic attack lunge buildup
-            val targetLunge = if ((k.state == KillerAiState.CHASE || k.state == KillerAiState.ATTACK) && dist3d < 3.4f) {
-                ((3.4f - dist3d) / 2.2f).coerceIn(0f, 1f)
+            val targetLunge = if (k.state == KillerAiState.ATTACK || (k.state == KillerAiState.CHASE && dist3d < 3.4f)) {
+                if (k.state == KillerAiState.ATTACK) 1f else ((3.4f - dist3d) / 2.2f).coerceIn(0f, 1f)
             } else 0f
             k.lungeAmount += (targetLunge - k.lungeAmount) * (dt * 8f).coerceAtMost(1f)
-
-            // Attack / Jumpscare impact (blocked by closed doors or separate floors!)
-            val postDist = hypot(playerX - k.x, playerZ - k.z)
-            val postDy = kotlin.math.abs(playerGroundY - k.groundY)
-            if (postDy < 1.35f && postDist < 1.18f && k.attackCooldown <= 0f && invulnTimer <= 0f && (!isHiding || flashlightOn) &&
-                CorridorNavigation.hasLineOfSightMultiFloor(floors, stairConnections, doors, k.floorIndex, k.x, k.z, playerFloor, playerX, playerZ)
-            ) {
-                if (isHiding) {
-                    isHiding = false
-                    hideSpotType = HideSpotType.NONE
-                    playerX = preHideX
-                    playerZ = preHideZ
-                    playerFloor = preHideFloor
-                    playerGroundY = preHideGroundY
-                    hidingCellPos = null
-                }
-                health -= 1
-                k.attackCooldown = 3.8f
-                invulnTimer = 2.6f
-                hurtFlashAlpha = 1.0f
-                shakeTimer = 0.85f
-                jumpscareKiller = k.type
-                triggerKillerSpeechLocked(k, k.type.attackDialogues, urgent = true)
-
-                if (health <= 0) {
-                    died = true
-                    jumpscareTimer = 1.75f
-                    jumpscareDuration = 1.75f
-                    emitLocalSound(GameSoundEvent.JUMPSCARE_FATAL)
-                } else {
-                    jumpscareTimer = 0.72f
-                    jumpscareDuration = 0.72f
-                    stamina = 1.0f
-                    k.state = KillerAiState.STUNNED
-                    k.stunTimer = 2.4f
-                    emitLocalSound(GameSoundEvent.PLAYER_HIT)
-                    showBanner("WOUNDED! RUN BEHIND A DOOR OR HEAL! ($health/$maxHealth HP)", 2.8f)
-                }
-                publishHudLocked()
-            }
         }
 
         // Spatial 3D killer footsteps!
@@ -2509,13 +2842,21 @@ class GameSimulation(
             val chaseRed = ((7.8f - nearestDist) / 6.5f).coerceIn(0.22f, 0.82f)
             targetRedShift = maxOf(targetRedShift, chaseRed)
         }
-        if (level.theme == CorridorTheme.NIGHT_SHIFT_HOSPITAL) {
-            // Hospital pulsing blood-red emergency strobe corridors!
+        if (level.theme == CorridorTheme.NIGHT_SHIFT_HOSPITAL || level.theme == CorridorTheme.BLACKWOOD_FACILITY_MANSION) {
             val hospStrobe = 0.25f + 0.35f * sin(elapsedTime * 5.2f)
             targetRedShift = maxOf(targetRedShift, hospStrobe.coerceIn(0f, 0.65f))
         }
+        if ((level.levelNumber == 20 || level.levelNumber == 24) && hallucinationCooldown <= 0f && nearestDist < 12f) {
+            hallucinationCooldown = 9.5f + rng.nextFloat() * 5.5f
+            val ghostX = playerX - camFwdX * 3.8f + (rng.nextFloat() - 0.5f) * 2.2f
+            val ghostZ = playerZ - camFwdZ * 3.8f + (rng.nextFloat() - 0.5f) * 2.2f
+            emitSpatialSound(
+                if (level.levelNumber == 20) GameSoundEvent.KILLER_CUE_CLAW else GameSoundEvent.EERIE_WHISPER,
+                ghostX,
+                ghostZ
+            )
+        }
         emfGlitchLevel += (targetEmf - emfGlitchLevel) * (dt * 5.5f).coerceAtMost(1f)
-        // Level 11 Zone 4 Red/Purple Mist Pier Gate & Level 10 Teal Spectral Lighthouse Mist!
         if (level.levelNumber == 11 && gauntletZoneForRow(playerCell.z) == 4) {
             targetRedShift = maxOf(targetRedShift, 0.48f)
             targetPurpleShift = maxOf(targetPurpleShift, 0.42f)
@@ -2708,7 +3049,10 @@ class GameSimulation(
                     finalRoll = sin(elapsedTime * 42f) * 0.16f
                     finalFlashlightIntensity = 2.6f
                 }
-            } else if (isThirdPersonActive) {
+            }
+            val characters3d = ArrayList<Character3DRenderData>(killers.size + 1)
+
+            if (isThirdPersonActive) {
                 val fwdX = sin(playerYaw)
                 val fwdZ = cos(playerYaw)
                 val rightX = -cos(playerYaw)
@@ -2735,20 +3079,27 @@ class GameSimulation(
                 val moveMag = hypot(moveForwardInput, moveRightInput)
                 val isRunning = sprintHeld && moveMag > 0.1f && !isCrouching
                 val playerYawDeg = Math.toDegrees(playerYaw.toDouble()).toFloat()
-                billboards.add(
-                    BillboardRenderData(
-                        kind = BillboardKind.SURVIVOR,
+                val survClip = when {
+                    isRunning -> CharacterAnimClip.CHASE
+                    moveMag > 0.08f -> CharacterAnimClip.PATROL
+                    else -> CharacterAnimClip.IDLE
+                }
+                characters3d.add(
+                    Character3DRenderData(
+                        isSurvivor = true,
+                        survivorGender = protagonistGender,
                         x = playerX,
-                        y = playerGroundY + verticalY + (if (moveMag > 0.08f) kotlin.math.abs(sin(headBobPhase)) * 0.045f else 0f),
+                        y = playerGroundY + verticalY,
                         z = playerZ,
-                        width = 0.86f,
-                        height = if (isCrouching) 1.24f else 1.72f,
-                        tiltDeg = -moveRightInput * 3.8f,
                         yawDeg = playerYawDeg,
-                        walkPhase = if (moveMag > 0.08f) headBobPhase else 0f,
+                        headPitchDeg = Math.toDegrees(playerPitch.toDouble()).toFloat().coerceIn(-25f, 25f),
+                        tiltDeg = -moveRightInput * 3.8f,
+                        clip = survClip,
+                        animTimeSec = elapsedTime,
                         chaseFactor = if (isRunning) 0.9f else if (moveMag > 0.08f) 0.45f else 0f,
-                        emissiveBoost = 0.16f,
-                        groundY = playerGroundY
+                        emissiveBoost = 0.12f,
+                        groundY = playerGroundY,
+                        scale = if (isCrouching) 0.74f else 1.0f
                     )
                 )
             }
@@ -2771,31 +3122,43 @@ class GameSimulation(
                 )
             }
 
-            // 1. Articulated Killers
+            // 1. Genuine 3D Rigged Skeletal Killers (Zero 2D Billboard Cutouts)
             for (k in killers) {
-                billboards.add(
-                    BillboardRenderData(
-                        kind = BillboardKind.KILLER,
+                val clip = when (k.state) {
+                    KillerAiState.IDLE, KillerAiState.CREEPY_IDLE, KillerAiState.OBSERVE -> CharacterAnimClip.IDLE
+                    KillerAiState.AMBUSH_WAIT, KillerAiState.SUSPICIOUS, KillerAiState.STALK -> CharacterAnimClip.STALK
+                    KillerAiState.PATROL, KillerAiState.RETURN_TO_PATROL, KillerAiState.RETREAT -> CharacterAnimClip.PATROL
+                    KillerAiState.INVESTIGATE_SOUND, KillerAiState.SEARCH, KillerAiState.APPROACH -> CharacterAnimClip.APPROACH
+                    KillerAiState.CHASE -> CharacterAnimClip.CHASE
+                    KillerAiState.ATTACK -> CharacterAnimClip.ATTACK
+                    KillerAiState.DOOR_SIEGE -> CharacterAnimClip.DOOR_SIEGE
+                    KillerAiState.STUNNED, KillerAiState.RECOVER -> CharacterAnimClip.STUNNED
+                }
+                val activeClip = if (k.lungeAmount > 0.55f || (jumpscareActiveNow && jumpscareKiller == k.type)) {
+                    CharacterAnimClip.ATTACK
+                } else clip
+                characters3d.add(
+                    Character3DRenderData(
+                        isSurvivor = false,
                         killerType = k.type,
                         x = k.x,
-                        y = k.groundY + CorridorNavigation.killerBobY(k),
+                        y = k.groundY,
                         z = k.z,
-                        width = k.type.widthScale,
-                        height = k.type.heightScale,
+                        yawDeg = k.yawDeg,
+                        headYawDeg = k.headYawDeg,
+                        headPitchDeg = k.headPitchDeg,
                         tiltDeg = CorridorNavigation.killerTiltDeg(k),
-                        walkPhase = k.walkPhase,
+                        clip = activeClip,
+                        animTimeSec = k.animTimeSec,
                         chaseFactor = when (k.state) {
                             KillerAiState.CHASE, KillerAiState.ATTACK, KillerAiState.DOOR_SIEGE -> 1f
-                            KillerAiState.INVESTIGATE, KillerAiState.SEARCH -> 0.45f
+                            KillerAiState.INVESTIGATE_SOUND, KillerAiState.SEARCH, KillerAiState.APPROACH -> 0.45f
                             else -> 0.15f
                         },
-                        headTwitch = k.headTwitch,
                         lungeAmount = k.lungeAmount,
-                        emissiveBoost = if (k.state == KillerAiState.CHASE || k.state == KillerAiState.DOOR_SIEGE) 0.25f else 0.15f,
-                        tintR = 1f,
-                        tintG = if (k.state == KillerAiState.STUNNED) 0.85f else 1f,
-                        tintB = if (k.state == KillerAiState.STUNNED) 1.3f else 1f,
-                        groundY = k.groundY
+                        emissiveBoost = if (k.state == KillerAiState.CHASE || k.state == KillerAiState.DOOR_SIEGE) 0.16f else 0.08f,
+                        groundY = k.groundY,
+                        scale = 1f
                     )
                 )
             }
@@ -2817,13 +3180,14 @@ class GameSimulation(
                 )
             }
 
-            // 3. Escape Objectives (Floating Paper Boats in Ep 3 Derry Rainstorm!)
-            val itemKind = if (level.levelNumber == 15) BillboardKind.PAPER_BOAT else BillboardKind.ITEM
+            // 3. Escape Objectives (Floating Paper Boats in Derry Rainstorm Ch 15 & Ep 7!)
+            val isBoatLevel = level.levelNumber == 15 || level.levelNumber == 24
+            val itemKind = if (isBoatLevel) BillboardKind.PAPER_BOAT else BillboardKind.ITEM
             for (item in items) {
                 val ix = (item.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
                 val iz = (item.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
                 val baseY = floorBaseY(item.floorIndex)
-                val floatY = if (level.levelNumber == 15) {
+                val floatY = if (isBoatLevel) {
                     baseY + 0.28f + sin(elapsedTime * 2.8f + item.x) * 0.05f
                 } else {
                     baseY + 0.82f + sin(elapsedTime * 3.1f + item.x + item.z) * 0.12f
@@ -2832,8 +3196,8 @@ class GameSimulation(
                     BillboardRenderData(
                         kind = itemKind,
                         x = ix, y = floatY, z = iz,
-                        width = if (level.levelNumber == 15) 0.78f else 0.66f,
-                        height = if (level.levelNumber == 15) 0.62f else 0.66f,
+                        width = if (isBoatLevel) 0.78f else 0.66f,
+                        height = if (isBoatLevel) 0.62f else 0.66f,
                         emissiveBoost = 0.95f,
                         groundY = baseY
                     )
@@ -3023,12 +3387,26 @@ class GameSimulation(
                 activeLights = lights,
                 doors = doorList,
                 billboards = billboards,
+                characters3d = characters3d,
+                protagonistGender = protagonistGender,
                 nightmareRedFactor = nightmareRedFactor,
                 nightmarePurpleFactor = nightmarePurpleFactor,
                 tealMistFactor = tealMistFactor,
                 binocularsActive = binocularsActive
             )
         }
+    }
+
+    private fun wrapAngleDeg(deg: Float): Float {
+        var a = deg % 360f
+        if (a > 180f) a -= 360f
+        if (a < -180f) a += 360f
+        return a
+    }
+
+    private fun smoothAngleDeg(currentDeg: Float, targetDeg: Float, maxStepDeg: Float): Float {
+        val diff = wrapAngleDeg(targetDeg - currentDeg)
+        return currentDeg + diff.coerceIn(-maxStepDeg, maxStepDeg)
     }
 
     private fun spawnDoorSplintersLocked(wx: Float, wz: Float, baseY: Float, count: Int) {

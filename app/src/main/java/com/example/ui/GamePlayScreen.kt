@@ -779,6 +779,7 @@ fun GamePlayScreen(
         if (state.showBriefingOverlay) {
             ChapterBriefingOverlay(
                 levelNumber = level.levelNumber,
+                episodeNumber = level.episodeNumber,
                 title = level.title,
                 subtitle = level.subtitle,
                 locationBanner = level.locationBanner,
@@ -836,6 +837,10 @@ fun GamePlayScreen(
         if (hud.escaped) {
             LevelEscapedOverlay(
                 levelNumber = level.levelNumber,
+                episodeNumber = level.episodeNumber,
+                nextEpisodeNumber = level.nextEpisodeNumber,
+                endingSummary = level.endingSummary,
+                nextEpisodeTeaser = level.nextEpisodeTeaser,
                 levelTitle = level.title,
                 endingType = hud.endingType,
                 elapsedSeconds = hud.elapsedSeconds,
@@ -843,7 +848,7 @@ fun GamePlayScreen(
                 docsTotal = hud.docsTotal,
                 closeCalls = hud.closeCalls,
                 doorsSurvived = hud.doorsSurvivedCount,
-                hasNextLevel = level.levelNumber < LevelCatalog.levels.size,
+                hasNextLevel = level.nextEpisodeNumber != null || (level.episodeNumber == null && level.levelNumber < 17),
                 onNextLevel = onNextLevel,
                 onRetry = onRetry,
                 onMenu = onExitToMenu

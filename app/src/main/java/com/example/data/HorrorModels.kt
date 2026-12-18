@@ -727,6 +727,45 @@ enum class CorridorTheme(
         title = "USA Crossover: Motel • Subway • Mall",
         fogR = 0.040f, fogG = 0.026f, fogB = 0.044f, fogDensity = 0.084f,
         lightR = 1.0f, lightG = 0.68f, lightB = 0.56f, ambientBoost = 0.24f
+    ),
+    SUBURBAN_HADDONFIELD(
+        title = "Suburban House & Porch",
+        fogR = 0.030f, fogG = 0.038f, fogB = 0.056f, fogDensity = 0.082f,
+        lightR = 0.94f, lightG = 0.78f, lightB = 0.62f, ambientBoost = 0.25f,
+        isOutdoor = false, hasRain = false
+    ),
+    LAKESIDE_CAMP(
+        title = "Blackwood Lakeside Summer Camp",
+        fogR = 0.024f, fogG = 0.042f, fogB = 0.054f, fogDensity = 0.088f,
+        lightR = 0.72f, lightG = 0.88f, lightB = 0.96f, ambientBoost = 0.23f,
+        isOutdoor = true, hasRain = true
+    ),
+    NIGHTMARE_BOILER_SCHOOL(
+        title = "Abandoned School & Boiler Tunnel",
+        fogR = 0.062f, fogG = 0.032f, fogB = 0.028f, fogDensity = 0.086f,
+        lightR = 1.0f, lightG = 0.56f, lightB = 0.34f, ambientBoost = 0.24f
+    ),
+    TOY_STORE_HOUSE(
+        title = "Toy Store & Suburban Home",
+        fogR = 0.044f, fogG = 0.034f, fogB = 0.048f, fogDensity = 0.084f,
+        lightR = 0.98f, lightG = 0.74f, lightB = 0.54f, ambientBoost = 0.25f
+    ),
+    SEWER_NEIGHBORHOOD(
+        title = "Derry Sewer & Flooded Drain",
+        fogR = 0.022f, fogG = 0.036f, fogB = 0.032f, fogDensity = 0.092f,
+        lightR = 0.74f, lightG = 0.86f, lightB = 0.72f, ambientBoost = 0.22f,
+        isOutdoor = false, hasRain = true
+    ),
+    ABANDONED_CIRCUS(
+        title = "Abandoned American Carnival",
+        fogR = 0.054f, fogG = 0.024f, fogB = 0.046f, fogDensity = 0.086f,
+        lightR = 1.0f, lightG = 0.54f, lightB = 0.72f, ambientBoost = 0.24f,
+        isOutdoor = true, hasRain = false
+    ),
+    BLACKWOOD_FACILITY_MANSION(
+        title = "Underground Facility & Final Mansion",
+        fogR = 0.038f, fogG = 0.024f, fogB = 0.036f, fogDensity = 0.084f,
+        lightR = 0.92f, lightG = 0.52f, lightB = 0.48f, ambientBoost = 0.23f
     );
 
     val isCoastal: Boolean
@@ -773,7 +812,11 @@ data class LevelConfig(
     val documents: List<LoreDocument>,
     val briefing: String,
     val difficultyLabel: String,
-    val floors: List<FloorLayer> = emptyList()
+    val floors: List<FloorLayer> = emptyList(),
+    val episodeNumber: Int? = null,
+    val nextEpisodeNumber: Int? = null,
+    val endingSummary: String = "",
+    val nextEpisodeTeaser: String = ""
 ) {
     val width: Int get() = gridRows.first().length
     val height: Int get() = gridRows.size
@@ -837,12 +880,18 @@ enum class KillerAiState {
     CREEPY_IDLE,
     SUSPICIOUS,
     PATROL,
+    OBSERVE,
     AMBUSH_WAIT,
-    INVESTIGATE,
+    INVESTIGATE_SOUND,
+    SEARCH,
+    STALK,
+    APPROACH,
     CHASE,
     DOOR_SIEGE,
-    SEARCH,
     ATTACK,
+    RECOVER,
+    RETREAT,
+    RETURN_TO_PATROL,
     STUNNED
 }
 
