@@ -1,0 +1,6 @@
+{
+  "name": "Nightmare Party: Coast",
+  "description": "Third-person over-the-shoulder & first-person bodycam 3D coastal survival horror game set in Blackwood Coast, USA featuring 10 killers, a 3-level coastal Nightmare Party campaign, equipment wheel, and 8 classic Blackwood chapters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

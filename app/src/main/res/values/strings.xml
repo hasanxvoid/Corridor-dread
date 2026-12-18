@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">Nightmare Party: Coast</string>
+    <string name="title_subtitle">BLACKWOOD COAST • 3RD-PERSON SURVIVAL HORROR</string>
+    <string name="action_play">START NIGHTMARE PARTY</string>
+    <string name="action_chapters">CHAPTERS</string>
+    <string name="action_dossier">STALKER FILES</string>
+    <string name="action_settings">SETTINGS</string>
+    <string name="action_resume">RESUME</string>
+    <string name="action_retry">TRY AGAIN</string>
+    <string name="action_next_level">NEXT CORRIDOR</string>
+    <string name="action_main_menu">EXIT TO MENU</string>
+    <string name="hud_sprint">RUN</string>
+    <string name="hud_light">LIGHT</string>
+    <string name="hud_hide">HIDE</string>
+    <string name="hud_leave_locker">EXIT</string>
+    <string name="hud_interact">TAKE</string>
+    <string name="hud_escape">ESCAPE</string>
+    <string name="hud_hiding_hint">HOLD BREATH • TURN OFF LIGHT</string>
+    <string name="status_caught">YOU WERE CAUGHT</string>
+    <string name="status_escaped">CORRIDOR ESCAPED</string>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Left corridor wall -->
+    <path
+        android:fillColor="#5C131C"
+        android:pathData="M24,84 L36,84 L41,34 L34,27 Z" />
+    <!-- Right corridor wall -->
+    <path
+        android:fillColor="#440C13"
+        android:pathData="M84,84 L72,84 L67,34 L74,27 Z" />
+    <!-- Dark corridor abyss -->
+    <path
+        android:fillColor="#080203"
+        android:pathData="M36,84 L41,34 L67,34 L72,84 Z" />
+    <!-- Doorway lintel -->
+    <path
+        android:fillColor="#9E1C2C"
+        android:pathData="M34,27 L74,27 L67,34 L41,34 Z" />
+    <!-- Glowing red stalker eyes -->
+    <path
+        android:fillColor="#E6223A"
+        android:pathData="M43,54 C45,51 49,51 51,54 C49,57 45,57 43,54 Z" />
+    <path
+        android:fillColor="#E6223A"
+        android:pathData="M57,54 C59,51 63,51 65,54 C63,57 59,57 57,54 Z" />
+    <!-- Bright iris centers -->
+    <path
+        android:fillColor="#FFE5DC"
+        android:pathData="M46,54 A1.4,1.4 0 1,1 48.8,54 A1.4,1.4 0 1,1 46,54 Z" />
+    <path
+        android:fillColor="#FFE5DC"
+        android:pathData="M59.2,54 A1.4,1.4 0 1,1 62,54 A1.4,1.4 0 1,1 59.2,54 Z" />
+</vector>
