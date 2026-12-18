@@ -119,6 +119,12 @@ enum class CameraMode(val shortLabel: String) {
     FIRST_PERSON("1ST")
 }
 
+enum class ScreenOrientationMode(val displayName: String) {
+    AUTO("AUTO"),
+    LANDSCAPE("HORIZONTAL"),
+    PORTRAIT("VERTICAL")
+}
+
 enum class EquippedTool(
     val displayName: String,
     val shortName: String,
@@ -154,6 +160,18 @@ enum class EquippedTool(
         shortName = "BOTTLE",
         isWeapon = true,
         description = "Throws a shattering glass bottle to lure patrolling killers away"
+    ),
+    TASER(
+        displayName = "USA POLICE STUN TASER",
+        shortName = "TASER",
+        isWeapon = true,
+        description = "Silent close-range arc stuns ANY killer (3.2s) without alerting others"
+    ),
+    SHOTGUN_SALT(
+        displayName = "12-GAUGE SALT SHOTGUN",
+        shortName = "SHOTGUN",
+        isWeapon = true,
+        description = "Heavy rock-salt blast knocks back & stuns ANY killer (4.2s) — loud boom alerts hunters!"
     )
 }
 
@@ -588,7 +606,7 @@ enum class KillerType(
         displayName = "BLOODY SANTA ART",
         epithet = "Silent Night Chainsaw Mime",
         weapon = "Bloodied Chainsaw & Horn",
-        portraitRes = 0,
+        portraitRes = R.drawable.killer_portrait_11,
         spriteRes = 0,
         baseSpeed = 1.94f,
         chaseSpeed = 3.88f,
@@ -638,134 +656,134 @@ enum class CorridorTheme(
 ) {
     NIGHTMARE_FARMHOUSE(
         title = "Blackwood Hollow Farmhouse",
-        fogR = 0.048f, fogG = 0.044f, fogB = 0.042f, fogDensity = 0.090f,
-        lightR = 1.0f, lightG = 0.80f, lightB = 0.54f, ambientBoost = 0.24f
+        fogR = 0.032f, fogG = 0.028f, fogB = 0.030f, fogDensity = 0.096f,
+        lightR = 1.0f, lightG = 0.72f, lightB = 0.46f, ambientBoost = 0.19f
     ),
     HIGH_SCHOOL(
         title = "Blackwood High School",
-        fogR = 0.072f, fogG = 0.068f, fogB = 0.056f, fogDensity = 0.078f,
-        lightR = 1.0f, lightG = 0.92f, lightB = 0.68f, ambientBoost = 0.30f
+        fogR = 0.048f, fogG = 0.044f, fogB = 0.038f, fogDensity = 0.088f,
+        lightR = 0.96f, lightG = 0.84f, lightB = 0.58f, ambientBoost = 0.22f
     ),
     CEMETERY(
         title = "Blackwood Cemetery",
-        fogR = 0.065f, fogG = 0.085f, fogB = 0.125f, fogDensity = 0.082f,
-        lightR = 0.78f, lightG = 0.88f, lightB = 1.0f, ambientBoost = 0.32f,
+        fogR = 0.038f, fogG = 0.052f, fogB = 0.082f, fogDensity = 0.094f,
+        lightR = 0.70f, lightG = 0.82f, lightB = 1.0f, ambientBoost = 0.22f,
         isOutdoor = true, hasRain = false
     ),
     ABANDONED_CHURCH(
         title = "St. Jude's Abandoned Church",
-        fogR = 0.085f, fogG = 0.054f, fogB = 0.040f, fogDensity = 0.082f,
-        lightR = 1.0f, lightG = 0.72f, lightB = 0.40f, ambientBoost = 0.29f
+        fogR = 0.054f, fogG = 0.034f, fogB = 0.028f, fogDensity = 0.092f,
+        lightR = 1.0f, lightG = 0.64f, lightB = 0.34f, ambientBoost = 0.21f
     ),
     ABANDONED_HOSPITAL(
         title = "Blackwood General Hospital",
-        fogR = 0.048f, fogG = 0.072f, fogB = 0.088f, fogDensity = 0.080f,
-        lightR = 0.80f, lightG = 0.95f, lightB = 1.0f, ambientBoost = 0.30f
+        fogR = 0.030f, fogG = 0.048f, fogB = 0.058f, fogDensity = 0.090f,
+        lightR = 0.72f, lightG = 0.92f, lightB = 0.94f, ambientBoost = 0.21f
     ),
     HAUNTED_MANSION(
         title = "Blackwood Estate Mansion",
-        fogR = 0.078f, fogG = 0.052f, fogB = 0.046f, fogDensity = 0.082f,
-        lightR = 1.0f, lightG = 0.80f, lightB = 0.56f, ambientBoost = 0.29f
+        fogR = 0.048f, fogG = 0.030f, fogB = 0.032f, fogDensity = 0.092f,
+        lightR = 1.0f, lightG = 0.70f, lightB = 0.46f, ambientBoost = 0.21f
     ),
     BLACKWOOD_FOREST(
         title = "Blackwood Forest & Cabin",
-        fogR = 0.046f, fogG = 0.066f, fogB = 0.090f, fogDensity = 0.084f,
-        lightR = 0.84f, lightG = 0.90f, lightB = 1.0f, ambientBoost = 0.31f,
+        fogR = 0.028f, fogG = 0.042f, fogB = 0.062f, fogDensity = 0.096f,
+        lightR = 0.76f, lightG = 0.86f, lightB = 1.0f, ambientBoost = 0.22f,
         isOutdoor = true, hasRain = true
     ),
     UNDERGROUND_CRYPT(
         title = "Blackwood Underground Crypt",
-        fogR = 0.095f, fogG = 0.032f, fogB = 0.040f, fogDensity = 0.086f,
-        lightR = 1.0f, lightG = 0.52f, lightB = 0.44f, ambientBoost = 0.28f
+        fogR = 0.064f, fogG = 0.020f, fogB = 0.026f, fogDensity = 0.096f,
+        lightR = 1.0f, lightG = 0.44f, lightB = 0.36f, ambientBoost = 0.20f
     ),
     COASTAL_ESTATE_PARTY(
         title = "Blackwood Coast Estate",
-        fogR = 0.036f, fogG = 0.050f, fogB = 0.072f, fogDensity = 0.080f,
-        lightR = 1.0f, lightG = 0.72f, lightB = 0.48f, ambientBoost = 0.26f,
+        fogR = 0.024f, fogG = 0.034f, fogB = 0.052f, fogDensity = 0.090f,
+        lightR = 1.0f, lightG = 0.66f, lightB = 0.42f, ambientBoost = 0.20f,
         isOutdoor = true, hasRain = false
     ),
     FOGGY_LIGHTHOUSE(
         title = "Blackwood Foggy Lighthouse",
-        fogR = 0.032f, fogG = 0.074f, fogB = 0.092f, fogDensity = 0.082f,
-        lightR = 0.54f, lightG = 0.96f, lightB = 1.0f, ambientBoost = 0.27f,
+        fogR = 0.022f, fogG = 0.050f, fogB = 0.068f, fogDensity = 0.092f,
+        lightR = 0.48f, lightG = 0.90f, lightB = 1.0f, ambientBoost = 0.20f,
         isOutdoor = true, hasRain = false
     ),
     COASTAL_DOCKYARD(
         title = "Blackwood Extraction Pier",
-        fogR = 0.036f, fogG = 0.052f, fogB = 0.076f, fogDensity = 0.082f,
-        lightR = 0.92f, lightG = 0.76f, lightB = 0.62f, ambientBoost = 0.26f,
+        fogR = 0.024f, fogG = 0.036f, fogB = 0.056f, fogDensity = 0.092f,
+        lightR = 0.88f, lightG = 0.70f, lightB = 0.56f, ambientBoost = 0.20f,
         isOutdoor = true, hasRain = true
     ),
     TERRIFIER_HOUSE(
         title = "Terrifier Blood Stairwell",
-        fogR = 0.058f, fogG = 0.034f, fogB = 0.036f, fogDensity = 0.084f,
-        lightR = 1.0f, lightG = 0.66f, lightB = 0.48f, ambientBoost = 0.27f
+        fogR = 0.040f, fogG = 0.020f, fogB = 0.024f, fogDensity = 0.094f,
+        lightR = 1.0f, lightG = 0.56f, lightB = 0.40f, ambientBoost = 0.20f
     ),
     COSTUME_SHOP(
         title = "USA Halloween Costume Shop",
-        fogR = 0.042f, fogG = 0.028f, fogB = 0.032f, fogDensity = 0.088f,
-        lightR = 1.0f, lightG = 0.62f, lightB = 0.34f, ambientBoost = 0.23f
+        fogR = 0.030f, fogG = 0.018f, fogB = 0.022f, fogDensity = 0.096f,
+        lightR = 1.0f, lightG = 0.58f, lightB = 0.30f, ambientBoost = 0.19f
     ),
     SILENT_NIGHT_MOTEL(
         title = "Silent Night Highway Motel",
-        fogR = 0.028f, fogG = 0.044f, fogB = 0.068f, fogDensity = 0.086f,
-        lightR = 0.96f, lightG = 0.44f, lightB = 0.48f, ambientBoost = 0.24f,
+        fogR = 0.020f, fogG = 0.030f, fogB = 0.050f, fogDensity = 0.094f,
+        lightR = 0.96f, lightG = 0.38f, lightB = 0.44f, ambientBoost = 0.19f,
         isOutdoor = false, hasRain = true
     ),
     DERRY_RAINSTORM(
         title = "Derry Rainstorm Street & Drain",
-        fogR = 0.022f, fogG = 0.032f, fogB = 0.048f, fogDensity = 0.092f,
-        lightR = 0.78f, lightG = 0.88f, lightB = 1.0f, ambientBoost = 0.22f,
+        fogR = 0.016f, fogG = 0.024f, fogB = 0.038f, fogDensity = 0.100f,
+        lightR = 0.72f, lightG = 0.84f, lightB = 1.0f, ambientBoost = 0.18f,
         isOutdoor = true, hasRain = true
     ),
     NIGHT_SHIFT_HOSPITAL(
         title = "USA Night Shift Hospital",
-        fogR = 0.028f, fogG = 0.046f, fogB = 0.044f, fogDensity = 0.088f,
-        lightR = 0.72f, lightG = 0.96f, lightB = 0.86f, ambientBoost = 0.22f
+        fogR = 0.020f, fogG = 0.034f, fogB = 0.034f, fogDensity = 0.096f,
+        lightR = 0.68f, lightG = 0.94f, lightB = 0.82f, ambientBoost = 0.18f
     ),
     USA_CROSSOVER_CORRIDOR(
         title = "USA Crossover: Motel • Subway • Mall",
-        fogR = 0.040f, fogG = 0.026f, fogB = 0.044f, fogDensity = 0.084f,
-        lightR = 1.0f, lightG = 0.68f, lightB = 0.56f, ambientBoost = 0.24f
+        fogR = 0.028f, fogG = 0.018f, fogB = 0.032f, fogDensity = 0.094f,
+        lightR = 1.0f, lightG = 0.62f, lightB = 0.50f, ambientBoost = 0.19f
     ),
     SUBURBAN_HADDONFIELD(
         title = "Suburban House & Porch",
-        fogR = 0.030f, fogG = 0.038f, fogB = 0.056f, fogDensity = 0.082f,
-        lightR = 0.94f, lightG = 0.78f, lightB = 0.62f, ambientBoost = 0.25f,
+        fogR = 0.020f, fogG = 0.026f, fogB = 0.042f, fogDensity = 0.092f,
+        lightR = 0.90f, lightG = 0.72f, lightB = 0.54f, ambientBoost = 0.19f,
         isOutdoor = false, hasRain = false
     ),
     LAKESIDE_CAMP(
         title = "Blackwood Lakeside Summer Camp",
-        fogR = 0.024f, fogG = 0.042f, fogB = 0.054f, fogDensity = 0.088f,
-        lightR = 0.72f, lightG = 0.88f, lightB = 0.96f, ambientBoost = 0.23f,
+        fogR = 0.016f, fogG = 0.030f, fogB = 0.042f, fogDensity = 0.096f,
+        lightR = 0.66f, lightG = 0.84f, lightB = 0.94f, ambientBoost = 0.18f,
         isOutdoor = true, hasRain = true
     ),
     NIGHTMARE_BOILER_SCHOOL(
         title = "Abandoned School & Boiler Tunnel",
-        fogR = 0.062f, fogG = 0.032f, fogB = 0.028f, fogDensity = 0.086f,
-        lightR = 1.0f, lightG = 0.56f, lightB = 0.34f, ambientBoost = 0.24f
+        fogR = 0.046f, fogG = 0.022f, fogB = 0.020f, fogDensity = 0.096f,
+        lightR = 1.0f, lightG = 0.50f, lightB = 0.28f, ambientBoost = 0.19f
     ),
     TOY_STORE_HOUSE(
         title = "Toy Store & Suburban Home",
-        fogR = 0.044f, fogG = 0.034f, fogB = 0.048f, fogDensity = 0.084f,
-        lightR = 0.98f, lightG = 0.74f, lightB = 0.54f, ambientBoost = 0.25f
+        fogR = 0.030f, fogG = 0.022f, fogB = 0.034f, fogDensity = 0.092f,
+        lightR = 0.94f, lightG = 0.68f, lightB = 0.48f, ambientBoost = 0.19f
     ),
     SEWER_NEIGHBORHOOD(
         title = "Derry Sewer & Flooded Drain",
-        fogR = 0.022f, fogG = 0.036f, fogB = 0.032f, fogDensity = 0.092f,
-        lightR = 0.74f, lightG = 0.86f, lightB = 0.72f, ambientBoost = 0.22f,
+        fogR = 0.016f, fogG = 0.026f, fogB = 0.024f, fogDensity = 0.100f,
+        lightR = 0.68f, lightG = 0.82f, lightB = 0.66f, ambientBoost = 0.18f,
         isOutdoor = false, hasRain = true
     ),
     ABANDONED_CIRCUS(
         title = "Abandoned American Carnival",
-        fogR = 0.054f, fogG = 0.024f, fogB = 0.046f, fogDensity = 0.086f,
-        lightR = 1.0f, lightG = 0.54f, lightB = 0.72f, ambientBoost = 0.24f,
+        fogR = 0.038f, fogG = 0.016f, fogB = 0.034f, fogDensity = 0.096f,
+        lightR = 1.0f, lightG = 0.48f, lightB = 0.66f, ambientBoost = 0.19f,
         isOutdoor = true, hasRain = false
     ),
     BLACKWOOD_FACILITY_MANSION(
         title = "Underground Facility & Final Mansion",
-        fogR = 0.038f, fogG = 0.024f, fogB = 0.036f, fogDensity = 0.084f,
-        lightR = 0.92f, lightG = 0.52f, lightB = 0.48f, ambientBoost = 0.23f
+        fogR = 0.026f, fogG = 0.016f, fogB = 0.026f, fogDensity = 0.094f,
+        lightR = 0.90f, lightG = 0.46f, lightB = 0.42f, ambientBoost = 0.18f
     );
 
     val isCoastal: Boolean
@@ -856,7 +874,8 @@ data class GameSettings(
         KillerType.SAW_MIME,
         KillerType.RED_CLOWN,
         KillerType.HOLLOW_MASK
-    )
+    ),
+    val screenOrientation: ScreenOrientationMode = ScreenOrientationMode.AUTO
 )
 
 data class LevelRecord(
@@ -1030,5 +1049,8 @@ data class HudSnapshot(
     val cctvFeedNames: List<String> = emptyList(),
     val cctvAnomalyFeedIndex: Int = -1,
     val cctvAnomalyMessage: String = "",
-    val stormDrainNearby: Boolean = false
+    val stormDrainNearby: Boolean = false,
+    val shotgunAmmo: Int = 2,
+    val taserCharges: Int = 3,
+    val taserFlashAlpha: Float = 0f
 )

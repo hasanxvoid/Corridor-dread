@@ -34,6 +34,7 @@ class PreferencesRepository(private val context: Context) {
     private val keyOutfit = stringPreferencesKey("protagonist_outfit")
     private val keyTutorialSeen = booleanPreferencesKey("tutorial_seen")
     private val keyCustomKillers = stringSetPreferencesKey("custom_killer_roster")
+    private val keyOrientation = stringPreferencesKey("screen_orientation")
 
     private val keyCollectedDocs = stringSetPreferencesKey("collected_docs")
     private val keyAchievements = stringSetPreferencesKey("unlocked_achievements")
@@ -74,7 +75,9 @@ class PreferencesRepository(private val context: Context) {
             protagonistOutfit = prefs[keyOutfit]?.let { runCatching { ProtagonistOutfit.valueOf(it) }.getOrNull() }
                 ?: ProtagonistOutfit.PRESS_JACKET,
             tutorialSeen = prefs[keyTutorialSeen] ?: false,
-            customKillerRoster = customRoster
+            customKillerRoster = customRoster,
+            screenOrientation = prefs[keyOrientation]?.let { runCatching { ScreenOrientationMode.valueOf(it) }.getOrNull() }
+                ?: ScreenOrientationMode.AUTO
         )
     }
 
@@ -118,6 +121,7 @@ class PreferencesRepository(private val context: Context) {
             prefs[keyOutfit] = settings.protagonistOutfit.name
             prefs[keyTutorialSeen] = settings.tutorialSeen
             prefs[keyCustomKillers] = settings.customKillerRoster.map { it.name }.toSet()
+            prefs[keyOrientation] = settings.screenOrientation.name
         }
     }
 

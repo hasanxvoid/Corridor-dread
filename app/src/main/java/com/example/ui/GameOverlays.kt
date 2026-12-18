@@ -2,6 +2,7 @@ package com.example.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,11 +26,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.Gamepad
+import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.PlayArrow
@@ -56,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
@@ -66,14 +70,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.CameraMode
 import com.example.data.EquippedTool
 import com.example.data.EscapeEndingType
@@ -171,31 +178,119 @@ fun FirstPersonHandsOverlay(
                 size = Size(armW + 6f, 14f),
                 cornerRadius = CornerRadius(5f, 5f)
             )
-            // Metallic tactical flashlight body
-            drawRoundRect(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(Color(0xFF3E4550), Color(0xFF1F242B), Color(0xFF0E1014)),
-                    startX = baseX + armW * 0.22f,
-                    endX = baseX + armW * 0.76f
-                ),
-                topLeft = Offset(baseX + armW * 0.22f, baseY - 60f),
-                size = Size(armW * 0.54f, 56f),
-                cornerRadius = CornerRadius(8f, 8f)
-            )
-            // Flashlight bezel head
-            drawRoundRect(
-                color = Color(0xFF4C5562),
-                topLeft = Offset(baseX + armW * 0.16f, baseY - 68f),
-                size = Size(armW * 0.66f, 13f),
-                cornerRadius = CornerRadius(5f, 5f)
-            )
-            // Lens glass
-            drawRect(
-                color = if (hud.flashlightOn) Color(0xFFFFF6CA) else Color(0xFF4A5058),
-                topLeft = Offset(baseX + armW * 0.20f, baseY - 71f),
-                size = Size(armW * 0.58f, 5f)
-            )
-            // Anatomical palm + curled fingers gripping flashlight
+            when (hud.equippedTool) {
+                EquippedTool.SHOTGUN_SALT -> {
+                    // Tactical 12-Gauge Rock-Salt Pump Shotgun silhouette
+                    if (hud.flareFlashAlpha > 0.08f) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color(0xCCFFF2C2), Color(0x88FF7A00), Color.Transparent),
+                                center = Offset(baseX + armW * 0.42f, baseY - 126f),
+                                radius = armW * 2.4f
+                            ),
+                            radius = armW * 2.4f,
+                            center = Offset(baseX + armW * 0.42f, baseY - 126f)
+                        )
+                    }
+                    // Wooden stock / receiver grip
+                    drawRoundRect(
+                        color = Color(0xFF3B2416),
+                        topLeft = Offset(baseX + armW * 0.14f, baseY - 16f),
+                        size = Size(armW * 0.62f, 52f),
+                        cornerRadius = CornerRadius(8f, 8f)
+                    )
+                    // Heavy blued steel barrel
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color(0xFF3B434E), Color(0xFF1A1E24), Color(0xFF0A0C0F)),
+                            startX = baseX + armW * 0.24f,
+                            endX = baseX + armW * 0.64f
+                        ),
+                        topLeft = Offset(baseX + armW * 0.24f, baseY - 122f),
+                        size = Size(armW * 0.40f, 112f),
+                        cornerRadius = CornerRadius(6f, 6f)
+                    )
+                    // Pump forend grip
+                    drawRoundRect(
+                        color = Color(0xFF4A2E1B),
+                        topLeft = Offset(baseX + armW * 0.16f, baseY - 82f),
+                        size = Size(armW * 0.56f, 34f),
+                        cornerRadius = CornerRadius(7f, 7f)
+                    )
+                    // Brass front bead sight
+                    drawCircle(
+                        color = Color(0xFFF6C445),
+                        radius = 4f,
+                        center = Offset(baseX + armW * 0.44f, baseY - 120f)
+                    )
+                }
+                EquippedTool.TASER -> {
+                    // USA Police Yellow & Black Stun Taser silhouette
+                    if (hud.taserFlashAlpha > 0.08f) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color(0xDDE0F7FA), Color(0x8800E5FF), Color.Transparent),
+                                center = Offset(baseX + armW * 0.48f, baseY - 76f),
+                                radius = armW * 2.0f
+                            ),
+                            radius = armW * 2.0f,
+                            center = Offset(baseX + armW * 0.48f, baseY - 76f)
+                        )
+                    }
+                    // High-vis police yellow polymer chassis
+                    drawRoundRect(
+                        color = Color(0xFFE0B422),
+                        topLeft = Offset(baseX + armW * 0.18f, baseY - 62f),
+                        size = Size(armW * 0.60f, 56f),
+                        cornerRadius = CornerRadius(9f, 9f)
+                    )
+                    // Black grip trim & cartridge nose
+                    drawRoundRect(
+                        color = Color(0xFF15181D),
+                        topLeft = Offset(baseX + armW * 0.22f, baseY - 72f),
+                        size = Size(armW * 0.52f, 18f),
+                        cornerRadius = CornerRadius(4f, 4f)
+                    )
+                    // Twin electric prongs
+                    drawRect(
+                        color = if (hud.taserFlashAlpha > 0.1f) Color(0xFF80F0FF) else Color(0xFF9EA8B4),
+                        topLeft = Offset(baseX + armW * 0.26f, baseY - 82f),
+                        size = Size(6f, 12f)
+                    )
+                    drawRect(
+                        color = if (hud.taserFlashAlpha > 0.1f) Color(0xFF80F0FF) else Color(0xFF9EA8B4),
+                        topLeft = Offset(baseX + armW * 0.62f, baseY - 82f),
+                        size = Size(6f, 12f)
+                    )
+                }
+                else -> {
+                    // Metallic tactical flashlight body
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color(0xFF3E4550), Color(0xFF1F242B), Color(0xFF0E1014)),
+                            startX = baseX + armW * 0.22f,
+                            endX = baseX + armW * 0.76f
+                        ),
+                        topLeft = Offset(baseX + armW * 0.22f, baseY - 60f),
+                        size = Size(armW * 0.54f, 56f),
+                        cornerRadius = CornerRadius(8f, 8f)
+                    )
+                    // Flashlight bezel head
+                    drawRoundRect(
+                        color = Color(0xFF4C5562),
+                        topLeft = Offset(baseX + armW * 0.16f, baseY - 68f),
+                        size = Size(armW * 0.66f, 13f),
+                        cornerRadius = CornerRadius(5f, 5f)
+                    )
+                    // Lens glass
+                    drawRect(
+                        color = if (hud.flashlightOn) Color(0xFFFFF6CA) else Color(0xFF4A5058),
+                        topLeft = Offset(baseX + armW * 0.20f, baseY - 71f),
+                        size = Size(armW * 0.58f, 5f)
+                    )
+                }
+            }
+            // Anatomical palm + curled fingers gripping active gear
             drawCircle(
                 color = skinColor,
                 radius = armW * 0.42f,
@@ -389,25 +484,88 @@ fun DocumentReaderModal(
 @Composable
 fun JumpscareOverlay(
     killer: KillerType,
-    progress: Float = 0.5f
+    progress: Float = 0.5f,
+    textureVersion: Int = 0
 ) {
-    val pulse = (1f - progress * 0.35f).coerceIn(0.45f, 1f)
-    val strobeWhite = if (((progress * 18f).toInt() % 2) == 0 && progress < 0.35f) 0.38f else 0f
+    val clamped = progress.coerceIn(0f, 1f)
+    val lungeScale = 1.06f + clamped * 0.42f + sin(clamped * 34f) * 0.045f
+    val shakeX = sin(clamped * 58f) * (22f * (1f - clamped * 0.35f))
+    val shakeY = cos(clamped * 47f) * (16f * (1f - clamped * 0.35f))
+    val tiltDeg = sin(clamped * 29f) * 4.2f
+    val strobeWhite = if (((clamped * 22f).toInt() % 2) == 0 && clamped < 0.38f) 0.42f else 0f
+    val bloodPulse = (0.28f + (1f - clamped) * 0.28f).coerceIn(0.18f, 0.58f)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    listOf(
-                        Color.White.copy(alpha = strobeWhite),
-                        BrightScarlet.copy(alpha = 0.22f * pulse),
-                        VoidBlack.copy(alpha = 0.88f)
-                    )
-                )
-            )
+            .background(VoidBlack)
             .testTag("jumpscare_overlay")
     ) {
+        // Dark creepy USA horror background behind the lunging killer
+        Image(
+            painter = painterResource(id = R.drawable.bg_usa_horror),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(0.55f)
+                .graphicsLayer {
+                    scaleX = 1.12f
+                    scaleY = 1.12f
+                    translationX = -shakeX * 0.4f
+                }
+        )
+
+        // Photorealistic horror killer portrait lunging straight at the camera
+        KillerPortraitImage(
+            killer = killer,
+            contentDescription = killer.displayName,
+            contentScale = ContentScale.Crop,
+            textureVersion = textureVersion,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    alpha = 0.90f
+                    scaleX = lungeScale
+                    scaleY = lungeScale
+                    translationX = shakeX
+                    translationY = shakeY
+                    rotationZ = tiltDeg
+                }
+        )
+
+        // Gritty horror vignette + crimson attack flash + brief strobe burst
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            Color.White.copy(alpha = strobeWhite),
+                            BrightScarlet.copy(alpha = bloodPulse * 0.45f),
+                            VoidBlack.copy(alpha = 0.72f),
+                            VoidBlack.copy(alpha = 0.94f)
+                        )
+                    )
+                )
+        )
+
+        // Subtle VHS attack scanlines
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            var y = 0f
+            while (y < size.height) {
+                drawLine(Color(0x32000000), Offset(0f, y), Offset(size.width, y), 2f)
+                y += 7f
+            }
+            if (clamped < 0.25f) {
+                drawRect(
+                    color = BrightScarlet.copy(alpha = 0.16f),
+                    topLeft = Offset(0f, size.height * (0.18f + clamped * 1.4f)),
+                    size = Size(size.width, 18f)
+                )
+            }
+        }
+
         Text(
             text = "! ${killer.displayName} !",
             style = MaterialTheme.typography.headlineSmall,
@@ -417,7 +575,7 @@ fun JumpscareOverlay(
                 .navigationBarsPadding()
                 .padding(bottom = 36.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(VoidBlack.copy(alpha = 0.78f))
+                .background(VoidBlack.copy(alpha = 0.84f))
                 .border(1.5.dp, BrightScarlet, RoundedCornerShape(8.dp))
                 .padding(horizontal = 16.dp, vertical = 6.dp)
         )
@@ -1069,7 +1227,7 @@ fun EquipmentWheelOverlay(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 400.dp)
+                .widthIn(max = 520.dp)
                 .clickable(enabled = false) {}
                 .testTag("equipment_wheel_overlay"),
             shape = RoundedCornerShape(14.dp),
@@ -1077,8 +1235,10 @@ fun EquipmentWheelOverlay(
             border = BorderStroke(1.5.dp, cyan.copy(alpha = 0.82f))
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1120,6 +1280,8 @@ fun EquipmentWheelOverlay(
                         EquippedTool.BINOCULARS -> Icons.Filled.Search
                         EquippedTool.MEDKIT -> Icons.Filled.MedicalServices
                         EquippedTool.DECOY_BOTTLE -> Icons.Filled.WineBar
+                        EquippedTool.TASER -> Icons.Filled.Bolt
+                        EquippedTool.SHOTGUN_SALT -> Icons.Filled.GpsFixed
                     }
                     val countBadge = when (tool) {
                         EquippedTool.FLASHLIGHT -> "${(hud.battery * 100).toInt()}% BAT"
@@ -1127,6 +1289,8 @@ fun EquipmentWheelOverlay(
                         EquippedTool.BINOCULARS -> "2.5x ZOOM"
                         EquippedTool.MEDKIT -> "x${hud.medkitsHeld}"
                         EquippedTool.DECOY_BOTTLE -> "x${hud.decoyBottles}"
+                        EquippedTool.TASER -> "${hud.taserCharges} CHG"
+                        EquippedTool.SHOTGUN_SALT -> "${hud.shotgunAmmo} SHL"
                     }
                     val accent = if (tool.isWeapon) FlickerAmber else cyan
                     Row(

@@ -425,6 +425,8 @@ class HorrorAudioEngine(context: Context) {
         GameSoundEvent.BOAT_ENGINE_ROAR -> 1.85f
         GameSoundEvent.PARTY_ALERT_STING -> 1.25f
         GameSoundEvent.EERIE_WHISPER -> 1.35f
+        GameSoundEvent.TASER_ZAP -> 0.48f
+        GameSoundEvent.SHOTGUN_BLAST -> 0.92f
     }
 
     private fun renderVoiceSample(ev: GameSoundEvent, t: Double, rng: Random): Double {
@@ -667,6 +669,26 @@ class HorrorAudioEngine(context: Context) {
                 val formant2 = sin(2.0 * PI * (1120.0 - t * 240.0) * t)
                 val breath = noise * (0.48 + 0.35 * sin(2.0 * PI * 4.5 * t))
                 (breath * 0.56 + formant1 * 0.24 + formant2 * 0.16) * env * 0.58
+            }
+            GameSoundEvent.TASER_ZAP -> {
+                // High-voltage USA police taser arc pulses
+                val gate = if (sin(2.0 * PI * 38.0 * t) > -0.15) 1.0 else 0.08
+                val crack = sin(2.0 * PI * (2400.0 + sin(2.0 * PI * 90.0 * t) * 750.0) * t) * 0.46
+                val buzz = sin(2.0 * PI * 180.0 * t) * 0.34
+                (noise * 0.62 + crack + buzz) * gate * exp(-t * 3.8) * 0.72
+            }
+            GameSoundEvent.SHOTGUN_BLAST -> {
+                // Deep 12-gauge rock-salt blast + mechanical pump rack at t=0.58..0.82
+                if (t < 0.55) {
+                    val sub = sin(2.0 * PI * (128.0 - t * 180.0).coerceAtLeast(38.0) * t) * exp(-t * 6.5) * 0.95
+                    val blast = noise * exp(-t * 7.8) * 0.92
+                    (sub + blast) * 0.90
+                } else {
+                    val pt = t - 0.55
+                    val rack1 = if (pt in 0.02..0.11) (noise * 0.55 + sin(2.0 * PI * 860.0 * pt) * 0.45) * exp(-(pt - 0.02) * 32.0) else 0.0
+                    val rack2 = if (pt in 0.16..0.28) (noise * 0.62 + sin(2.0 * PI * 620.0 * pt) * 0.48) * exp(-(pt - 0.16) * 26.0) else 0.0
+                    (rack1 + rack2) * 0.68
+                }
             }
         }
     }

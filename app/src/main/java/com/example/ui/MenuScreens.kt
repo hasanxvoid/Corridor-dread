@@ -87,11 +87,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.Difficulty
 import com.example.data.GameMode
 import com.example.data.GameSettings
@@ -177,11 +179,21 @@ fun MainMenuScreen(
             .fillMaxSize()
             .background(VoidBlack)
     ) {
-        // Full-bleed vertical 3x2 haunted portrait collage backdrop
+        // Creepy abandoned USA horror street backdrop
+        Image(
+            painter = painterResource(id = R.drawable.bg_usa_horror),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(0.68f)
+        )
+
+        // Subtle flickering vertical 3x2 realistic killer portrait collage backdrop
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .alpha(0.32f * flickerAlpha)
+                .alpha(0.22f * flickerAlpha)
         ) {
             for (r in 0 until 3) {
                 Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -206,10 +218,10 @@ fun MainMenuScreen(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            VoidBlack.copy(alpha = 0.94f),
-                            VoidBlack.copy(alpha = 0.76f),
-                            DeepWine.copy(alpha = 0.42f),
-                            VoidBlack.copy(alpha = 0.95f)
+                            VoidBlack.copy(alpha = 0.88f),
+                            VoidBlack.copy(alpha = 0.56f),
+                            DeepWine.copy(alpha = 0.36f),
+                            VoidBlack.copy(alpha = 0.94f)
                         )
                     )
                 )
@@ -1416,7 +1428,41 @@ fun SettingsScreen(
             )
 
             Spacer(Modifier.height(4.dp))
-            Text("CONTROLS & PORTRAIT HUD", style = MaterialTheme.typography.labelLarge, color = FlickerAmber)
+            Text("CONTROLS & SCREEN ORIENTATION", style = MaterialTheme.typography.labelLarge, color = FlickerAmber)
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CorridorCharcoal),
+                border = BorderStroke(1.dp, FlickerAmber.copy(alpha = 0.5f))
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text("SCREEN ORIENTATION", style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp), color = BoneWhite)
+                    Text("Play horizontally like Free Fire or vertically one-handed", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp), color = AshGray)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        com.example.data.ScreenOrientationMode.entries.forEach { mode ->
+                            val active = settings.screenOrientation == mode
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (active) FlickerAmber else RustSurface)
+                                    .border(1.dp, if (active) FlickerAmber else MutedStone.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                                    .clickable { onUpdate(settings.copy(screenOrientation = mode)) }
+                                    .testTag("orientation_${mode.name.lowercase()}")
+                            ) {
+                                Text(
+                                    text = mode.displayName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (active) VoidBlack else BoneWhite,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             SliderSettingCard(
                 title = "CAMERA LOOK SENSITIVITY (${String.format("%.1fx", settings.lookSensitivity)})",

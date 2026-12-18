@@ -936,13 +936,37 @@ class HorrorGLRenderer(
             GLES20.glBufferData(GLES20.GL_ELEMENT_ARRAY_BUFFER, prim.indices.size * 2, iBuf, GLES20.GL_STATIC_DRAW)
             GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0)
 
-            val alb = PbrMaterialLibrary.createMaterialAlbedo(prim.material)
-            val nrm = PbrMaterialLibrary.createMaterialNormal(prim.material, alb)
+            val alb = if (prim.material.embeddedAlbedoRes != 0) {
+                val raw = runCatching {
+                    android.graphics.BitmapFactory.decodeResource(context.resources, prim.material.embeddedAlbedoRes)
+                }.getOrNull()
+                if (raw != null) {
+                    val cropX = (raw.width * 0.04f).toInt().coerceAtLeast(0)
+                    val cropY = (raw.height * 0.06f).toInt().coerceAtLeast(0)
+                    val cropW = (raw.width * 0.92f).toInt().coerceIn(1, raw.width - cropX)
+                    val cropH = (raw.height * 0.62f).toInt().coerceIn(1, raw.height - cropY)
+                    val cropped = android.graphics.Bitmap.createBitmap(raw, cropX, cropY, cropW, cropH)
+                    val scaled = android.graphics.Bitmap.createScaledBitmap(cropped, 256, 256, true)
+                    if (cropped !== raw && cropped !== scaled) cropped.recycle()
+                    if (raw !== scaled) raw.recycle()
+                    scaled
+                } else {
+                    PbrMaterialLibrary.createMaterialAlbedo(prim.material)
+                }
+            } else {
+                PbrMaterialLibrary.createMaterialAlbedo(prim.material)
+            }
+            val nrm = if (prim.material.embeddedAlbedoRes != 0) {
+                PbrMaterialLibrary.generateNormalMapFromAlbedo(alb, strength = 1.15f)
+            } else {
+                PbrMaterialLibrary.createMaterialNormal(prim.material, alb)
+            }
             val mat = PbrMaterialLibrary.createMaterialRoughnessMetallic(prim.material)
+            val useRepeat = !prim.material.clampTexture
 
-            val aTex = uploadBitmap(alb, repeat = true)
-            val nTex = uploadBitmap(nrm, repeat = true)
-            val mTex = uploadBitmap(mat, repeat = true)
+            val aTex = uploadBitmap(alb, repeat = useRepeat)
+            val nTex = uploadBitmap(nrm, repeat = useRepeat)
+            val mTex = uploadBitmap(mat, repeat = useRepeat)
 
             SkinnedGpuPart(
                 vboId = bufs[0],

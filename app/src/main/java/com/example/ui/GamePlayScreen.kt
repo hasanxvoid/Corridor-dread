@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FlashlightOff
 import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -56,6 +57,7 @@ import androidx.compose.material.icons.filled.NightlightRound
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.RotateLeft
+import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -112,6 +114,7 @@ import com.example.data.HideSpotType
 import com.example.data.HudSnapshot
 import com.example.data.InteractionPromptType
 import com.example.data.LevelCatalog
+import com.example.data.ScreenOrientationMode
 import com.example.engine.GameSimulation
 import com.example.engine.HorrorGLRenderer
 import com.example.ui.theme.AshGray
@@ -201,15 +204,21 @@ fun GamePlayScreen(
     val controlsBlocked = state.isPaused || state.showBriefingOverlay || state.showTutorialOverlay ||
         state.inGameSettingsOpen || hud.equipmentWheelOpen || hud.cctvOpen || hud.died || hud.escaped || hud.activeDocument != null
 
-    Box(modifier = Modifier.fillMaxSize().background(VoidBlack)) {
-        // 1. Live 9:16 Portrait Hardware-Accelerated 3D OpenGL ES 2.0 Blackwood Viewport
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(VoidBlack)) {
+        val isLandscape = maxWidth > maxHeight
+        val toggleOrientation: () -> Unit = {
+            val next = if (isLandscape) ScreenOrientationMode.PORTRAIT else ScreenOrientationMode.LANDSCAPE
+            onUpdateSettings(state.settings.copy(screenOrientation = next))
+        }
+
+        // 1. Live Hardware-Accelerated 3D OpenGL ES 2.0 Blackwood Viewport (supports both Portrait & Landscape!)
         AndroidView(factory = { glView }, modifier = Modifier.fillMaxSize())
 
         // 2. Multi-Touch 360° Free-Look Layer (tracks its own pointer independently of joystick/buttons)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(controlsBlocked) {
+                .pointerInput(controlsBlocked, isLandscape) {
                     if (controlsBlocked) return@pointerInput
                     awaitPointerEventScope {
                         var lookPointerId: PointerId? = null
@@ -218,7 +227,11 @@ fun GamePlayScreen(
                             for (change in event.changes) {
                                 if (lookPointerId == null && change.changedToDownIgnoreConsumed() && !change.isConsumed) {
                                     val pos = change.position
-                                    val inJoystickBox = pos.x < size.width * 0.46f && pos.y > size.height * 0.64f
+                                    val inJoystickBox = if (isLandscape) {
+                                        pos.x < size.width * 0.30f && pos.y > size.height * 0.40f
+                                    } else {
+                                        pos.x < size.width * 0.46f && pos.y > size.height * 0.64f
+                                    }
                                     if (!inJoystickBox) {
                                         lookPointerId = change.id
                                     }
@@ -308,6 +321,8 @@ fun GamePlayScreen(
                     hud = hud,
                     showMinimap = state.settings.showMinimapHint,
                     levelGrid = if (hud.activeFloorGrid.isNotEmpty()) hud.activeFloorGrid else level.gridRows,
+                    isLandscape = isLandscape,
+                    onToggleOrientation = toggleOrientation,
                     onPause = onPause
                 )
 
@@ -504,108 +519,127 @@ fun GamePlayScreen(
                     }
                 }
 
-                // TWO-THUMB ERGONOMIC PORTRAIT CONTROL DECK
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    // LEFT THUMB ZONE: Doorway Peek L/R + Micro Evade Bar (180° / Crouch / Jump) + Virtual Joystick
-                    Column(
-                        horizontalAlignment = Alignment.Start,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                // TWO-THUMB ERGONOMIC CONTROL DECK (adapts to Free Fire Horizontal vs Vertical Portrait!)
+                val toolIcon = when (hud.equippedTool) {
+                    EquippedTool.FLASHLIGHT -> Icons.Filled.FlashlightOn
+                    EquippedTool.FLARE_REVOLVER -> Icons.Filled.LocalFireDepartment
+                    EquippedTool.BINOCULARS -> Icons.Filled.Search
+                    EquippedTool.MEDKIT -> Icons.Filled.MedicalServices
+                    EquippedTool.DECOY_BOTTLE -> Icons.Filled.WineBar
+                    EquippedTool.TASER -> Icons.Filled.Bolt
+                    EquippedTool.SHOTGUN_SALT -> Icons.Filled.GpsFixed
+                }
+                val toolCount = when (hud.equippedTool) {
+                    EquippedTool.FLARE_REVOLVER -> hud.flareAmmo
+                    EquippedTool.MEDKIT -> hud.medkitsHeld
+                    EquippedTool.DECOY_BOTTLE -> hud.decoyBottles
+                    EquippedTool.TASER -> hud.taserCharges
+                    EquippedTool.SHOTGUN_SALT -> hud.shotgunAmmo
+                    else -> 1
+                }
+                val toolLabel = when (hud.equippedTool) {
+                    EquippedTool.FLARE_REVOLVER -> "FLARE"
+                    EquippedTool.BINOCULARS -> if (hud.binocularsActive) "EXIT 2.5x" else "SCOPE"
+                    EquippedTool.DECOY_BOTTLE -> "BOTTLE"
+                    EquippedTool.MEDKIT -> "MEDKIT"
+                    EquippedTool.FLASHLIGHT -> "LIGHT"
+                    EquippedTool.TASER -> "TASER"
+                    EquippedTool.SHOTGUN_SALT -> "FIRE"
+                }
+
+                if (isLandscape) {
+                    // FREE FIRE–STYLE HORIZONTAL LAYOUT: joystick left-bottom, big FIRE/USE trigger + utility ring right-bottom
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .displayCutoutPadding()
+                            .padding(bottom = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
                     ) {
+                        // LEFT THUMB ZONE (Horizontal)
                         if (!hud.isHiding) {
-                            // Doorway Peek L / R Hold Pills
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                HoldPeekButton(
-                                    label = "◀ PEEK L",
-                                    active = hud.peekAmount < -0.15f,
-                                    onHeldChanged = { held ->
-                                        simulation.peekInput = if (held) -1f else if (simulation.peekInput < 0f) 0f else simulation.peekInput
-                                    },
-                                    tag = "peek_left_button"
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                VirtualJoystick(
+                                    sizeDp = (108 * btnScale).toInt().coerceIn(96, 122),
+                                    onMove = { fwd, right ->
+                                        simulation.moveForwardInput = fwd
+                                        simulation.moveRightInput = right
+                                    }
                                 )
-                                HoldPeekButton(
-                                    label = "PEEK R ▶",
-                                    active = hud.peekAmount > 0.15f,
-                                    onHeldChanged = { held ->
-                                        simulation.peekInput = if (held) 1f else if (simulation.peekInput > 0f) 0f else simulation.peekInput
-                                    },
-                                    tag = "peek_right_button"
-                                )
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                TactileCircleButton(
-                                    icon = Icons.Filled.RotateLeft,
-                                    label = "180°",
-                                    active = true,
-                                    accentColor = FlickerAmber,
-                                    sizeDp = (48 * btnScale).toInt(),
-                                    onClick = { simulation.triggerQuickTurn180() },
-                                    tag = "quick_turn_button"
-                                )
-                                TactileCircleButton(
-                                    icon = Icons.Filled.AccessibilityNew,
-                                    label = if (hud.isCrouching) "LOW" else "CROUCH",
-                                    active = hud.isCrouching,
-                                    accentColor = SafeEmerald,
-                                    sizeDp = (48 * btnScale).toInt(),
-                                    onClick = { simulation.toggleCrouch() },
-                                    tag = "crouch_button"
-                                )
-                                TactileCircleButton(
-                                    icon = Icons.Filled.ArrowUpward,
-                                    label = "JUMP",
-                                    active = hud.isJumping,
-                                    accentColor = BoneWhite,
-                                    sizeDp = (48 * btnScale).toInt(),
-                                    onClick = { simulation.triggerJump() },
-                                    tag = "jump_button"
-                                )
-                            }
-                            VirtualJoystick(
-                                sizeDp = (114 * btnScale).toInt().coerceIn(102, 130),
-                                onMove = { fwd, right ->
-                                    simulation.moveForwardInput = fwd
-                                    simulation.moveRightInput = right
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        HoldPeekButton(
+                                            label = "◀ PEEK",
+                                            active = hud.peekAmount < -0.15f,
+                                            onHeldChanged = { held ->
+                                                simulation.peekInput = if (held) -1f else if (simulation.peekInput < 0f) 0f else simulation.peekInput
+                                            },
+                                            tag = "peek_left_button"
+                                        )
+                                        HoldPeekButton(
+                                            label = "PEEK ▶",
+                                            active = hud.peekAmount > 0.15f,
+                                            onHeldChanged = { held ->
+                                                simulation.peekInput = if (held) 1f else if (simulation.peekInput > 0f) 0f else simulation.peekInput
+                                            },
+                                            tag = "peek_right_button"
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        TactileCircleButton(
+                                            icon = Icons.Filled.RotateLeft,
+                                            label = "180°",
+                                            active = true,
+                                            accentColor = FlickerAmber,
+                                            sizeDp = 48,
+                                            onClick = { simulation.triggerQuickTurn180() },
+                                            tag = "quick_turn_button"
+                                        )
+                                        TactileCircleButton(
+                                            icon = Icons.Filled.AccessibilityNew,
+                                            label = if (hud.isCrouching) "LOW" else "CROUCH",
+                                            active = hud.isCrouching,
+                                            accentColor = SafeEmerald,
+                                            sizeDp = 48,
+                                            onClick = { simulation.toggleCrouch() },
+                                            tag = "crouch_button"
+                                        )
+                                        TactileCircleButton(
+                                            icon = Icons.Filled.ArrowUpward,
+                                            label = "JUMP",
+                                            active = hud.isJumping,
+                                            accentColor = BoneWhite,
+                                            sizeDp = 48,
+                                            onClick = { simulation.triggerJump() },
+                                            tag = "jump_button"
+                                        )
+                                    }
                                 }
-                            )
+                            }
                         } else {
-                            // Hiding Status + Live Breath Gauge + Tactile HOLD BREATH Button!
                             Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.widthIn(max = 186.dp)
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.widthIn(max = 220.dp)
                             ) {
                                 Column(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(VoidBlack.copy(alpha = 0.84f))
                                         .border(1.dp, if (hud.holdingBreath) SafeEmerald else FlickerAmber.copy(alpha = 0.72f), RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
                                     Text(
-                                        if (hud.hideSpotType == HideSpotType.UNDER_TABLE) "UNDER TABLE" else "IN CLOSET / LOCKER",
+                                        if (hud.hideSpotType == HideSpotType.UNDER_TABLE) "UNDER TABLE" else "IN LOCKER",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = FlickerAmber
                                     )
-                                    Text(
-                                        when {
-                                            hud.flashlightOn -> "TURN OFF LIGHT!"
-                                            hud.holdingBreath -> "HOLDING BREATH • SILENT"
-                                            else -> "BREATHING AUDIBLE — HOLD BREATH"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = when {
-                                            hud.flashlightOn -> BrightScarlet
-                                            hud.holdingBreath -> SafeEmerald
-                                            else -> FlickerAmber
-                                        }
-                                    )
-                                    Spacer(Modifier.height(5.dp))
                                     LinearProgressIndicator(
                                         progress = { hud.breathLevel },
-                                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                                        modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
                                         color = if (hud.breathLevel < 0.25f) BrightScarlet else Color(0xFF60E0FF),
                                         trackColor = MutedStone.copy(alpha = 0.3f)
                                     )
@@ -617,124 +651,352 @@ fun GamePlayScreen(
                                 )
                             }
                         }
+
+                        // RIGHT THUMB ZONE (Horizontal Free Fire Cluster)
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TactileCircleButton(
+                                        icon = Icons.Filled.Videocam,
+                                        label = hud.cameraMode.shortLabel,
+                                        active = hud.cameraMode == CameraMode.THIRD_PERSON,
+                                        accentColor = Color(0xFF5CE1E6),
+                                        sizeDp = 48,
+                                        onClick = { simulation.toggleCameraMode() },
+                                        tag = "camera_toggle_button"
+                                    )
+                                    TactileCircleButton(
+                                        icon = Icons.Filled.GridView,
+                                        label = "WHEEL",
+                                        active = hud.equipmentWheelOpen,
+                                        accentColor = Color(0xFF5CE1E6),
+                                        sizeDp = 48,
+                                        onClick = { simulation.toggleEquipmentWheel() },
+                                        tag = "equipment_wheel_button"
+                                    )
+                                    InventorySlotButton(
+                                        icon = Icons.Filled.MedicalServices,
+                                        label = "HEAL",
+                                        count = hud.medkitsHeld,
+                                        accentColor = SafeEmerald,
+                                        enabled = hud.medkitsHeld > 0 && hud.health < hud.maxHealth,
+                                        onClick = { simulation.useMedkit() },
+                                        tag = "use_medkit_button"
+                                    )
+                                    InventorySlotButton(
+                                        icon = Icons.Filled.LocalFireDepartment,
+                                        label = "DECOY",
+                                        count = hud.flaresHeld,
+                                        accentColor = FlickerAmber,
+                                        enabled = hud.flaresHeld > 0 && !hud.isHiding,
+                                        onClick = { simulation.throwDecoyFlare() },
+                                        tag = "throw_flare_button"
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TactileCircleButton(
+                                        icon = Icons.Filled.NightlightRound,
+                                        label = "NV",
+                                        active = hud.nightVisionOn,
+                                        accentColor = SafeEmerald,
+                                        sizeDp = 48,
+                                        onClick = { simulation.toggleNightVision() },
+                                        tag = "night_vision_button"
+                                    )
+                                    val strobeReady = hud.strobeCooldown <= 0.05f && !hud.isHiding
+                                    TactileCircleButton(
+                                        icon = Icons.Filled.Bolt,
+                                        label = if (hud.strobeCooldown > 0.1f) "${hud.strobeCooldown.toInt() + 1}s" else "STROBE",
+                                        active = strobeReady,
+                                        accentColor = FlickerAmber,
+                                        sizeDp = 48,
+                                        onClick = { simulation.triggerStrobeBurst() },
+                                        tag = "strobe_button"
+                                    )
+                                    TactileCircleButton(
+                                        icon = if (hud.flashlightOn) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
+                                        label = "${(hud.battery * 100).toInt()}%",
+                                        active = hud.flashlightOn,
+                                        accentColor = BoneWhite,
+                                        sizeDp = 48,
+                                        onClick = { simulation.toggleFlashlight() },
+                                        tag = "flashlight_button"
+                                    )
+                                }
+                            }
+
+                            // Primary Trigger + Sprint Stack (Free Fire Thumb Anchor)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (!hud.isHiding) {
+                                    HoldSprintButton(
+                                        stamina = hud.stamina,
+                                        sizeDp = 52,
+                                        onSprintChanged = { held -> simulation.sprintHeld = held }
+                                    )
+                                }
+                                val primaryAccent = when (hud.equippedTool) {
+                                    EquippedTool.SHOTGUN_SALT -> BrightScarlet
+                                    EquippedTool.TASER -> Color(0xFF5CE1E6)
+                                    EquippedTool.FLARE_REVOLVER -> FlickerAmber
+                                    else -> if (hud.equippedTool.isWeapon) FlickerAmber else Color(0xFF5CE1E6)
+                                }
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size((68 * btnScale).toInt().coerceIn(62, 76).dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (toolCount > 0 && !hud.isHiding) primaryAccent.copy(alpha = 0.28f)
+                                            else VoidBlack.copy(alpha = 0.55f)
+                                        )
+                                        .border(
+                                            width = 2.4.dp,
+                                            color = if (toolCount > 0 && !hud.isHiding) primaryAccent else MutedStone.copy(alpha = 0.45f),
+                                            shape = CircleShape
+                                        )
+                                        .clickable(enabled = toolCount > 0 && !hud.isHiding) { simulation.useActiveTool() }
+                                        .testTag("use_tool_button")
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(
+                                            imageVector = toolIcon,
+                                            contentDescription = hud.equippedTool.displayName,
+                                            tint = if (toolCount > 0 && !hud.isHiding) BoneWhite else AshGray,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                        Text(
+                                            text = if (hud.equippedTool == EquippedTool.SHOTGUN_SALT || hud.equippedTool == EquippedTool.TASER || hud.equippedTool == EquippedTool.FLARE_REVOLVER) "$toolLabel $toolCount" else toolLabel,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                                            color = primaryAccent,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
-
-                    // RIGHT THUMB ZONE: Camera + Equipment Wheel + Active Tool + Optics + Hold RUN
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                } else {
+                    // EXISTING FULL PORTRAIT CONTROL DECK (Preserved intact!)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
                     ) {
-                        // Row 1: Camera Toggle (3RD/1ST), Equipment Wheel, and Active Tool Use Pill
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            TactileCircleButton(
-                                icon = Icons.Filled.Videocam,
-                                label = hud.cameraMode.shortLabel,
-                                active = hud.cameraMode == CameraMode.THIRD_PERSON,
-                                accentColor = Color(0xFF5CE1E6),
-                                sizeDp = (48 * btnScale).toInt(),
-                                onClick = { simulation.toggleCameraMode() },
-                                tag = "camera_toggle_button"
-                            )
-                            TactileCircleButton(
-                                icon = Icons.Filled.GridView,
-                                label = "WHEEL",
-                                active = hud.equipmentWheelOpen,
-                                accentColor = Color(0xFF5CE1E6),
-                                sizeDp = (48 * btnScale).toInt(),
-                                onClick = { simulation.toggleEquipmentWheel() },
-                                tag = "equipment_wheel_button"
-                            )
-                            val toolIcon = when (hud.equippedTool) {
-                                EquippedTool.FLASHLIGHT -> Icons.Filled.FlashlightOn
-                                EquippedTool.FLARE_REVOLVER -> Icons.Filled.LocalFireDepartment
-                                EquippedTool.BINOCULARS -> Icons.Filled.Search
-                                EquippedTool.MEDKIT -> Icons.Filled.MedicalServices
-                                EquippedTool.DECOY_BOTTLE -> Icons.Filled.WineBar
+                        // LEFT THUMB ZONE: Doorway Peek L/R + Micro Evade Bar (180° / Crouch / Jump) + Virtual Joystick
+                        Column(
+                            horizontalAlignment = Alignment.Start,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (!hud.isHiding) {
+                                // Doorway Peek L / R Hold Pills
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    HoldPeekButton(
+                                        label = "◀ PEEK L",
+                                        active = hud.peekAmount < -0.15f,
+                                        onHeldChanged = { held ->
+                                            simulation.peekInput = if (held) -1f else if (simulation.peekInput < 0f) 0f else simulation.peekInput
+                                        },
+                                        tag = "peek_left_button"
+                                    )
+                                    HoldPeekButton(
+                                        label = "PEEK R ▶",
+                                        active = hud.peekAmount > 0.15f,
+                                        onHeldChanged = { held ->
+                                            simulation.peekInput = if (held) 1f else if (simulation.peekInput > 0f) 0f else simulation.peekInput
+                                        },
+                                        tag = "peek_right_button"
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TactileCircleButton(
+                                        icon = Icons.Filled.RotateLeft,
+                                        label = "180°",
+                                        active = true,
+                                        accentColor = FlickerAmber,
+                                        sizeDp = (48 * btnScale).toInt(),
+                                        onClick = { simulation.triggerQuickTurn180() },
+                                        tag = "quick_turn_button"
+                                    )
+                                    TactileCircleButton(
+                                        icon = Icons.Filled.AccessibilityNew,
+                                        label = if (hud.isCrouching) "LOW" else "CROUCH",
+                                        active = hud.isCrouching,
+                                        accentColor = SafeEmerald,
+                                        sizeDp = (48 * btnScale).toInt(),
+                                        onClick = { simulation.toggleCrouch() },
+                                        tag = "crouch_button"
+                                    )
+                                    TactileCircleButton(
+                                        icon = Icons.Filled.ArrowUpward,
+                                        label = "JUMP",
+                                        active = hud.isJumping,
+                                        accentColor = BoneWhite,
+                                        sizeDp = (48 * btnScale).toInt(),
+                                        onClick = { simulation.triggerJump() },
+                                        tag = "jump_button"
+                                    )
+                                }
+                                VirtualJoystick(
+                                    sizeDp = (114 * btnScale).toInt().coerceIn(102, 130),
+                                    onMove = { fwd, right ->
+                                        simulation.moveForwardInput = fwd
+                                        simulation.moveRightInput = right
+                                    }
+                                )
+                            } else {
+                                // Hiding Status + Live Breath Gauge + Tactile HOLD BREATH Button!
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.widthIn(max = 186.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(VoidBlack.copy(alpha = 0.84f))
+                                            .border(1.dp, if (hud.holdingBreath) SafeEmerald else FlickerAmber.copy(alpha = 0.72f), RoundedCornerShape(8.dp))
+                                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    ) {
+                                        Text(
+                                            if (hud.hideSpotType == HideSpotType.UNDER_TABLE) "UNDER TABLE" else "IN CLOSET / LOCKER",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = FlickerAmber
+                                        )
+                                        Text(
+                                            when {
+                                                hud.flashlightOn -> "TURN OFF LIGHT!"
+                                                hud.holdingBreath -> "HOLDING BREATH • SILENT"
+                                                else -> "BREATHING AUDIBLE — HOLD BREATH"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = when {
+                                                hud.flashlightOn -> BrightScarlet
+                                                hud.holdingBreath -> SafeEmerald
+                                                else -> FlickerAmber
+                                            }
+                                        )
+                                        Spacer(Modifier.height(5.dp))
+                                        LinearProgressIndicator(
+                                            progress = { hud.breathLevel },
+                                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                                            color = if (hud.breathLevel < 0.25f) BrightScarlet else Color(0xFF60E0FF),
+                                            trackColor = MutedStone.copy(alpha = 0.3f)
+                                        )
+                                    }
+                                    HoldBreathButton(
+                                        holding = hud.holdingBreath,
+                                        breathLevel = hud.breathLevel,
+                                        onHeldChanged = { held -> simulation.holdBreathHeld = held }
+                                    )
+                                }
                             }
-                            val toolCount = when (hud.equippedTool) {
-                                EquippedTool.FLARE_REVOLVER -> hud.flareAmmo
-                                EquippedTool.MEDKIT -> hud.medkitsHeld
-                                EquippedTool.DECOY_BOTTLE -> hud.decoyBottles
-                                else -> 1
-                            }
-                            val toolLabel = when (hud.equippedTool) {
-                                EquippedTool.FLARE_REVOLVER -> "FLARE"
-                                EquippedTool.BINOCULARS -> if (hud.binocularsActive) "EXIT 2.5x" else "SCOPE"
-                                EquippedTool.DECOY_BOTTLE -> "BOTTLE"
-                                EquippedTool.MEDKIT -> "MEDKIT"
-                                EquippedTool.FLASHLIGHT -> "LIGHT"
-                            }
-                            InventorySlotButton(
-                                icon = toolIcon,
-                                label = toolLabel,
-                                count = toolCount,
-                                accentColor = if (hud.equippedTool.isWeapon) FlickerAmber else Color(0xFF5CE1E6),
-                                enabled = toolCount > 0 && !hud.isHiding,
-                                onClick = { simulation.useActiveTool() },
-                                tag = "use_tool_button"
-                            )
                         }
 
-                        // Row 2: Quick Heal + Quick Decoy Flare
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            InventorySlotButton(
-                                icon = Icons.Filled.MedicalServices,
-                                label = "HEAL",
-                                count = hud.medkitsHeld,
-                                accentColor = SafeEmerald,
-                                enabled = hud.medkitsHeld > 0 && hud.health < hud.maxHealth,
-                                onClick = { simulation.useMedkit() },
-                                tag = "use_medkit_button"
-                            )
-                            InventorySlotButton(
-                                icon = Icons.Filled.LocalFireDepartment,
-                                label = "DECOY",
-                                count = hud.flaresHeld,
-                                accentColor = FlickerAmber,
-                                enabled = hud.flaresHeld > 0 && !hud.isHiding,
-                                onClick = { simulation.throwDecoyFlare() },
-                                tag = "throw_flare_button"
-                            )
-                        }
+                        // RIGHT THUMB ZONE: Camera + Equipment Wheel + Active Tool + Optics + Hold RUN
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            // Row 1: Camera Toggle (3RD/1ST), Equipment Wheel, and Active Tool Use Pill
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                TactileCircleButton(
+                                    icon = Icons.Filled.Videocam,
+                                    label = hud.cameraMode.shortLabel,
+                                    active = hud.cameraMode == CameraMode.THIRD_PERSON,
+                                    accentColor = Color(0xFF5CE1E6),
+                                    sizeDp = (48 * btnScale).toInt(),
+                                    onClick = { simulation.toggleCameraMode() },
+                                    tag = "camera_toggle_button"
+                                )
+                                TactileCircleButton(
+                                    icon = Icons.Filled.GridView,
+                                    label = "WHEEL",
+                                    active = hud.equipmentWheelOpen,
+                                    accentColor = Color(0xFF5CE1E6),
+                                    sizeDp = (48 * btnScale).toInt(),
+                                    onClick = { simulation.toggleEquipmentWheel() },
+                                    tag = "equipment_wheel_button"
+                                )
+                                InventorySlotButton(
+                                    icon = toolIcon,
+                                    label = toolLabel,
+                                    count = toolCount,
+                                    accentColor = if (hud.equippedTool.isWeapon) FlickerAmber else Color(0xFF5CE1E6),
+                                    enabled = toolCount > 0 && !hud.isHiding,
+                                    onClick = { simulation.useActiveTool() },
+                                    tag = "use_tool_button"
+                                )
+                            }
 
-                        // Row 3: Optics (NV / Strobe / Flashlight)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TactileCircleButton(
-                                icon = Icons.Filled.NightlightRound,
-                                label = "NV",
-                                active = hud.nightVisionOn,
-                                accentColor = SafeEmerald,
-                                sizeDp = (48 * btnScale).toInt(),
-                                onClick = { simulation.toggleNightVision() },
-                                tag = "night_vision_button"
-                            )
-                            val strobeReady = hud.strobeCooldown <= 0.05f && !hud.isHiding
-                            TactileCircleButton(
-                                icon = Icons.Filled.Bolt,
-                                label = if (hud.strobeCooldown > 0.1f) "${hud.strobeCooldown.toInt() + 1}s" else "STROBE",
-                                active = strobeReady,
-                                accentColor = FlickerAmber,
-                                sizeDp = (48 * btnScale).toInt(),
-                                onClick = { simulation.triggerStrobeBurst() },
-                                tag = "strobe_button"
-                            )
-                            TactileCircleButton(
-                                icon = if (hud.flashlightOn) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
-                                label = "${(hud.battery * 100).toInt()}%",
-                                active = hud.flashlightOn,
-                                accentColor = BoneWhite,
-                                sizeDp = (48 * btnScale).toInt(),
-                                onClick = { simulation.toggleFlashlight() },
-                                tag = "flashlight_button"
-                            )
-                        }
+                            // Row 2: Quick Heal + Quick Decoy Flare
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                InventorySlotButton(
+                                    icon = Icons.Filled.MedicalServices,
+                                    label = "HEAL",
+                                    count = hud.medkitsHeld,
+                                    accentColor = SafeEmerald,
+                                    enabled = hud.medkitsHeld > 0 && hud.health < hud.maxHealth,
+                                    onClick = { simulation.useMedkit() },
+                                    tag = "use_medkit_button"
+                                )
+                                InventorySlotButton(
+                                    icon = Icons.Filled.LocalFireDepartment,
+                                    label = "DECOY",
+                                    count = hud.flaresHeld,
+                                    accentColor = FlickerAmber,
+                                    enabled = hud.flaresHeld > 0 && !hud.isHiding,
+                                    onClick = { simulation.throwDecoyFlare() },
+                                    tag = "throw_flare_button"
+                                )
+                            }
 
-                        if (!hud.isHiding) {
-                            HoldSprintButton(
-                                stamina = hud.stamina,
-                                sizeDp = (60 * btnScale).toInt().coerceIn(54, 68),
-                                onSprintChanged = { held -> simulation.sprintHeld = held }
-                            )
+                            // Row 3: Optics (NV / Strobe / Flashlight)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                TactileCircleButton(
+                                    icon = Icons.Filled.NightlightRound,
+                                    label = "NV",
+                                    active = hud.nightVisionOn,
+                                    accentColor = SafeEmerald,
+                                    sizeDp = (48 * btnScale).toInt(),
+                                    onClick = { simulation.toggleNightVision() },
+                                    tag = "night_vision_button"
+                                )
+                                val strobeReady = hud.strobeCooldown <= 0.05f && !hud.isHiding
+                                TactileCircleButton(
+                                    icon = Icons.Filled.Bolt,
+                                    label = if (hud.strobeCooldown > 0.1f) "${hud.strobeCooldown.toInt() + 1}s" else "STROBE",
+                                    active = strobeReady,
+                                    accentColor = FlickerAmber,
+                                    sizeDp = (48 * btnScale).toInt(),
+                                    onClick = { simulation.triggerStrobeBurst() },
+                                    tag = "strobe_button"
+                                )
+                                TactileCircleButton(
+                                    icon = if (hud.flashlightOn) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
+                                    label = "${(hud.battery * 100).toInt()}%",
+                                    active = hud.flashlightOn,
+                                    accentColor = BoneWhite,
+                                    sizeDp = (48 * btnScale).toInt(),
+                                    onClick = { simulation.toggleFlashlight() },
+                                    tag = "flashlight_button"
+                                )
+                            }
+
+                            if (!hud.isHiding) {
+                                HoldSprintButton(
+                                    stamina = hud.stamina,
+                                    sizeDp = (60 * btnScale).toInt().coerceIn(54, 68),
+                                    onSprintChanged = { held -> simulation.sprintHeld = held }
+                                )
+                            }
                         }
                     }
                 }
@@ -770,9 +1032,13 @@ fun GamePlayScreen(
             )
         }
 
-        // 10. Real-Time 3D Camera-Lock Jumpscare Vignette Overlay
+        // 10. Real-Time Photorealistic Jumpscare Attack Overlay
         if (hud.jumpscareActive && hud.jumpscareKiller != null) {
-            JumpscareOverlay(killer = hud.jumpscareKiller, progress = hud.jumpscareProgress)
+            JumpscareOverlay(
+                killer = hud.jumpscareKiller,
+                progress = hud.jumpscareProgress,
+                textureVersion = state.customTextureVersion
+            )
         }
 
         // 11. Chapter Briefing Overlay
@@ -862,6 +1128,8 @@ private fun TopPortraitHudBar(
     hud: HudSnapshot,
     showMinimap: Boolean,
     levelGrid: List<String>,
+    isLandscape: Boolean,
+    onToggleOrientation: () -> Unit,
     onPause: () -> Unit
 ) {
     Row(
@@ -920,10 +1188,25 @@ private fun TopPortraitHudBar(
 
         Spacer(Modifier.width(8.dp))
 
-        // Right: Compact Portrait Radar + 48dp Pause Button
+        // Right: Compact Radar + 48dp Rotate + 48dp Pause Button
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
             if (showMinimap) {
-                CorridorMiniRadar(grid = levelGrid, hud = hud, sizeDp = 72)
+                CorridorMiniRadar(grid = levelGrid, hud = hud, sizeDp = if (isLandscape) 60 else 72)
+            }
+            IconButton(
+                onClick = onToggleOrientation,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(VoidBlack.copy(alpha = 0.76f))
+                    .border(1.dp, FlickerAmber.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+                    .testTag("rotate_screen_button")
+            ) {
+                Icon(
+                    Icons.Filled.ScreenRotation,
+                    contentDescription = if (isLandscape) "Switch to Vertical" else "Switch to Horizontal",
+                    tint = FlickerAmber
+                )
             }
             IconButton(
                 onClick = onPause,
@@ -1612,6 +1895,21 @@ private fun HorrorAtmosphericOverlays(hud: HudSnapshot) {
                         colors = listOf(
                             Color(0xFFFFF5D1).copy(alpha = hud.flareFlashAlpha * 0.78f),
                             Color(0xFFFF9100).copy(alpha = hud.flareFlashAlpha * 0.42f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
+    }
+    if (hud.taserFlashAlpha > 0.03f) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFFE0F7FA).copy(alpha = hud.taserFlashAlpha * 0.65f),
+                            Color(0xFF00B8D4).copy(alpha = hud.taserFlashAlpha * 0.36f),
                             Color.Transparent
                         )
                     )

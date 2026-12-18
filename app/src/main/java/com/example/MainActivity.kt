@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -16,6 +17,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.EquippedTool
+import com.example.data.ScreenOrientationMode
 import com.example.ui.AppScreen
 import com.example.ui.ArchivesScreen
 import com.example.ui.ChapterSelectScreen
@@ -44,6 +46,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             CorridorDreadTheme {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+                LaunchedEffect(state.settings.screenOrientation) {
+                    requestedOrientation = when (state.settings.screenOrientation) {
+                        ScreenOrientationMode.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        ScreenOrientationMode.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        ScreenOrientationMode.AUTO -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+                    }
+                }
 
                 // Keep screen awake ONLY during active live gameplay (never waste battery in menus/pause)
                 val keepScreenAwake = state.screen == AppScreen.PLAYING &&
@@ -256,6 +266,8 @@ class MainActivity : ComponentActivity() {
                 KeyEvent.KEYCODE_3 -> { viewModel.simulation.selectTool(EquippedTool.BINOCULARS); return true }
                 KeyEvent.KEYCODE_4 -> { viewModel.simulation.selectTool(EquippedTool.MEDKIT); return true }
                 KeyEvent.KEYCODE_5 -> { viewModel.simulation.selectTool(EquippedTool.DECOY_BOTTLE); return true }
+                KeyEvent.KEYCODE_6 -> { viewModel.simulation.selectTool(EquippedTool.TASER); return true }
+                KeyEvent.KEYCODE_7 -> { viewModel.simulation.selectTool(EquippedTool.SHOTGUN_SALT); return true }
             }
         }
         if (keyCode in setOf(

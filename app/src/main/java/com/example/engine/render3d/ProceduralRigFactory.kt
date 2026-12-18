@@ -190,18 +190,50 @@ object ProceduralRigFactory {
         addEllipsoid(faceMesh, 0f, hcY, 0f, headRx, headRy, headRz, B_HEAD, 12, 8)
         // Chin / Jaw projection
         addEllipsoid(faceMesh, 0f, hcY - headRy * 0.45f, headRz * 0.30f, headRx * 0.62f, headRy * 0.42f, headRz * 0.68f, B_HEAD, 8, 6)
-        // Sculpted Nose bridge
-        val noseLen = if (killer == KillerType.SAW_MIME || killer == KillerType.SANTA_MIME) 1.55f else 1.0f
-        addEllipsoid(faceMesh, 0f, hcY - headRy * 0.05f, headRz * 0.96f, headRx * 0.18f, headRy * 0.22f, headRz * 0.26f * noseLen, B_HEAD, 6, 4)
+        val hasPhotoFace = killer.portraitRes != 0
+        val facePlateMesh = if (hasPhotoFace) {
+            MeshAccum(
+                PbrMaterialDef(
+                    name = "${killer.name.lowercase()}_photo_face",
+                    kind = PbrMaterialKind.MASK_LATEX,
+                    baseColorR = 1f, baseColorG = 1f, baseColorB = 1f,
+                    metallic = 0.03f,
+                    roughness = 0.56f,
+                    emissiveBoost = 0.10f,
+                    embeddedAlbedoRes = killer.portraitRes,
+                    clampTexture = true
+                )
+            )
+        } else null
 
-        // Deep Eye Sockets + Glowing Irises
-        val eyeZ = headRz * 0.86f
-        val eyeX = headRx * 0.42f
-        val eyeY = hcY + headRy * 0.10f
-        addEllipsoid(cavityMesh, -eyeX, eyeY, eyeZ, headRx * 0.24f, headRy * 0.16f, headRz * 0.18f, B_HEAD, 6, 4)
-        addEllipsoid(cavityMesh, eyeX, eyeY, eyeZ, headRx * 0.24f, headRy * 0.16f, headRz * 0.18f, B_HEAD, 6, 4)
-        addEllipsoid(eyeMesh, -eyeX, eyeY, eyeZ + headRz * 0.10f, headRx * 0.075f, headRy * 0.075f, headRz * 0.08f, B_HEAD, 5, 4)
-        addEllipsoid(eyeMesh, eyeX, eyeY, eyeZ + headRz * 0.10f, headRx * 0.075f, headRy * 0.075f, headRz * 0.08f, B_HEAD, 5, 4)
+        if (facePlateMesh != null) {
+            val plateZOffset = if (killer == KillerType.JASON_VOORHEES) headRz * 0.24f else headRz * 0.14f
+            addCurvedFacePlate(
+                out = facePlateMesh,
+                cx = 0f,
+                cy = hcY + headRy * 0.02f,
+                cz = plateZOffset,
+                rx = headRx * 1.04f,
+                ry = headRy * 1.08f,
+                rz = headRz * 1.04f,
+                bone = B_HEAD,
+                cols = 8,
+                rows = 8
+            )
+        } else {
+            // Sculpted Nose bridge (fallback if no portrait resource)
+            val noseLen = if (killer == KillerType.SAW_MIME || killer == KillerType.SANTA_MIME) 1.55f else 1.0f
+            addEllipsoid(faceMesh, 0f, hcY - headRy * 0.05f, headRz * 0.96f, headRx * 0.18f, headRy * 0.22f, headRz * 0.26f * noseLen, B_HEAD, 6, 4)
+
+            // Deep Eye Sockets + Glowing Irises
+            val eyeZ = headRz * 0.86f
+            val eyeX = headRx * 0.42f
+            val eyeY = hcY + headRy * 0.10f
+            addEllipsoid(cavityMesh, -eyeX, eyeY, eyeZ, headRx * 0.24f, headRy * 0.16f, headRz * 0.18f, B_HEAD, 6, 4)
+            addEllipsoid(cavityMesh, eyeX, eyeY, eyeZ, headRx * 0.24f, headRy * 0.16f, headRz * 0.18f, B_HEAD, 6, 4)
+            addEllipsoid(eyeMesh, -eyeX, eyeY, eyeZ + headRz * 0.10f, headRx * 0.075f, headRy * 0.075f, headRz * 0.08f, B_HEAD, 5, 4)
+            addEllipsoid(eyeMesh, eyeX, eyeY, eyeZ + headRz * 0.10f, headRx * 0.075f, headRy * 0.075f, headRz * 0.08f, B_HEAD, 5, 4)
+        }
 
         // Character-Specific 3D Headgear, Masks, Collar Ruffles, Hair & Weapons
         val handRx = wx[B_ARM_R]
@@ -260,14 +292,18 @@ object ProceduralRigFactory {
             KillerType.THE_SHROUD -> {
                 // Draped hood around elongated ghost mask + buck knife
                 addEllipsoid(hairMesh, 0f, hcY + headRy * 0.12f, -headRz * 0.18f, headRx * 1.30f, headRy * 1.24f, headRz * 1.24f, B_HEAD, 10, 6)
-                addEllipsoid(cavityMesh, 0f, hcY - headRy * 0.45f, headRz * 0.94f, headRx * 0.22f, headRy * 0.34f, headRz * 0.16f, B_HEAD, 6, 4)
+                if (!hasPhotoFace) {
+                    addEllipsoid(cavityMesh, 0f, hcY - headRy * 0.45f, headRz * 0.94f, headRx * 0.22f, headRy * 0.34f, headRz * 0.16f, B_HEAD, 6, 4)
+                }
                 addBoxToBone(weaponMesh, handRx - 0.014f, handRy - 0.02f, 0.02f, handRx + 0.014f, handRy + 0.025f, 0.32f * scale, B_FORE_R)
             }
             KillerType.SAW_MIME -> {
                 // Signature tiny black top hat perched on crown + ruffled neck collar + 3 chest pompoms + 3D hacksaw
                 addCylinderSegment(hairMesh, 0.02f, hcY + headRy * 0.95f, 0f, headRx * 0.72f, 0.02f, hcY + headRy * 1.00f, 0f, headRx * 0.72f, B_HEAD, B_HEAD, 10)
                 addCylinderSegment(hairMesh, 0.02f, hcY + headRy * 1.00f, 0f, headRx * 0.42f, 0.02f, hcY + headRy * 1.56f, 0f, headRx * 0.46f, B_HEAD, B_HEAD, 10)
-                addEllipsoid(cavityMesh, 0f, hcY - headRy * 0.02f, headRz * 1.12f, headRx * 0.16f, headRx * 0.16f, headRx * 0.16f, B_HEAD, 6, 4)
+                if (!hasPhotoFace) {
+                    addEllipsoid(cavityMesh, 0f, hcY - headRy * 0.02f, headRz * 1.12f, headRx * 0.16f, headRx * 0.16f, headRx * 0.16f, B_HEAD, 6, 4)
+                }
                 addCylinderSegment(limbMesh, 0f, wy[B_NECK] - 0.02f, 0f, 0.21f * scale, 0f, wy[B_NECK] + 0.05f, 0f, 0.19f * scale, B_CHEST, B_NECK, 12)
                 for (pi in 0..2) {
                     addEllipsoid(hairMesh, 0f, wy[B_CHEST] - (0.04f + pi * 0.10f) * scale, 0.19f * scale, 0.035f * scale, 0.035f * scale, 0.035f * scale, B_CHEST, 6, 4)
@@ -296,7 +332,7 @@ object ProceduralRigFactory {
             }
         }
 
-        val allAccum = listOf(bodyMesh, limbMesh, faceMesh, hairMesh, accentMesh, weaponMesh, cavityMesh, eyeMesh)
+        val allAccum = listOfNotNull(bodyMesh, limbMesh, faceMesh, facePlateMesh, hairMesh, accentMesh, weaponMesh, cavityMesh, eyeMesh)
         val primitivesOut = allAccum.mapNotNull { it.toPrimitiveOrNull() }
 
         return SkinnedModel3D(
@@ -577,6 +613,47 @@ object ProceduralRigFactory {
                 val d = grid[st][sl + 1]
                 out.addTri(a, b, c)
                 out.addTri(a, c, d)
+            }
+        }
+    }
+
+    private fun addCurvedFacePlate(
+        out: MeshAccum,
+        cx: Float, cy: Float, cz: Float,
+        rx: Float, ry: Float, rz: Float,
+        bone: Int,
+        cols: Int,
+        rows: Int
+    ) {
+        val grid = Array(rows + 1) { ShortArray(cols + 1) }
+        val maxAz = 0.92f // ~53 deg left/right wrap so cheeks curve smoothly into 3D cranium
+        val maxEl = 0.96f // ~55 deg top/bottom wrap
+        for (r in 0..rows) {
+            val v = r.toFloat() / rows // 0 = top of portrait, 1 = bottom
+            val el = (0.5f - v) * 2f * maxEl
+            val yN = sin(el)
+            val cosEl = cos(el)
+            for (c in 0..cols) {
+                val u = c.toFloat() / cols // 0 = left (-X), 1 = right (+X)
+                val az = (u - 0.5f) * 2f * maxAz
+                val xN = cosEl * sin(az)
+                val zN = cosEl * cos(az)
+                grid[r][c] = out.pushVertex(
+                    cx + xN * rx, cy + yN * ry, cz + zN * rz,
+                    xN, yN, zN,
+                    u, v,
+                    bone, 1f
+                )
+            }
+        }
+        for (r in 0 until rows) {
+            for (c in 0 until cols) {
+                val tl = grid[r][c]
+                val bl = grid[r + 1][c]
+                val br = grid[r + 1][c + 1]
+                val tr = grid[r][c + 1]
+                out.addTri(tl, bl, br)
+                out.addTri(tl, br, tr)
             }
         }
     }

@@ -170,7 +170,9 @@ enum class GameSoundEvent {
     BEACON_ALARM,
     BOAT_ENGINE_ROAR,
     PARTY_ALERT_STING,
-    EERIE_WHISPER
+    EERIE_WHISPER,
+    TASER_ZAP,
+    SHOTGUN_BLAST
 }
 
 data class SpatialSoundEvent(
@@ -326,9 +328,12 @@ class GameSimulation(
     private var equippedTool: EquippedTool = EquippedTool.FLASHLIGHT
     private var flareAmmo: Int = 5
     private var decoyBottles: Int = 3
+    private var taserCharges: Int = 3
+    private var shotgunAmmo: Int = 2
     private var binocularsActive: Boolean = false
     private var equipmentWheelOpen: Boolean = false
     private var flareFlashAlpha: Float = 0f
+    private var taserFlashAlpha: Float = 0f
     private var tealMistFactor: Float = 0f
     private var partyTriggered: Boolean = true
     private var beaconActivated: Boolean = false
@@ -621,10 +626,23 @@ class GameSimulation(
                 Difficulty.HARD -> 4
                 Difficulty.NIGHTMARE -> 3
             }
+            taserCharges = when (difficulty) {
+                Difficulty.EASY -> 4
+                Difficulty.NORMAL -> 3
+                Difficulty.HARD -> 2
+                Difficulty.NIGHTMARE -> 2
+            }
+            shotgunAmmo = when (difficulty) {
+                Difficulty.EASY -> 3
+                Difficulty.NORMAL -> 2
+                Difficulty.HARD -> 2
+                Difficulty.NIGHTMARE -> 1
+            }
             decoyBottles = 3
             binocularsActive = false
             equipmentWheelOpen = false
             flareFlashAlpha = 0f
+            taserFlashAlpha = 0f
             partyTriggered = !(level.levelNumber == 9 && gameMode != GameMode.FREE_EXPLORE && gameMode != GameMode.SURVIVAL)
             beaconActivated = false
             lastAnnouncedZone = 0
@@ -893,6 +911,8 @@ class GameSimulation(
                 }
                 EquippedTool.MEDKIT -> useMedkit()
                 EquippedTool.DECOY_BOTTLE -> throwNoiseBottleLocked()
+                EquippedTool.TASER -> fireTaserLocked()
+                EquippedTool.SHOTGUN_SALT -> fireShotgunLocked()
             }
         }
     }
@@ -950,6 +970,127 @@ class GameSimulation(
             subtitleTimer = 2.4f
         } else {
             showBanner("FLARE BOLT FIRED! ($flareAmmo ROUNDS LEFT)", 1.8f)
+        }
+        publishHudLocked()
+    }
+
+    private fun fireTaserLocked() {
+        if (isHiding) {
+            showBanner("LEAVE HIDING SPOT TO USE STUN TASER!", 1.5f)
+            return
+        }
+        if (taserCharges <= 0) {
+            showBanner("STUN TASER DEPLETED! (0 CHARGES)", 1.6f)
+            emitLocalSound(GameSoundEvent.FLASHLIGHT_CLICK)
+            return
+        }
+        taserCharges -= 1
+        taserFlashAlpha = 0.95f
+        shakeTimer = shakeTimer.coerceAtLeast(0.18f)
+        handInteractPulse = 0.95f
+        emitLocalSound(GameSoundEvent.TASER_ZAP)
+
+        val dirX = sin(playerYaw)
+        val dirZ = cos(playerYaw)
+        var stunnedName: String? = null
+        val floors = activeFloors()
+        for (k in killers) {
+            val dx = k.x - playerX
+            val dz = k.z - playerZ
+            val dy = kotlin.math.abs(k.groundY - playerGroundY)
+            val dist = hypot(dx, dz)
+            if (dist < 6.8f && dy < 1.55f &&
+                CorridorNavigation.hasLineOfSightMultiFloor(floors, stairConnections, doors, playerFloor, playerX, playerZ, k.floorIndex, k.x, k.z)
+            ) {
+                val dot = (dx * dirX + dz * dirZ) / dist.coerceAtLeast(0.01f)
+                if (dot > 0.62f) {
+                    k.state = KillerAiState.STUNNED
+                    k.stunTimer = 3.2f
+                    k.siegeDoorPos = null
+                    k.siegeDoorFloorPos = null
+                    stunnedName = k.type.displayName
+                }
+            }
+        }
+        if (stunnedName != null) {
+            showBanner("⚡ TASER LOCK! $stunnedName STUNNED (3.2s) — QUIET ESCAPE!", 2.4f)
+            subtitleSpeaker = "Survivor"
+            subtitleText = "Taser connected! Keep moving quietly!"
+            subtitleTimer = 2.0f
+        } else {
+            showBanner("⚡ TASER ARC MISSED! ($taserCharges CHARGES LEFT)", 1.7f)
+        }
+        publishHudLocked()
+    }
+
+    private fun fireShotgunLocked() {
+        if (isHiding) {
+            showBanner("LEAVE HIDING SPOT TO FIRE SHOTGUN!", 1.5f)
+            return
+        }
+        if (shotgunAmmo <= 0) {
+            showBanner("12-GAUGE EMPTY! (0 SHELLS LEFT)", 1.6f)
+            emitLocalSound(GameSoundEvent.FLASHLIGHT_CLICK)
+            return
+        }
+        shotgunAmmo -= 1
+        flareFlashAlpha = 1.0f
+        shakeTimer = shakeTimer.coerceAtLeast(0.42f)
+        handInteractPulse = 1.0f
+        emitLocalSound(GameSoundEvent.SHOTGUN_BLAST)
+        if (!partyTriggered) triggerCrashedPartyLocked()
+
+        val dirX = sin(playerYaw)
+        val dirZ = cos(playerYaw)
+        val floors = activeFloors()
+        val shotCell = worldToGrid(playerX, playerZ)
+        val shotFloorCell = FloorGridPos(playerFloor, shotCell.x, shotCell.z)
+        var stunnedCount = 0
+        var lastStunnedName = ""
+
+        for (k in killers) {
+            val dx = k.x - playerX
+            val dz = k.z - playerZ
+            val dy = kotlin.math.abs(k.groundY - playerGroundY)
+            val dist = hypot(dx, dz)
+            val inCone = dist < 9.5f && dy < 1.75f &&
+                ((dx * dirX + dz * dirZ) / dist.coerceAtLeast(0.01f)) > 0.54f &&
+                CorridorNavigation.hasLineOfSightMultiFloor(floors, stairConnections, doors, playerFloor, playerX, playerZ, k.floorIndex, k.x, k.z)
+            if (inCone) {
+                // Knockback safely if target tile is walkable
+                val pushDist = 2.2f
+                val nx = k.x + (dx / dist.coerceAtLeast(0.01f)) * pushDist
+                val nz = k.z + (dz / dist.coerceAtLeast(0.01f)) * pushDist
+                val nGrid = worldToGrid(nx, nz)
+                if (CorridorNavigation.isWalkable(floorGrid(k.floorIndex), nGrid.x, nGrid.z)) {
+                    k.x = nx
+                    k.z = nz
+                }
+                k.state = KillerAiState.STUNNED
+                k.stunTimer = 4.2f
+                k.siegeDoorPos = null
+                k.siegeDoorFloorPos = null
+                stunnedCount += 1
+                lastStunnedName = k.type.displayName
+            } else if (k.state != KillerAiState.STUNNED && k.state != KillerAiState.CREEPY_IDLE &&
+                dist < 22f && kotlin.math.abs(k.groundY - playerGroundY) < 5.0f
+            ) {
+                // Horror tradeoff: loud 12-gauge shotgun boom draws nearby killers to your last shot!
+                k.state = KillerAiState.INVESTIGATE_SOUND
+                k.lastKnownPlayerGrid = shotCell
+                k.lastKnownPlayerFloorGrid = shotFloorCell
+                k.stateTimer = 9.0f
+                k.siegeDoorPos = null
+                k.siegeDoorFloorPos = null
+            }
+        }
+        if (stunnedCount > 0) {
+            showBanner("BOOM! $lastStunnedName BLASTED BACK (4.2s) • GUNSHOT ECHOED!", 2.8f)
+            subtitleSpeaker = "Survivor"
+            subtitleText = "Rock salt knocked it back! That boom drew attention — RUN!"
+            subtitleTimer = 2.6f
+        } else {
+            showBanner("12-GAUGE FIRED! ($shotgunAmmo SHELLS) • NEARBY HUNTERS ALERTED!", 2.2f)
         }
         publishHudLocked()
     }
@@ -1573,6 +1714,7 @@ class GameSimulation(
             if (hallucinationCooldown > 0f) hallucinationCooldown = (hallucinationCooldown - effectiveDt).coerceAtLeast(0f)
             if (strobeFlashAlpha > 0f) strobeFlashAlpha = (strobeFlashAlpha - effectiveDt * 2.8f).coerceAtLeast(0f)
             if (flareFlashAlpha > 0f) flareFlashAlpha = (flareFlashAlpha - effectiveDt * 2.4f).coerceAtLeast(0f)
+            if (taserFlashAlpha > 0f) taserFlashAlpha = (taserFlashAlpha - effectiveDt * 3.1f).coerceAtLeast(0f)
             if (hurtFlashAlpha > 0f) hurtFlashAlpha = (hurtFlashAlpha - effectiveDt * 1.35f).coerceAtLeast(0f)
             if (thunderFlashAlpha > 0f) thunderFlashAlpha = (thunderFlashAlpha - effectiveDt * 2.2f).coerceAtLeast(0f)
             if (handInteractPulse > 0f) handInteractPulse = (handInteractPulse - effectiveDt * 3.8f).coerceAtLeast(0f)
@@ -3906,7 +4048,10 @@ class GameSimulation(
                 cctvFeedNames = cctvFeedNames,
                 cctvAnomalyFeedIndex = cctvAnomalyFeedIndex,
                 cctvAnomalyMessage = cctvAnomalyMessage,
-                stormDrainNearby = stormDrainNearby
+                stormDrainNearby = stormDrainNearby,
+                shotgunAmmo = shotgunAmmo,
+                taserCharges = taserCharges,
+                taserFlashAlpha = taserFlashAlpha
             )
         )
     }

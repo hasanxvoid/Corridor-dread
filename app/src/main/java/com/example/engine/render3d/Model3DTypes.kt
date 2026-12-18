@@ -47,7 +47,9 @@ data class PbrMaterialDef(
     val emissiveBoost: Float = 0f,
     val embeddedAlbedo: Bitmap? = null,
     val embeddedNormal: Bitmap? = null,
-    val embeddedMaterial: Bitmap? = null
+    val embeddedMaterial: Bitmap? = null,
+    val embeddedAlbedoRes: Int = 0,
+    val clampTexture: Boolean = false
 )
 
 data class BoneDef(
