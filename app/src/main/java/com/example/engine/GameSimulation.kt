@@ -649,11 +649,11 @@ class GameSimulation(
 
             val introMsg = when {
                 level.levelNumber in 18..27 -> "${level.title} • FIND $totalItems ${level.objectiveItemName}S!"
-                level.levelNumber == 13 -> "EPISODE 1 • HALLOWEEN COSTUME SHOP • ART THE CLOWN STALKS THESE AISLES!"
-                level.levelNumber == 14 -> "EPISODE 2 • SILENT NIGHT MOTEL • WATCH DOOR CRACKS FOR BLOODY SANTA ART!"
-                level.levelNumber == 15 -> "EPISODE 3 • DERRY RAINSTORM • RECOVER 4 PAPER BOATS — AVOID STORM DRAINS!"
+                level.levelNumber == 13 -> "EPISODE 1 • HALLOWEEN COSTUME SHOP • SILENT HARLEQUIN STALKS THESE AISLES!"
+                level.levelNumber == 14 -> "EPISODE 2 • FROSTBITE MOTEL • WATCH DOOR CRACKS FOR CRIMSON KRINGLE!"
+                level.levelNumber == 15 -> "EPISODE 3 • BLACKWOOD RAINSTORM • RECOVER 4 PAPER BOATS — AVOID STORM DRAINS!"
                 level.levelNumber == 16 -> "EPISODE 4 • NIGHT SHIFT HOSPITAL • USE 1F CCTV CONSOLE & SURVIVE 2F WARDS!"
-                level.levelNumber == 17 -> "EPISODE 5 • USA CROSSOVER • ART, BLOODY SANTA & PENNYWISE HUNT TOGETHER!"
+                level.levelNumber == 17 -> "EPISODE 5 • USA CROSSOVER • HARLEQUIN, KRINGLE & JESTER HUNT TOGETHER!"
                 level.levelNumber == 12 -> "EXPLORE B1 CELLAR, 1F PARLOR & 2F ATTIC • BEWARE STAIRWELL AMBUSHES!"
                 level.levelNumber == 9 -> "CREEPY ESTATE PARTY AHEAD — STAY QUIET OR TRIGGER ALL KILLERS!"
                 level.levelNumber == 10 -> "USE BINOCULARS TO SCOUT THE LIGHTHOUSE • ACTIVATE THE BEACON!"
@@ -676,7 +676,7 @@ class GameSimulation(
                     subtitleTimer = 4.6f
                 }
                 20 -> {
-                    subtitleSpeaker = "Freddy Krueger"
+                    subtitleSpeaker = "Cinder Claw"
                     subtitleText = "*SCRAPE...* Don't fall asleep down in the boiler hall, kid..."
                     subtitleTimer = 4.6f
                 }
@@ -692,22 +692,22 @@ class GameSimulation(
                 }
                 23 -> {
                     subtitleSpeaker = "Dispatch"
-                    subtitleText = "Sanctuary CCTV is live on 1F. Watch for static surges whenever Valak materializes."
+                    subtitleText = "Sanctuary CCTV is live on 1F. Watch for static surges whenever the Veiled Sister materializes."
                     subtitleTimer = 4.6f
                 }
                 24 -> {
-                    subtitleSpeaker = "Pennywise"
+                    subtitleSpeaker = "Gutter Jester"
                     subtitleText = "Down here in the storm drains, everything floats... even your paper boats!"
                     subtitleTimer = 4.6f
                 }
                 25 -> {
-                    subtitleSpeaker = "Ghostface"
+                    subtitleSpeaker = "Caller Shroud"
                     subtitleText = "*RING...* Let's see how long you stay hidden inside that bedroom closet."
                     subtitleTimer = 4.6f
                 }
                 26 -> {
                     subtitleSpeaker = "Survivor"
-                    subtitleText = "Art is somewhere inside the carnival funhouse... watch every staircase angle!"
+                    subtitleText = "The Silent Harlequin is somewhere inside the carnival funhouse... watch every staircase angle!"
                     subtitleTimer = 4.6f
                 }
                 27 -> {
@@ -717,7 +717,7 @@ class GameSimulation(
                 }
                 12 -> {
                     subtitleSpeaker = "Survivor"
-                    subtitleText = "Steps creaking upstairs and down in the cellar... Art the Clown is inside this house."
+                    subtitleText = "Steps creaking upstairs and down in the cellar... Silent Harlequin is inside this house."
                     subtitleTimer = 4.6f
                 }
                 13 -> {
@@ -727,12 +727,12 @@ class GameSimulation(
                 }
                 14 -> {
                     subtitleSpeaker = "Survivor"
-                    subtitleText = "Someone in a soaked Santa suit is peeking through the motel door cracks..."
+                    subtitleText = "Someone in a soaked crimson coat is peeking through the motel door cracks..."
                     subtitleTimer = 4.6f
                 }
                 15 -> {
-                    subtitleSpeaker = "Pennywise"
-                    subtitleText = "Hiya Georgie... want your paper boat back down in the storm drain?"
+                    subtitleSpeaker = "Gutter Jester"
+                    subtitleText = "Down here in the storm drain... want your paper boat back?"
                     subtitleTimer = 4.6f
                 }
                 16 -> {
@@ -767,17 +767,17 @@ class GameSimulation(
     }
 
     private fun creepyPartyActivityFor(kt: KillerType): String = when (kt) {
-        KillerType.SAW_MIME -> "Art is silently juggling a rusted hacksaw"
-        KillerType.RED_CLOWN -> "Pennywise floats red balloons by the bonfire"
-        KillerType.FURNACE_CLAW -> "Freddy scrapes razor sparks across the railings"
-        KillerType.HOLLOW_MASK -> "Michael Myers stands motionless on the porch"
-        KillerType.STITCHED_DOLL -> "Chucky giggles beside a toppled ice cooler"
-        KillerType.THE_SHROUD -> "Ghostface dials a ringing burner phone"
-        KillerType.LEATHERFACE -> "Leatherface idles his gas chainsaw in the yard"
-        KillerType.VALAK -> "Valak hovers silently inside the coastal mist"
-        KillerType.JASON_VOORHEES -> "Jason sharpens his machete near the floodlights"
-        KillerType.ANNABELLE -> "Annabelle rocks slowly on a porch chair"
-        KillerType.SANTA_MIME -> "Bloody Santa Art polishes a snowy chainsaw by the porch"
+        KillerType.SAW_MIME -> "Silent Harlequin is silently juggling a rusted hacksaw"
+        KillerType.RED_CLOWN -> "Gutter Jester floats red balloons by the bonfire"
+        KillerType.FURNACE_CLAW -> "Cinder Claw scrapes razor sparks across the railings"
+        KillerType.HOLLOW_MASK -> "The Pale Shape stands motionless on the porch"
+        KillerType.STITCHED_DOLL -> "Stitched Poppet giggles beside a toppled ice cooler"
+        KillerType.THE_SHROUD -> "Caller Shroud dials a ringing burner phone"
+        KillerType.LEATHERFACE -> "Butcher Saw idles his gas chainsaw in the yard"
+        KillerType.VALAK -> "Veiled Sister hovers silently inside the coastal mist"
+        KillerType.JASON_VOORHEES -> "Lake Reaper sharpens his machete near the floodlights"
+        KillerType.ANNABELLE -> "Porcelain Watcher rocks slowly on a porch chair"
+        KillerType.SANTA_MIME -> "Crimson Kringle polishes a snowy chainsaw by the porch"
     }
 
     private fun gauntletZoneForRow(gz: Int): Int = when {
@@ -865,7 +865,7 @@ class GameSimulation(
         cctvAnomalyFeedIndex = rng.nextInt(cctvFeedNames.size)
         cctvAnomalyMessage = when {
             cctvAnomalyFeedIndex == 2 -> "⚠ ANOMALY: SURGICAL MANNEQUIN MOVED ON 2F!"
-            activeHunter?.type == KillerType.VALAK -> "⚠ SIGNAL CORRUPTION: VALAK SPOTTED UNDER STROBE!"
+            activeHunter?.type == KillerType.VALAK -> "⚠ SIGNAL CORRUPTION: VEILED SISTER SPOTTED UNDER STROBE!"
             activeHunter?.type == KillerType.HOLLOW_MASK -> "⚠ MOTION ALERT: SHAPE STANDING BY DOORFRAME!"
             else -> "⚠ ANOMALY DETECTED IN THIS WING — PROCEED WITH CAUTION"
         }
@@ -1927,7 +1927,7 @@ class GameSimulation(
                 val dwz = (nearestDrain.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
                 emitSpatialSound(GameSoundEvent.EERIE_WHISPER, dwx, dwz)
                 thunderFlashAlpha = thunderFlashAlpha.coerceAtLeast(0.55f)
-                subtitleSpeaker = "Pennywise"
+                subtitleSpeaker = "Gutter Jester"
                 subtitleText = "We all float down here... reach for the paper boat!"
                 subtitleTimer = 3.2f
                 val drainDist = distanceToCell2D(nearestDrain)
@@ -1939,7 +1939,7 @@ class GameSimulation(
                         clown.lastKnownPlayerGrid = pCell
                         clown.lastKnownPlayerFloorGrid = FloorGridPos(playerFloor, pCell.x, pCell.z)
                         clown.chaseMemoryTimer = 8.5f
-                        showBanner("IT GRABBED AT YOUR ANKLE FROM THE GUTTER — PENNYWISE IS RUSHING!", 2.8f)
+                        showBanner("IT GRABBED AT YOUR ANKLE FROM THE GUTTER — GUTTER JESTER IS RUSHING!", 2.8f)
                     }
                 }
             }
@@ -2241,14 +2241,14 @@ class GameSimulation(
                                 exitDoor.isOpen = false
                                 exitDoor.isLocked = true
                             }
-                            subtitleSpeaker = "ART THE CLOWN"
-                            subtitleText = "*SQUEAK-SQUEAK!* Art grinned and deadbolted the front costume shop exit!"
+                            subtitleSpeaker = "SILENT HARLEQUIN"
+                            subtitleText = "*SQUEAK-SQUEAK!* Silent Harlequin grinned and deadbolted the front costume shop exit!"
                             subtitleTimer = 4.0f
-                            showBanner("ART HONKED & LOCKED THE FRONT EXIT! FIND 4 NEON FUSES!", 3.2f)
+                            showBanner("HARLEQUIN HONKED & LOCKED THE FRONT EXIT! FIND 4 NEON FUSES!", 3.2f)
                         } else {
                             showBanner(
-                                if (artOnStair) "ART THE CLOWN STARES SILENTLY FROM THE STAIRS..."
-                                else "ART THE CLOWN IS STARING FROM THE DOORWAY...",
+                                if (artOnStair) "SILENT HARLEQUIN STARES SILENTLY FROM THE STAIRS..."
+                                else "SILENT HARLEQUIN IS STARING FROM THE DOORWAY...",
                                 2.2f
                             )
                         }
@@ -2333,7 +2333,7 @@ class GameSimulation(
                                 k.lastKnownPlayerFloorGrid = playerFloorGrid
                                 k.chaseMemoryTimer = 6.5f
                                 emitSpatialSound(GameSoundEvent.KILLER_CUE_DOLL, k.x, k.z)
-                                showBanner("CHUCKY SPRANG FROM UNDER THE TABLE!", 2.2f)
+                                showBanner("STITCHED POPPET SPRANG FROM UNDER THE TABLE!", 2.2f)
                             }
                         }
                     }
@@ -2386,7 +2386,7 @@ class GameSimulation(
                                     k.state = KillerAiState.RETREAT
                                     k.retreatTimer = 2.0f
                                     k.behindTrapArmed = true
-                                    showBanner("BODYCAM STATIC SURGE — VALAK VANISHED INTO THE MIST!", 2.2f)
+                                    showBanner("BODYCAM STATIC SURGE — VEILED SISTER VANISHED INTO THE MIST!", 2.2f)
                                 }
                             }
                         }
@@ -3199,51 +3199,53 @@ class GameSimulation(
                 val fwdZ = cos(playerYaw)
                 val rightX = -cos(playerYaw)
                 val rightZ = sin(playerYaw)
-                // Tight RE-style Over-the-Shoulder camera zoom so player feels right behind her shoulder
-                val idealBack = 1.24f
-                val idealRight = 0.36f
-                var safeBack = 0.32f
-                var safeRight = 0.10f
-                for (step in 1..8) {
-                    val frac = step / 8f
+                // Clean over-the-shoulder framing (auto-pulls to eyes if a wall is behind the player so head never blocks view!)
+                val idealBack = 1.62f
+                val idealRight = 0.44f
+                var safeBack = 0f
+                var safeRight = 0f
+                for (step in 1..10) {
+                    val frac = step / 10f
                     val tx = playerX - fwdX * (idealBack * frac) + rightX * (idealRight * frac)
                     val tz = playerZ - fwdZ * (idealBack * frac) + rightZ * (idealRight * frac)
-                    if (!collidesWithWorld(tx, tz, 0.22f, playerFloor)) {
+                    if (!collidesWithWorld(tx, tz, 0.24f, playerFloor)) {
                         safeBack = idealBack * frac
                         safeRight = idealRight * frac
                     } else break
                 }
-                finalCamX = playerX - fwdX * safeBack + rightX * safeRight + peekOffX * 0.55f + shakeX
-                finalCamZ = playerZ - fwdZ * safeBack + rightZ * safeRight + peekOffZ * 0.55f
-                val maxCamY = playerGroundY + CorridorMeshBuilder.WALL_HEIGHT + (if (onStair) 1.35f else -0.35f)
-                finalCamY = (playerGroundY + eyeHeight * 0.98f + 0.14f + verticalY + bobY * 0.42f + shakeY).coerceAtMost(maxCamY)
+                if (safeBack >= 0.90f) {
+                    finalCamX = playerX - fwdX * safeBack + rightX * safeRight + peekOffX * 0.50f + shakeX
+                    finalCamZ = playerZ - fwdZ * safeBack + rightZ * safeRight + peekOffZ * 0.50f
+                    val maxCamY = playerGroundY + CorridorMeshBuilder.WALL_HEIGHT + (if (onStair) 1.35f else -0.30f)
+                    finalCamY = (playerGroundY + eyeHeight + 0.22f + verticalY + bobY * 0.35f + shakeY).coerceAtMost(maxCamY)
 
-                val moveMag = hypot(moveForwardInput, moveRightInput)
-                val isRunning = sprintHeld && moveMag > 0.1f && !isCrouching
-                val playerYawDeg = Math.toDegrees(playerYaw.toDouble()).toFloat()
-                val survClip = when {
-                    isRunning -> CharacterAnimClip.CHASE
-                    moveMag > 0.08f -> CharacterAnimClip.PATROL
-                    else -> CharacterAnimClip.IDLE
-                }
-                characters3d.add(
-                    Character3DRenderData(
-                        isSurvivor = true,
-                        survivorGender = protagonistGender,
-                        x = playerX,
-                        y = playerGroundY + verticalY,
-                        z = playerZ,
-                        yawDeg = playerYawDeg,
-                        headPitchDeg = Math.toDegrees(playerPitch.toDouble()).toFloat().coerceIn(-25f, 25f),
-                        tiltDeg = -moveRightInput * 3.8f,
-                        clip = survClip,
-                        animTimeSec = elapsedTime,
-                        chaseFactor = if (isRunning) 0.9f else if (moveMag > 0.08f) 0.45f else 0f,
-                        emissiveBoost = 0.12f,
-                        groundY = playerGroundY,
-                        scale = if (isCrouching) 0.74f else 1.0f
+                    val moveMag = hypot(moveForwardInput, moveRightInput)
+                    val isRunning = sprintHeld && moveMag > 0.1f && !isCrouching
+                    val playerYawDeg = Math.toDegrees(playerYaw.toDouble()).toFloat()
+                    val survClip = when {
+                        isRunning -> CharacterAnimClip.CHASE
+                        moveMag > 0.08f -> CharacterAnimClip.PATROL
+                        else -> CharacterAnimClip.IDLE
+                    }
+                    characters3d.add(
+                        Character3DRenderData(
+                            isSurvivor = true,
+                            survivorGender = protagonistGender,
+                            x = playerX,
+                            y = playerGroundY + verticalY,
+                            z = playerZ,
+                            yawDeg = playerYawDeg,
+                            headPitchDeg = Math.toDegrees(playerPitch.toDouble()).toFloat().coerceIn(-25f, 25f),
+                            tiltDeg = -moveRightInput * 3.8f,
+                            clip = survClip,
+                            animTimeSec = elapsedTime,
+                            chaseFactor = if (isRunning) 0.9f else if (moveMag > 0.08f) 0.45f else 0f,
+                            emissiveBoost = 0.10f,
+                            groundY = playerGroundY,
+                            scale = if (isCrouching) 0.74f else 1.0f
+                        )
                     )
-                )
+                }
             }
             if (level.levelNumber == 11) {
                 // Moored Rescue Speedboat at Extraction Pier 4!

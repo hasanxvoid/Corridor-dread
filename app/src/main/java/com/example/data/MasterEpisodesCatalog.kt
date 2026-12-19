@@ -16,15 +16,15 @@ object MasterEpisodesCatalog {
             episodeNumber = 1,
             nextEpisodeNumber = 2,
             title = "EPISODE 1: THE SILENT STALKER",
-            subtitle = "Haddonfield Suburban Night • Watch & Stalk",
-            locationBanner = "45 LAMPKIN LANE • BLACKWOOD SUBURBS, USA",
+            subtitle = "Blackwood Suburban Night • Watch & Stalk",
+            locationBanner = "ELM RIDGE • BLACKWOOD SUBURBS, USA",
             theme = CorridorTheme.SUBURBAN_HADDONFIELD,
             primaryKiller = KillerType.HOLLOW_MASK,
             killers = listOf(KillerType.HOLLOW_MASK),
             objectiveItemName = "PORCH KEY",
             difficultyLabel = "EP. 1 • 2 FLOORS",
-            briefing = "A pale-masked figure stands beneath the suburban porch lights. Michael Myers freezes and watches from afar—until you turn your back. Collect 4 Porch Keys across both floors and unbolt the front storm gate.",
-            endingSummary = "You slammed the iron porch gate shut as Michael Myers vanished back behind the autumn hedges.",
+            briefing = "A pale-masked figure stands beneath the suburban porch lights. The Pale Shape freezes and watches from afar—until you turn your back. Collect 4 Porch Keys across both floors and unbolt the front storm gate.",
+            endingSummary = "You slammed the iron porch gate shut as The Pale Shape vanished back behind the autumn hedges.",
             nextEpisodeTeaser = "NEXT — EPISODE 2: Deep pine mist rolls off Blackwood Lake... and heavy footsteps echo outside Camp Cabins.",
             gridRows = listOf(
                 "#################",
@@ -134,8 +134,8 @@ object MasterEpisodesCatalog {
             killers = listOf(KillerType.JASON_VOORHEES),
             objectiveItemName = "CABIN IGNITION KEY",
             difficultyLabel = "EP. 2 • CAMP STORM",
-            briefing = "Thunder cracks across Blackwood Lake. Jason Voorhees cuts cabin floodlights and erupts from the fog in sudden explosive bursts. Recover 4 Cabin Ignition Keys and reach the lake dock gate.",
-            endingSummary = "You kicked open the boathouse gate and escaped into the freezing rain as lightning lit Jason's hockey mask behind the pines.",
+            briefing = "Thunder cracks across Blackwood Lake. Lake Reaper cuts cabin floodlights and erupts from the fog in sudden explosive bursts. Recover 4 Cabin Ignition Keys and reach the lake dock gate.",
+            endingSummary = "You kicked open the boathouse gate and escaped into the freezing rain as lightning lit Lake Reaper's mask behind the pines.",
             nextEpisodeTeaser = "NEXT — EPISODE 3: Your eyelids feel impossibly heavy... somewhere inside an abandoned high school, steel claws scrape a furnace pipe.",
             gridRows = listOf(
                 "#################",
@@ -191,7 +191,7 @@ object MasterEpisodesCatalog {
             killers = listOf(KillerType.FURNACE_CLAW),
             objectiveItemName = "DREAM SEAL",
             difficultyLabel = "EP. 3 • 2 FLOORS",
-            briefing = "Fluorescent hallways bleed crimson and violet as Freddy Krueger stalks closer with unhurried dread. Survive hallucination whispers and boiler-room ambushes across 2 floors to shatter the nightmare seal.",
+            briefing = "Fluorescent hallways bleed crimson and violet as Cinder Claw stalks closer with unhurried dread. Survive hallucination whispers and boiler-room ambushes across 2 floors to shatter the nightmare seal.",
             endingSummary = "The boiler furnace roared shut behind you, snapping you awake on the cracked linoleum stairs.",
             nextEpisodeTeaser = "NEXT — EPISODE 4: Plastic laughter echoes from the dark shelves of Good Guys Toy Warehouse...",
             gridRows = listOf(
@@ -302,7 +302,7 @@ object MasterEpisodesCatalog {
             killers = listOf(KillerType.STITCHED_DOLL),
             objectiveItemName = "VOODOO BOX KEY",
             difficultyLabel = "EP. 4 • DOLL AMBUSH",
-            briefing = "Check beneath shelves and behind beds! Chucky is small, viciously fast, and springs from unexpected blind corners the instant you look away. Grab 4 Box Keys to escape the locked apartment.",
+            briefing = "Check beneath shelves and behind beds! Stitched Poppet is small, viciously fast, and springs from unexpected blind corners the instant you look away. Grab 4 Box Keys to escape the locked apartment.",
             endingSummary = "You tossed a lit flare behind the toy display and bolted through the service door while stitched footsteps screeched inside.",
             nextEpisodeTeaser = "NEXT — EPISODE 5: A sputtering two-stroke chainsaw echoes down the neon strip of a Texas highway motel...",
             gridRows = listOf(
@@ -359,7 +359,7 @@ object MasterEpisodesCatalog {
             killers = listOf(KillerType.LEATHERFACE),
             objectiveItemName = "MOTEL MASTER KEY",
             difficultyLabel = "EP. 5 • DOOR SIEGE",
-            briefing = "Leatherface's roaring chainsaw tears straight through locked motel doors! Listen for heavy door-knocks, watch wood crack under pressure, and slip through parallel side corridors while he breaches.",
+            briefing = "Butcher Saw's roaring chainsaw tears straight through locked motel doors! Listen for heavy door-knocks, watch wood crack under pressure, and slip through parallel side corridors while he breaches.",
             endingSummary = "Splinters exploded across Room 9 as you dove out through the alternate alley corridor and bolted the roadside fence.",
             nextEpisodeTeaser = "NEXT — EPISODE 6: Unholy whispers hiss over the hospital CCTV intercom... an apparition watches from 2F.",
             gridRows = listOf(
@@ -416,9 +416,9 @@ object MasterEpisodesCatalog {
             killers = listOf(KillerType.VALAK),
             objectiveItemName = "RELIC CROSS",
             difficultyLabel = "EP. 6 • 2 FLOORS",
-            briefing = "Your bodycam distorts with violet static whenever Valak draws near. Use the 1F CCTV monitor to track shifting anomalies, endure flickering bulbs, and survive her vanishing hallway apparitions.",
+            briefing = "Your bodycam distorts with violet static whenever Veiled Sister draws near. Use the 1F CCTV monitor to track shifting anomalies, endure flickering bulbs, and survive her vanishing hallway apparitions.",
             endingSummary = "You sealed the 4th Relic Cross inside the lower sanctuary gate, silencing the choir of whispers across the red-strobe wing.",
-            nextEpisodeTeaser = "NEXT — EPISODE 7: Heavy rain floods the curb grates in Derry... and a red balloon drifts out of the storm drain.",
+            nextEpisodeTeaser = "NEXT — EPISODE 7: Heavy rain floods the curb grates in Blackwood... and a red balloon drifts out of the storm drain.",
             gridRows = listOf(
                 "#################",
                 "#P..L..H#I.L...M#",
@@ -520,14 +520,14 @@ object MasterEpisodesCatalog {
             episodeNumber = 7,
             nextEpisodeNumber = 8,
             title = "EPISODE 7: PSYCHOLOGICAL TERROR",
-            subtitle = "Derry Sewer & Flooded Street • Illusions & Whispers",
-            locationBanner = "WITCHAM ST. DRAIN • DERRY, MAINE, USA",
+            subtitle = "Blackwood Sewer & Flooded Street • Illusions & Whispers",
+            locationBanner = "HOLLOW ST. DRAIN • BLACKWOOD, USA",
             theme = CorridorTheme.SEWER_NEIGHBORHOOD,
             primaryKiller = KillerType.RED_CLOWN,
             killers = listOf(KillerType.RED_CLOWN),
             objectiveItemName = "PAPER BOAT",
-            difficultyLabel = "EP. 7 • DERRY SEWER",
-            briefing = "Pennywise weaponizes fear itself: red balloons block hallways, storm drains whisper your name, and fake footsteps lure you into dead ends. Recover 4 Paper Boats and escape the flooded cul-de-sac!",
+            difficultyLabel = "EP. 7 • STORM SEWER",
+            briefing = "Gutter Jester weaponizes fear itself: red balloons block hallways, storm drains whisper your name, and fake footsteps lure you into dead ends. Recover 4 Paper Boats and escape the flooded cul-de-sac!",
             endingSummary = "You climbed out of the roaring storm culvert holding all 4 folded boats while crimson balloons popped beneath the grate.",
             nextEpisodeTeaser = "NEXT — EPISODE 8: Your phone starts buzzing in the dark... someone smart is tracking every door you leave ajar.",
             gridRows = listOf(
@@ -549,15 +549,15 @@ object MasterEpisodesCatalog {
                 RoomZone("FLOODED CURB", 1, 7, 1, 4),
                 RoomZone("STORM CULVERT", 8, 15, 1, 4),
                 RoomZone("BALLOON GALLERY", 1, 15, 5, 8),
-                RoomZone("DERRY OVERPASS", 1, 15, 9, 11)
+                RoomZone("BLACKWOOD OVERPASS", 1, 15, 9, 11)
             ),
             documents = listOf(
                 LoreDocument(
                     id = "doc_ep7_1",
                     chapterNumber = 24,
-                    title = "Witcham Street Paper Boat",
-                    location = "Derry Overpass",
-                    body = "Georgie's yellow raincoat was never recovered—only whispers floating up out of the rainwater grates whenever lightning struck."
+                    title = "Hollow Street Paper Boat",
+                    location = "Blackwood Overpass",
+                    body = "A soaked yellow raincoat was never recovered—only whispers floating up out of the rainwater grates whenever lightning struck."
                 ),
                 LoreDocument(
                     id = "doc_ep7_2",
@@ -577,15 +577,15 @@ object MasterEpisodesCatalog {
             episodeNumber = 8,
             nextEpisodeNumber = 9,
             title = "EPISODE 8: THE INTELLIGENT HUNTER",
-            subtitle = "Woodsboro Residence • Clue Tracking & Locker Sweeps",
-            locationBanner = "261 TURNER LANE • WOODSBORO, USA",
+            subtitle = "Ridgeview Residence • Clue Tracking & Locker Sweeps",
+            locationBanner = "261 TURNER LANE • RIDGEVIEW, USA",
             theme = CorridorTheme.SUBURBAN_HADDONFIELD,
             primaryKiller = KillerType.THE_SHROUD,
             killers = listOf(KillerType.THE_SHROUD),
             objectiveItemName = "CALLER TRACE KEY",
             difficultyLabel = "EP. 8 • SMART HUNTER",
-            briefing = "Ghostface listens for ringing phones, inspects doors you left open, checks hiding closets, and circles behind barricades to flank you. Grab 4 Caller Trace Keys and outsmart his ambush.",
-            endingSummary = "You unbolted the patio slider and severed the landline as Ghostface's hunting knife sparked against the brass frame.",
+            briefing = "Caller Shroud listens for ringing phones, inspects doors you left open, checks hiding closets, and circles behind barricades to flank you. Grab 4 Caller Trace Keys and outsmart his ambush.",
+            endingSummary = "You unbolted the patio slider and severed the landline as Caller Shroud's hunting knife sparked against the brass frame.",
             nextEpisodeTeaser = "NEXT — EPISODE 9: Calliope music blares off-key from an abandoned carnival midway where a silent white clown waits...",
             gridRows = listOf(
                 "#################",
@@ -614,12 +614,12 @@ object MasterEpisodesCatalog {
                     chapterNumber = 25,
                     title = "Caller ID Trace Log",
                     location = "Dark Living Hall",
-                    body = "He's calling from inside the house. Close interior doors behind you—if you leave one swung wide open, Ghostface tracks the trail straight to your locker."
+                    body = "He's calling from inside the house. Close interior doors behind you—if you leave one swung wide open, Caller Shroud tracks the trail straight to your locker."
                 ),
                 LoreDocument(
                     id = "doc_ep8_2",
                     chapterNumber = 25,
-                    title = "Woodsboro Survivor Checklist",
+                    title = "Ridgeview Survivor Checklist",
                     location = "Patio & Backyard",
                     body = "Never hide inside the exact same closet you dove into while he still had line-of-sight."
                 )
@@ -641,8 +641,8 @@ object MasterEpisodesCatalog {
             killers = listOf(KillerType.SAW_MIME),
             objectiveItemName = "CARNIVAL TOKEN",
             difficultyLabel = "EP. 9 • 2 FLOORS",
-            briefing = "Dead-silent yet ferociously erratic. Art the Clown freezes on staircases tilting his head, fakes retreats only to ambush from new angles, and honks his mocking horn in total darkness across 2 funhouse tiers.",
-            endingSummary = "You shattered the carnival padlock as Art stood silently at the top of the funhouse steps wiping his rusted hacksaw.",
+            briefing = "Dead-silent yet ferociously erratic. Silent Harlequin freezes on staircases tilting his head, fakes retreats only to ambush from new angles, and honks his mocking horn in total darkness across 2 funhouse tiers.",
+            endingSummary = "You shattered the carnival padlock as Silent Harlequin stood silently at the top of the funhouse steps wiping his rusted hacksaw.",
             nextEpisodeTeaser = "FINALE — EPISODE 10: Every Blackwood nightmare converges inside the Underground Research Facility & Final Mansion.",
             gridRows = listOf(
                 "#################",
@@ -758,7 +758,7 @@ object MasterEpisodesCatalog {
             ),
             objectiveItemName = "CONTAINMENT KEY",
             difficultyLabel = "EP. 10 • FINALE",
-            briefing = "The final confrontation. Art the Clown, Michael Myers, Ghostface, Valak, and Freddy coordinate across two connected floors of the Blackwood Underground Facility and Estate Mansion. Secure 5 Containment Keys and break out before dawn!",
+            briefing = "The final confrontation. Silent Harlequin, The Pale Shape, Caller Shroud, Veiled Sister, and Cinder Claw coordinate across two connected floors of the Blackwood Underground Facility and Estate Mansion. Secure 5 Containment Keys and break out before dawn!",
             endingSummary = "CAMPAIGN COMPLETE! You survived all 10 American Horror Episodes and exposed Blackwood's deepest secrets to dawn's light.",
             nextEpisodeTeaser = "ALL 10 EPISODES CLEARED — Try Custom Nightmare (1–5 Killers) or Nightmare Mode for ultimate replayability!",
             gridRows = listOf(
@@ -788,7 +788,7 @@ object MasterEpisodesCatalog {
                     chapterNumber = 27,
                     title = "Project Blackwood Oversight File",
                     location = "1F Surveillance Desk",
-                    body = "Subject entities from Haddonfield, Derry, Woodsboro, and Miles County were contained beneath the Blackwood coastal estate until tonight's blackout."
+                    body = "Subject entities from Blackwood, Ridgeview, and Miles County were contained beneath the coastal estate until tonight's blackout."
                 ),
                 LoreDocument(
                     id = "doc_ep10_2",

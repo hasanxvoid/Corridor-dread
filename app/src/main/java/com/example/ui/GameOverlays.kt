@@ -752,23 +752,28 @@ fun ChapterBriefingOverlay(
     locationBanner: String,
     mode: GameMode,
     killer: KillerType,
+    allKillers: List<KillerType> = listOf(killer),
+    objectiveItemName: String = "KEY",
     briefing: String,
     textureVersion: Int = 0,
     onStart: () -> Unit,
     onBack: () -> Unit
 ) {
+    val cast = remember(killer, allKillers) {
+        (listOf(killer) + allKillers).distinct()
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(VoidBlack.copy(alpha = 0.92f))
+            .background(VoidBlack.copy(alpha = 0.94f))
             .displayCutoutPadding()
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(18.dp),
+            .padding(14.dp),
         contentAlignment = Alignment.Center
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp),
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = CorridorCharcoal),
             border = BorderStroke(1.5.dp, BloodCrimson)
@@ -776,57 +781,149 @@ fun ChapterBriefingOverlay(
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(18.dp),
+                    .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("$locationBanner • ${mode.displayName}", style = MaterialTheme.typography.labelSmall, color = FlickerAmber, textAlign = TextAlign.Center)
-
-                KillerPortraitImage(
-                    killer = killer,
-                    contentDescription = killer.displayName,
-                    contentScale = ContentScale.Crop,
-                    textureVersion = textureVersion,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(175.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .border(1.5.dp, BloodCrimson, RoundedCornerShape(10.dp))
+                Text(
+                    "$locationBanner • ${mode.displayName}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FlickerAmber,
+                    textAlign = TextAlign.Center
                 )
+
+                // Featured Horror Cast Intro (shows all killers stalking this episode!)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    KillerPortraitImage(
+                        killer = killer,
+                        contentDescription = killer.displayName,
+                        contentScale = ContentScale.Crop,
+                        textureVersion = textureVersion,
+                        modifier = Modifier
+                            .weight(if (cast.size > 1) 1.1f else 1f)
+                            .height(148.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .border(1.5.dp, BloodCrimson, RoundedCornerShape(10.dp))
+                    )
+                    if (cast.size > 1) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                "HUNTERS IN THIS EPISODE (${cast.size})",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                color = BrightScarlet
+                            )
+                            cast.drop(1).take(3).forEach { k ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(VoidBlack.copy(alpha = 0.65f))
+                                        .border(1.dp, MutedStone.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                                        .padding(4.dp)
+                                ) {
+                                    KillerPortraitImage(
+                                        killer = k,
+                                        contentDescription = k.displayName,
+                                        contentScale = ContentScale.Crop,
+                                        textureVersion = textureVersion,
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(RoundedCornerShape(5.dp))
+                                    )
+                                    Text(
+                                        text = k.displayName,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                        color = BoneWhite,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            if (cast.size > 4) {
+                                Text(
+                                    "+${cast.size - 4} MORE STALKERS INSIDE",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                    color = FlickerAmber
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Crystal-clear 3-Step Survival Mission Goal (USA Audience clarity!)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        Triple("1. COLLECT", "${objectiveItemName}S", FlickerAmber),
+                        Triple("2. SURVIVE", "TASER / HIDE", Color(0xFF5CE1E6)),
+                        Triple("3. ESCAPE", "UNLOCK EXIT", SafeEmerald)
+                    ).forEach { (step, desc, col) ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(VoidBlack.copy(alpha = 0.72f))
+                                .border(1.dp, col.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 6.dp)
+                        ) {
+                            Text(step, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = col)
+                            Text(desc, style = MaterialTheme.typography.labelLarge.copy(fontSize = 9.5.sp), color = BoneWhite, maxLines = 1)
+                        }
+                    }
+                }
 
                 Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
                     val stageTag = if (episodeNumber != null) "EPISODE $episodeNumber" else "CHAPTER $levelNumber"
                     Text("$stageTag • $subtitle", style = MaterialTheme.typography.labelSmall, color = AshGray)
-                    Text(title, style = MaterialTheme.typography.headlineSmall, color = BoneWhite)
-                    Text("ACTIVE THREAT: ${killer.displayName} • THREAT ${killer.threatRating}/5", style = MaterialTheme.typography.labelLarge, color = BrightScarlet)
-                    Spacer(Modifier.height(8.dp))
-                    Text(briefing, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 19.sp), color = BoneWhite)
-                    Spacer(Modifier.height(8.dp))
+                    Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp), color = BoneWhite)
                     Text(
-                        text = "Tip: ${killer.survivalTip}",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                        "MAIN THREAT: ${killer.displayName} • DANGER ${killer.threatRating}/5",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp),
+                        color = BrightScarlet
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(briefing, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp, lineHeight = 17.sp), color = BoneWhite)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Survival Tip: ${killer.survivalTip}",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp, lineHeight = 15.sp),
                         color = SafeEmerald
                     )
                 }
 
-                Spacer(Modifier.height(4.dp))
-                Button(
-                    onClick = onStart,
-                    modifier = Modifier.fillMaxWidth().height(50.dp).testTag("briefing_start_button"),
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("BEGIN INVESTIGATION", style = MaterialTheme.typography.labelLarge)
-                }
-                OutlinedButton(
-                    onClick = onBack,
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("briefing_back_button"),
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, MutedStone)
-                ) {
-                    Text("RETURN TO MENU", color = BoneWhite)
+                    OutlinedButton(
+                        onClick = onBack,
+                        modifier = Modifier.weight(0.42f).height(48.dp).testTag("briefing_back_button"),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, MutedStone)
+                    ) {
+                        Text("MENU", color = BoneWhite)
+                    }
+                    Button(
+                        onClick = onStart,
+                        modifier = Modifier.weight(0.58f).height(48.dp).testTag("briefing_start_button"),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson)
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("PLAY NOW", style = MaterialTheme.typography.labelLarge)
+                    }
                 }
             }
         }
@@ -1057,8 +1154,38 @@ fun LevelEscapedOverlay(
                     color = AshGray,
                     textAlign = TextAlign.Center
                 )
+                val speedrunRank = when {
+                    elapsedSeconds <= 120 -> "S"
+                    elapsedSeconds <= 240 -> "A"
+                    else -> "B"
+                }
+                val rankColor = when (speedrunRank) {
+                    "S" -> SafeEmerald
+                    "A" -> FlickerAmber
+                    else -> AshGray
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(rankColor.copy(alpha = 0.16f))
+                        .border(1.dp, rankColor.copy(alpha = 0.80f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "RANK $speedrunRank",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
+                        color = rankColor
+                    )
+                    Text(
+                        text = "• ${formatTime(elapsedSeconds)}",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                        color = BoneWhite
+                    )
+                }
                 Text(
-                    "Time: ${formatTime(elapsedSeconds)} • Clues: $docsCollected/$docsTotal\nDoor Sieges Survived: $doorsSurvived • Close Calls: $closeCalls",
+                    "Clues: $docsCollected/$docsTotal • Door Sieges: $doorsSurvived • Close Calls: $closeCalls",
                     style = MaterialTheme.typography.labelSmall,
                     color = FlickerAmber,
                     textAlign = TextAlign.Center
@@ -1087,8 +1214,8 @@ fun LevelEscapedOverlay(
                         nextEpisodeNumber != null -> "CONTINUE TO EPISODE $nextEpisodeNumber"
                         levelNumber == 9 -> "CONTINUE TO LVL 2 • LIGHTHOUSE"
                         levelNumber == 10 -> "CONTINUE TO LVL 3 • FINAL GAUNTLET"
-                        levelNumber == 13 -> "CONTINUE TO EP. 2 • SILENT NIGHT MOTEL"
-                        levelNumber == 14 -> "CONTINUE TO EP. 3 • DERRY RAINSTORM"
+                        levelNumber == 13 -> "CONTINUE TO EP. 2 • FROSTBITE MOTEL"
+                        levelNumber == 14 -> "CONTINUE TO EP. 3 • BLACKWOOD RAINSTORM"
                         levelNumber == 15 -> "CONTINUE TO EP. 4 • NIGHT SHIFT HOSPITAL"
                         levelNumber == 16 -> "CONTINUE TO EP. 5 • USA CROSSOVER"
                         else -> "NEXT CHAPTER (CH. ${levelNumber + 1})"

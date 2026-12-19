@@ -225,8 +225,8 @@ enum class KillerType(
 ) {
     SAW_MIME(
         id = 1,
-        displayName = "ART THE CLOWN",
-        epithet = "Terrifier Silent Harlequin",
+        displayName = "SILENT HARLEQUIN",
+        epithet = "Stairwell Silent Mime",
         weapon = "Bloodied Hacksaw & Horn",
         portraitRes = R.drawable.killer_portrait_1,
         spriteRes = R.drawable.killer_sprite_1,
@@ -243,7 +243,7 @@ enum class KillerType(
         voiceRate = 0.85f,
         speakAloud = false,
         spotDialogues = listOf(
-            "*Art stands motionless on the stairwell landing, tilting his head with a silent blood-stained grin...*",
+            "*The Silent Harlequin stands motionless on the stairwell landing, tilting his head with a blood-stained grin...*",
             "*A rusted hacksaw scrapes silently down the wooden stair rail...*"
         ),
         stalkDialogues = listOf(
@@ -251,19 +251,19 @@ enum class KillerType(
             "*Heavy silent boots creep down the steps directly above your head...*"
         ),
         doorSiegeDialogues = listOf(
-            "*ART THE CLOWN SAWS SILENTLY THROUGH THE DOOR FRAME!*",
+            "*SILENT HARLEQUIN SAWS SILENTLY THROUGH THE DOOR FRAME!*",
             "*Terrifying soundless blows rattle the deadbolt!*"
         ),
-        attackDialogues = listOf("*ART THE CLOWN LUNGES WITH A BLOODIED HACKSAW!*"),
-        dossierSummary = "Inspired by Terrifier: a completely silent black-and-white harlequin who freezes on stairwells and doorways tilting his head, squeaks a mocking bicycle horn, then erupts into a fast hacksaw lunge.",
+        attackDialogues = listOf("*SILENT HARLEQUIN LUNGES WITH A BLOODIED HACKSAW!*"),
+        dossierSummary = "A completely silent black-and-white harlequin who freezes on stairwells and doorways tilting his head, squeaks a mocking bicycle horn, then erupts into a fast hacksaw lunge.",
         ambushBehavior = "Freezes motionless in doorways & staircases watching you, honks silently in the dark, then launches a furious hacksaw rush.",
         survivalTip = "Check staircase landings with your flashlight before climbing! Slam & barricade doors or stun him with STROBE / Flare.",
         threatRating = 5
     ),
     RED_CLOWN(
         id = 2,
-        displayName = "PENNYWISE",
-        epithet = "Red Balloon Shadow Rusher",
+        displayName = "GUTTER JESTER",
+        epithet = "Red Balloon Storm Stalker",
         weapon = "Crimson Lure & Claws",
         portraitRes = R.drawable.killer_portrait_2,
         spriteRes = R.drawable.killer_sprite_2,
@@ -301,8 +301,8 @@ enum class KillerType(
     ),
     FURNACE_CLAW(
         id = 3,
-        displayName = "FREDDY KRUEGER",
-        epithet = "Nightmare Dimension Stalker",
+        displayName = "CINDER CLAW",
+        epithet = "Boiler Dream Stalker",
         weapon = "Razor-Bladed Glove",
         portraitRes = R.drawable.killer_portrait_3,
         spriteRes = R.drawable.killer_sprite_3,
@@ -319,7 +319,7 @@ enum class KillerType(
         voiceRate = 0.78f,
         speakAloud = true,
         spotDialogues = listOf(
-            "One, two... Freddy's coming for you!",
+            "One, two... Cinder Claw is coming for you!",
             "Welcome to my nightmare corridor!",
             "Hear my blades scraping the walls?!"
         ),
@@ -340,8 +340,8 @@ enum class KillerType(
     ),
     HOLLOW_MASK(
         id = 4,
-        displayName = "MICHAEL MYERS",
-        epithet = "Doorframe Shadow Shape",
+        displayName = "THE PALE SHAPE",
+        epithet = "Doorframe Shadow Stalker",
         weapon = "Kitchen Knife & Brute Force",
         portraitRes = R.drawable.killer_portrait_4,
         spriteRes = R.drawable.killer_sprite_4,
@@ -367,9 +367,9 @@ enum class KillerType(
         ),
         doorSiegeDialogues = listOf(
             "*MASSIVE SHOULDER SLAMS CRACK THE DOORFRAME!*",
-            "*MICHAEL MYERS IS SMASHING RIGHT THROUGH!*"
+            "*THE PALE SHAPE IS SMASHING RIGHT THROUGH!*"
         ),
-        attackDialogues = listOf("*MICHAEL MYERS STRIKES FROM BEHIND!*"),
+        attackDialogues = listOf("*THE PALE SHAPE STRIKES FROM BEHIND!*"),
         dossierSummary = "Relentless slow stalker who peeks from doorframes. Freezes when caught directly in your flashlight beam from afar, but silently repositions behind you when you look away.",
         ambushBehavior = "Freezes in distant flashlight beams, then silently stalks directly behind your back when you turn away!",
         survivalTip = "STROBE does not stop him! Keep checking behind you, barricade doors, and never let him trap you in a dead end.",
@@ -377,7 +377,7 @@ enum class KillerType(
     ),
     STITCHED_DOLL(
         id = 5,
-        displayName = "CHUCKY",
+        displayName = "STITCHED POPPET",
         epithet = "Low-Floor Speed Rusher",
         weapon = "Carving Knife",
         portraitRes = R.drawable.killer_portrait_5,
@@ -416,7 +416,7 @@ enum class KillerType(
     ),
     THE_SHROUD(
         id = 6,
-        displayName = "GHOSTFACE",
+        displayName = "CALLER SHROUD",
         epithet = "Phone-Ring Ambush Killer",
         weapon = "Buck Hunting Knife",
         portraitRes = R.drawable.killer_portrait_6,
@@ -455,7 +455,7 @@ enum class KillerType(
     ),
     LEATHERFACE(
         id = 7,
-        displayName = "LEATHERFACE",
+        displayName = "BUTCHER SAW",
         epithet = "Basement Chainsaw Charger",
         weapon = "Revving Gas Chainsaw",
         portraitRes = R.drawable.killer_portrait_7,
@@ -481,7 +481,7 @@ enum class KillerType(
             "*Heavy footsteps stomp down the basement corridor...*"
         ),
         doorSiegeDialogues = listOf(
-            "*LEATHERFACE SAWS STRAIGHT THROUGH THE WOODEN DOOR!*",
+            "*BUTCHER SAW SHREDS STRAIGHT THROUGH THE WOODEN DOOR!*",
             "*SHREDDING TIMBER & ROARING CHAINSAW SHAKE THE ROOM!*"
         ),
         attackDialogues = listOf("*ROARING CHAINSAW CHARGE!*"),
@@ -492,7 +492,7 @@ enum class KillerType(
     ),
     VALAK(
         id = 8,
-        displayName = "VALAK (THE NUN)",
+        displayName = "VEILED SISTER",
         epithet = "Misty Corridor Static Apparition",
         weapon = "Cursed Spectral Presence",
         portraitRes = R.drawable.killer_portrait_8,
@@ -529,7 +529,7 @@ enum class KillerType(
     ),
     JASON_VOORHEES(
         id = 9,
-        displayName = "JASON VOORHEES",
+        displayName = "LAKE REAPER",
         epithet = "Light-Smashing Camp Stalker",
         weapon = "Bloodied Machete",
         portraitRes = R.drawable.killer_portrait_9,
@@ -551,14 +551,14 @@ enum class KillerType(
             "*Nearby bulbs explode into darkness as a towering hockey mask advances.*"
         ),
         stalkDialogues = listOf(
-            "*Shattered glass — Jason just smashed the corridor lights!*",
+            "*Shattered glass — Lake Reaper just smashed the corridor lights!*",
             "*He heard your sprint footsteps from across the house...*"
         ),
         doorSiegeDialogues = listOf(
             "*MACHETE CHOPS SPLINTER THE LOCKED DOOR!*",
-            "*JASON VOORHEES IS BREAKING DOWN THE WALL!*"
+            "*LAKE REAPER IS BREAKING DOWN THE WALL!*"
         ),
-        attackDialogues = listOf("*JASON'S MACHETE STRIKES IN PITCH DARKNESS!*"),
+        attackDialogues = listOf("*LAKE REAPER'S MACHETE STRIKES IN PITCH DARKNESS!*"),
         dossierSummary = "Unstoppable juggernaut who smashes nearby room lights into pitch darkness and relentlessly tracks any sprint noise across the entire building.",
         ambushBehavior = "Plunges rooms into sudden blackouts, shrugs off STROBE, and zeroes in on sprinting players.",
         survivalTip = "Crouch-walk quietly instead of sprinting near him! Keep Night Vision and spare batteries ready.",
@@ -566,7 +566,7 @@ enum class KillerType(
     ),
     ANNABELLE(
         id = 10,
-        displayName = "ANNABELLE",
+        displayName = "PORCELAIN WATCHER",
         epithet = "Don't Look Away Cursed Doll",
         weapon = "Demonic Possession",
         portraitRes = R.drawable.killer_portrait_10,
@@ -593,17 +593,17 @@ enum class KillerType(
         ),
         doorSiegeDialogues = listOf(
             "*Fingernails scratch softly along the bottom of the door...*",
-            "Let Annabelle inside..."
+            "Let the Watcher inside..."
         ),
-        attackDialogues = listOf("*ANNABELLE LUNGES AT YOUR BODYCAM!*"),
+        attackDialogues = listOf("*PORCELAIN WATCHER LUNGES AT YOUR BODYCAM!*"),
         dossierSummary = "Cursed porcelain doll governed by the 'Don't Look Away' rule — freezes while watched, but teleports closer every single time you turn your camera away.",
         ambushBehavior = "Freezes dead still when in your flashlight/camera view, then teleports closer behind you the instant you look away!",
-        survivalTip = "Back out of rooms while keeping your eyes glued on Annabelle, then shut & lock the door between you!",
+        survivalTip = "Back out of rooms while keeping your eyes glued on her, then shut & lock the door between you!",
         threatRating = 5
     ),
     SANTA_MIME(
         id = 11,
-        displayName = "BLOODY SANTA ART",
+        displayName = "CRIMSON KRINGLE",
         epithet = "Silent Night Chainsaw Mime",
         weapon = "Bloodied Chainsaw & Horn",
         portraitRes = R.drawable.killer_portrait_11,
@@ -621,9 +621,9 @@ enum class KillerType(
         voiceRate = 0.72f,
         speakAloud = false,
         spotDialogues = listOf(
-            "*SQUEAK-HONK!* Bloody Santa Art grins through the snow-dusted doorway!",
+            "*SQUEAK-HONK!* Crimson Kringle grins through the snow-dusted doorway!",
             "*A chainsaw starter cord rips loudly across the motel corridor!*",
-            "*Santa Art wipes crimson snow off his white mime cheek...*"
+            "*Crimson Kringle wipes red snow off his pale mime cheek...*"
         ),
         stalkDialogues = listOf(
             "*Jingle bells drag across wet motel tiles... he's peeking through a door crack.*",
@@ -631,10 +631,10 @@ enum class KillerType(
         ),
         doorSiegeDialogues = listOf(
             "*CHAINSAW TEETH CHEW THROUGH THE MOTEL DOORFRAME!*",
-            "*Bloody Santa waves mockingly before revving the saw!*"
+            "*Crimson Kringle waves mockingly before revving the saw!*"
         ),
-        attackDialogues = listOf("*BLOODY SANTA ART LUNGES WITH A ROARING CHAINSAW!*"),
-        dossierSummary = "Silent Night variant of Terrifier's Art in a soaked crimson Santa suit. Peeks through cracked motel & bathroom doors, cuts the lights, and ambushes at full chainsaw sprint.",
+        attackDialogues = listOf("*CRIMSON KRINGLE LUNGES WITH A ROARING CHAINSAW!*"),
+        dossierSummary = "Holiday variant of the silent harlequin in a soaked crimson winter coat. Peeks through cracked motel & bathroom doors, cuts the lights, and ambushes at full chainsaw sprint.",
         ambushBehavior = "Peeks silently through door cracks, blacks out Christmas lights, then revs his chainsaw into a relentless corridor charge.",
         survivalTip = "Listen for jingle-bell scrapes and flickering bulbs — lock motel doors early and fire a Stun Flare when he revs!",
         threatRating = 5
@@ -715,7 +715,7 @@ enum class CorridorTheme(
         isOutdoor = true, hasRain = true
     ),
     TERRIFIER_HOUSE(
-        title = "Terrifier Blood Stairwell",
+        title = "Crimson Blood Stairwell",
         fogR = 0.040f, fogG = 0.020f, fogB = 0.024f, fogDensity = 0.094f,
         lightR = 1.0f, lightG = 0.56f, lightB = 0.40f, ambientBoost = 0.20f
     ),
@@ -731,7 +731,7 @@ enum class CorridorTheme(
         isOutdoor = false, hasRain = true
     ),
     DERRY_RAINSTORM(
-        title = "Derry Rainstorm Street & Drain",
+        title = "Blackwood Rainstorm Street & Drain",
         fogR = 0.016f, fogG = 0.024f, fogB = 0.038f, fogDensity = 0.100f,
         lightR = 0.72f, lightG = 0.84f, lightB = 1.0f, ambientBoost = 0.18f,
         isOutdoor = true, hasRain = true
@@ -769,7 +769,7 @@ enum class CorridorTheme(
         lightR = 0.94f, lightG = 0.68f, lightB = 0.48f, ambientBoost = 0.19f
     ),
     SEWER_NEIGHBORHOOD(
-        title = "Derry Sewer & Flooded Drain",
+        title = "Blackwood Sewer & Flooded Drain",
         fogR = 0.016f, fogG = 0.026f, fogB = 0.024f, fogDensity = 0.100f,
         lightR = 0.68f, lightG = 0.82f, lightB = 0.66f, ambientBoost = 0.18f,
         isOutdoor = false, hasRain = true
@@ -875,7 +875,9 @@ data class GameSettings(
         KillerType.RED_CLOWN,
         KillerType.HOLLOW_MASK
     ),
-    val screenOrientation: ScreenOrientationMode = ScreenOrientationMode.AUTO
+    val screenOrientation: ScreenOrientationMode = ScreenOrientationMode.AUTO,
+    val showSubtitles: Boolean = true,
+    val creatorMode: Boolean = false
 )
 
 data class LevelRecord(

@@ -414,7 +414,7 @@ object LevelCatalog {
                     chapterNumber = 8,
                     title = "USA-SECTOR 4 BODYCAM LOG",
                     location = "Parlor Hallway",
-                    body = "02:14 AM — Do NOT turn your back on the porcelain doll in the parlor. If your bodycam lens fills with purple static, back away before Valak teleports."
+                    body = "02:14 AM — Do NOT turn your back on the porcelain doll in the parlor. If your bodycam lens fills with purple static, back away before the Veiled Sister teleports."
                 ),
                 LoreDocument(
                     id = "doc_ch8_2",
@@ -486,7 +486,7 @@ object LevelCatalog {
                     chapterNumber = 9,
                     title = "SURVIVOR'S FLARE NOTE",
                     location = "South Perimeter Gate",
-                    body = "Press TAB / WHEEL to switch between your Stun Flare Revolver, Binoculars, Medkit, and Noise Decoy Bottles. A flare bolt stuns even Jason or Michael long enough to break away!"
+                    body = "Press TAB / WHEEL to switch between your Stun Flare Revolver, Binoculars, Medkit, and Noise Decoy Bottles. A flare bolt stuns even Lake Reaper or The Pale Shape long enough to break away!"
                 )
             ),
             gridRows = listOf(
@@ -523,7 +523,7 @@ object LevelCatalog {
             ),
             objectiveItemName = "BEACON & PIER KEY",
             difficultyLabel = "COASTAL DREAD",
-            briefing = "Follow the foggy sand trail past wooden bollards toward the graffiti-scarred Blackwood Lighthouse. Eerie teal spectral mist coils around the haunted stairs. Use your Binoculars to scout Valak, Pennywise, Freddy, and Annabelle, activate the Emergency Beacon Lever, grab the Pier Gate Key, and escape toward the dockyard!",
+            briefing = "Follow the foggy sand trail past wooden bollards toward the graffiti-scarred Blackwood Lighthouse. Eerie teal spectral mist coils around the haunted stairs. Use your Binoculars to scout Veiled Sister, Gutter Jester, Cinder Claw, and Porcelain Watcher, activate the Emergency Beacon Lever, grab the Pier Gate Key, and escape toward the dockyard!",
             roomZones = listOf(
                 RoomZone("FOGGY SAND TRAIL", 1, 17, 1, 3),
                 RoomZone("LIGHTHOUSE BASE", 5, 13, 4, 6),
@@ -545,7 +545,7 @@ object LevelCatalog {
                     chapterNumber = 10,
                     title = "COAST GUARD EXTRACTION CHART",
                     location = "Beacon Control Deck",
-                    body = "Rescue speedboat moored at Extraction Pier 4 across from the glowing city skyline. Take the Pier Gate Key from the lower cliff trail and run — Jason owns the docks."
+                    body = "Rescue speedboat moored at Extraction Pier 4 across from the glowing city skyline. Take the Pier Gate Key from the lower cliff trail and run — Lake Reaper owns the docks."
                 )
             ),
             gridRows = listOf(
@@ -587,7 +587,7 @@ object LevelCatalog {
             ),
             objectiveItemName = "BOAT FUEL & KEY",
             difficultyLabel = "FINAL GAUNTLET",
-            briefing = "The rescue speedboat waits at the end of Pier 4 facing the glowing American skyline — but 5 killer zones block your escape! Survive Chucky & Annabelle in Boathouse Alley, Michael & Ghostface in the Parking Lot, Leatherface & Art in the Slaughter Shed, Pennywise & Freddy at the Red Mist Pier Gate, and Jason Voorhees at the Final Dock!",
+            briefing = "The rescue speedboat waits at the end of Pier 4 facing the glowing American skyline — but 5 killer zones block your escape! Survive Stitched Poppet & Porcelain Watcher in Boathouse Alley, The Pale Shape & Caller Shroud in the Parking Lot, Butcher Saw & Silent Harlequin in the Slaughter Shed, Gutter Jester & Cinder Claw at the Red Mist Pier Gate, and Lake Reaper at the Final Dock!",
             roomZones = listOf(
                 RoomZone("ZONE 1: BOATHOUSE ALLEY", 1, 19, 1, 3),
                 RoomZone("ZONE 2: FOGGY PARKING LOT", 1, 19, 4, 6),
@@ -601,14 +601,14 @@ object LevelCatalog {
                     chapterNumber = 11,
                     title = "PIER 4 SECURITY MANIFEST",
                     location = "Zone 2: Foggy Parking Lot",
-                    body = "Five fuel & ignition locks seal the rescue boat on Pier 4. Throw Noise Decoy Bottles to pull killers off the pier choke points, and save a Flare Revolver round for Jason at the dock!"
+                    body = "Five fuel & ignition locks seal the rescue boat on Pier 4. Throw Noise Decoy Bottles to pull killers off the pier choke points, and save a Flare Revolver round for Lake Reaper at the dock!"
                 ),
                 LoreDocument(
                     id = "doc_ch11_2",
                     chapterNumber = 11,
                     title = "FINAL SURVIVOR TRANSMISSION",
                     location = "Zone 4: Red Mist Pier Gate",
-                    body = "I can see the American city skyline glowing across the black ocean water. One last sprint past Jason Voorhees and I'm firing up the boat engine!"
+                    body = "I can see the American city skyline glowing across the black ocean water. One last sprint past Lake Reaper and I'm firing up the boat engine!"
                 )
             ),
             gridRows = listOf(
@@ -632,7 +632,7 @@ object LevelCatalog {
         // CHAPTER 12: TERRIFIER BLOOD STAIRWELL — Real 3D Multi-Floor Up & Down Staircases!
         LevelConfig(
             levelNumber = 12,
-            title = "CH. 12 • TERRIFIER BLOOD STAIRWELL",
+            title = "CH. 12 • CRIMSON BLOOD STAIRWELL",
             subtitle = "B1 Cellar, 1F Parlor & 2F Haunted Attic",
             locationBanner = "BLACKWOOD SLAUGHTER HOUSE • 03:33 AM",
             theme = CorridorTheme.TERRIFIER_HOUSE,
@@ -645,8 +645,8 @@ object LevelCatalog {
                 KillerType.RED_CLOWN
             ),
             objectiveItemName = "STAIRWELL KEY",
-            difficultyLabel = "TERRIFIER",
-            briefing = "Descend into the B1 Concrete Cellar and climb the creaking 2F Haunted Attic staircases! Art the Clown stalks the Grand Stairwell while Leatherface and Valak prowl below. Collect 5 Stairwell Keys across all 3 floors, bolt doors behind you, and unseal the 1F Iron Exit!",
+            difficultyLabel = "STAIRWELL",
+            briefing = "Descend into the B1 Concrete Cellar and climb the creaking 2F Haunted Attic staircases! Silent Harlequin stalks the Grand Stairwell while Butcher Saw and Veiled Sister prowl below. Collect 5 Stairwell Keys across all 3 floors, bolt doors behind you, and unseal the 1F Iron Exit!",
             roomZones = listOf(
                 RoomZone("1F GRAND FOYER", 1, 15, 1, 4),
                 RoomZone("1F STAIRWELL HALL", 1, 15, 5, 8),
@@ -771,14 +771,14 @@ object LevelCatalog {
         LevelConfig(
             levelNumber = 13,
             title = "EPISODE 1: COSTUME SHOP",
-            subtitle = "Terrifier Silent Mime Universe",
+            subtitle = "Silent Harlequin Universe",
             locationBanner = "HALLOWEEN COSTUME SHOP • MILES COUNTY, USA",
             theme = CorridorTheme.COSTUME_SHOP,
             primaryKiller = KillerType.SAW_MIME,
             killers = listOf(KillerType.SAW_MIME),
             objectiveItemName = "NEON FUSE",
             difficultyLabel = "EP. 1 • ISOLATED",
-            briefing = "After midnight inside a cramped American Halloween Costume Shop, Art the Clown lurks behind mask racks and plastic curtains. The moment he spots you, he honks his bicycle horn and bolts the front exit — collect 4 Neon Fuses to override the lock!",
+            briefing = "After midnight inside a cramped American Halloween Costume Shop, Silent Harlequin lurks behind mask racks and plastic curtains. The moment he spots you, he honks his bicycle horn and bolts the front exit — collect 4 Neon Fuses to override the lock!",
             gridRows = listOf(
                 "#################",
                 "#P..L...#I..L..M#",
@@ -819,15 +819,15 @@ object LevelCatalog {
         ),
         LevelConfig(
             levelNumber = 14,
-            title = "EPISODE 2: SILENT NIGHT MOTEL",
-            subtitle = "Bloody Santa Chainsaw Universe",
+            title = "EPISODE 2: FROSTBITE HIGHWAY MOTEL",
+            subtitle = "Crimson Kringle Chainsaw Universe",
             locationBanner = "SNOWY HIGHWAY MOTEL • OHIO, USA",
             theme = CorridorTheme.SILENT_NIGHT_MOTEL,
             primaryKiller = KillerType.SANTA_MIME,
             killers = listOf(KillerType.SANTA_MIME),
             objectiveItemName = "CAR KEY",
             difficultyLabel = "EP. 2 • ISOLATED",
-            briefing = "Snow blows past flickering motel neon and frost-cracked restroom tiles. Bloody Santa Art peeks silently through door cracks, cuts the corridor breakers, and revs a bloodied chainsaw. Grab 4 Car Keys to escape!",
+            briefing = "Snow blows past flickering motel neon and frost-cracked restroom tiles. Crimson Kringle peeks silently through door cracks, cuts the corridor breakers, and revs a bloodied chainsaw. Grab 4 Car Keys to escape!",
             gridRows = listOf(
                 "#################",
                 "#P..L..H#I.L...M#",
@@ -868,15 +868,15 @@ object LevelCatalog {
         ),
         LevelConfig(
             levelNumber = 15,
-            title = "EPISODE 3: DERRY RAINSTORM",
+            title = "EPISODE 3: BLACKWOOD RAINSTORM",
             subtitle = "Gutter Jester Boat Universe",
-            locationBanner = "WITCHAM STREET RAINSTORM • MAINE, USA",
+            locationBanner = "RAINSTORM STREET • BLACKWOOD, USA",
             theme = CorridorTheme.DERRY_RAINSTORM,
             primaryKiller = KillerType.RED_CLOWN,
             killers = listOf(KillerType.RED_CLOWN),
             objectiveItemName = "PAPER BOAT",
             difficultyLabel = "EP. 3 • ISOLATED",
-            briefing = "Torrential USA storm rain floods the curbs under jagged lightning. Do not linger beside the glowing storm drain grates when Pennywise whispers from the sewer. Recover all 4 floating Paper Boats and flee down the street!",
+            briefing = "Torrential USA storm rain floods the curbs under jagged lightning. Do not linger beside the glowing storm drain grates when Gutter Jester whispers from the sewer. Recover all 4 floating Paper Boats and flee down the street!",
             gridRows = listOf(
                 "#################",
                 "#P..L..B#I.L...M#",
@@ -896,7 +896,7 @@ object LevelCatalog {
                 RoomZone("WITCHAM CURB", 1, 7, 1, 4),
                 RoomZone("FLOODED ALLEY", 8, 15, 1, 4),
                 RoomZone("STORM DRAIN JUNCTION", 1, 15, 5, 8),
-                RoomZone("DERRY OVERPASS", 1, 15, 9, 11)
+                RoomZone("BLACKWOOD OVERPASS", 1, 15, 9, 11)
             ),
             documents = listOf(
                 LoreDocument(
@@ -904,13 +904,13 @@ object LevelCatalog {
                     chapterNumber = 15,
                     title = "Folded Newspaper Boat Scrap",
                     location = "Flooded Alley",
-                    body = "Waxed newsprint stamped 'S.S. GEORGIE'. Wherever the rain funnels toward the iron storm grates, twin amber eyes reflect back from underneath the street."
+                    body = "Waxed newsprint stamped 'S.S. HOLLOW'. Wherever the rain funnels toward the iron storm grates, twin amber eyes reflect back from underneath the street."
                 ),
                 LoreDocument(
                     id = "doc_15_2",
                     chapterNumber = 15,
-                    title = "Derry Public Works Flood Alert",
-                    location = "Derry Overpass",
+                    title = "Blackwood Public Works Flood Alert",
+                    location = "Blackwood Overpass",
                     body = "WARNING: Citizens report whispering voices coming up from sewer grates during heavy thunder. Never lean close to red balloons hovering over open drains."
                 )
             )
@@ -925,7 +925,7 @@ object LevelCatalog {
             killers = listOf(KillerType.VALAK, KillerType.HOLLOW_MASK),
             objectiveItemName = "WARD KEYCARD",
             difficultyLabel = "EP. 4 • 2 FLOORS",
-            briefing = "Patrol both 1F Emergency and 2F Surgical Wing during a flickering red-strobe night shift. Access the Security CCTV Console on 1F to spot shifting ward mannequins and Valak anomalies across 4 live camera feeds!",
+            briefing = "Patrol both 1F Emergency and 2F Surgical Wing during a flickering red-strobe night shift. Access the Security CCTV Console on 1F to spot shifting ward mannequins and Veiled Sister anomalies across 4 live camera feeds!",
             gridRows = listOf(
                 "#################",
                 "#P..L..H#I.L...M#",
@@ -953,7 +953,7 @@ object LevelCatalog {
                     chapterNumber = 16,
                     title = "Night Security CCTV Incident Log",
                     location = "1F Morgue Exit",
-                    body = "03:11 AM: CAM 03 showed three surgical mannequins standing still. When I blinked and switched back from CAM 01, one mannequin stood right under the lens—and Valak was in the frame."
+                    body = "03:11 AM: CAM 03 showed three surgical mannequins standing still. When I blinked and switched back from CAM 01, one mannequin stood right under the lens—and the Veiled Sister was in the frame."
                 ),
                 LoreDocument(
                     id = "doc_16_2",
@@ -1028,7 +1028,7 @@ object LevelCatalog {
             killers = listOf(KillerType.SAW_MIME, KillerType.SANTA_MIME, KillerType.RED_CLOWN),
             objectiveItemName = "MASTER BADGE",
             difficultyLabel = "EP. 5 • CROSSOVER",
-            briefing = "All three nightmares collide inside one connected American horror sector: escape the Motel Wing past Bloody Santa Art, slip through Pennywise's Subway Tunnel, and outrun Art the Clown across the Midnight Mall!",
+            briefing = "All three nightmares collide inside one connected American horror sector: escape the Motel Wing past Crimson Kringle, slip through Gutter Jester's Subway Tunnel, and outrun Silent Harlequin across the Midnight Mall!",
             gridRows = listOf(
                 "#################",
                 "#P..L..H#I.L...M#",
@@ -1045,9 +1045,9 @@ object LevelCatalog {
                 "#################"
             ),
             roomZones = listOf(
-                RoomZone("MOTEL WING (BLOODY SANTA)", 1, 15, 1, 4),
-                RoomZone("SUBWAY TUNNEL (PENNYWISE)", 1, 15, 5, 7),
-                RoomZone("MIDNIGHT MALL (ART THE CLOWN)", 1, 15, 8, 11)
+                RoomZone("MOTEL WING (KRINGLE)", 1, 15, 1, 4),
+                RoomZone("SUBWAY TUNNEL (JESTER)", 1, 15, 5, 7),
+                RoomZone("MIDNIGHT MALL (HARLEQUIN)", 1, 15, 8, 11)
             ),
             documents = listOf(
                 LoreDocument(
@@ -1062,7 +1062,7 @@ object LevelCatalog {
                     chapterNumber = 17,
                     title = "Mall Security Emergency Broadcast",
                     location = "Midnight Mall",
-                    body = "Art the Clown controls the mall shutters, Pennywise haunts the subway tiles, and Bloody Santa stalks the motel wing. Only 4 Master Badges unlock the interstate gate."
+                    body = "Silent Harlequin controls the mall shutters, Gutter Jester haunts the subway tiles, and Crimson Kringle stalks the motel wing. Only 4 Master Badges unlock the interstate gate."
                 )
             )
         )

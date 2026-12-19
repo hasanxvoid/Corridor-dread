@@ -35,6 +35,8 @@ class PreferencesRepository(private val context: Context) {
     private val keyTutorialSeen = booleanPreferencesKey("tutorial_seen")
     private val keyCustomKillers = stringSetPreferencesKey("custom_killer_roster")
     private val keyOrientation = stringPreferencesKey("screen_orientation")
+    private val keySubtitles = booleanPreferencesKey("show_subtitles")
+    private val keyCreatorMode = booleanPreferencesKey("creator_mode")
 
     private val keyCollectedDocs = stringSetPreferencesKey("collected_docs")
     private val keyAchievements = stringSetPreferencesKey("unlocked_achievements")
@@ -77,7 +79,9 @@ class PreferencesRepository(private val context: Context) {
             tutorialSeen = prefs[keyTutorialSeen] ?: false,
             customKillerRoster = customRoster,
             screenOrientation = prefs[keyOrientation]?.let { runCatching { ScreenOrientationMode.valueOf(it) }.getOrNull() }
-                ?: ScreenOrientationMode.AUTO
+                ?: ScreenOrientationMode.AUTO,
+            showSubtitles = prefs[keySubtitles] ?: true,
+            creatorMode = prefs[keyCreatorMode] ?: false
         )
     }
 
@@ -122,6 +126,8 @@ class PreferencesRepository(private val context: Context) {
             prefs[keyTutorialSeen] = settings.tutorialSeen
             prefs[keyCustomKillers] = settings.customKillerRoster.map { it.name }.toSet()
             prefs[keyOrientation] = settings.screenOrientation.name
+            prefs[keySubtitles] = settings.showSubtitles
+            prefs[keyCreatorMode] = settings.creatorMode
         }
     }
 

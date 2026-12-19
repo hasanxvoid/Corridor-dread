@@ -37,6 +37,8 @@ import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.ClosedCaptionOff
 import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DirectionsRun
@@ -66,6 +68,7 @@ import androidx.compose.material.icons.filled.WineBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -262,7 +265,7 @@ fun GamePlayScreen(
 
         // 4. Bodycam Horror Viewfinder (REC Clock, Film Grain, Chromatic Aberration & EMF Glitch!)
         if (state.settings.vhsCameraOverlay && !hud.isHiding) {
-            BodycamHorrorOverlay(hud = hud)
+            BodycamHorrorOverlay(hud = hud, isLandscape = isLandscape)
         }
 
         // 5. Hiding Overlays (Steel Locker slats vs. Under-Table wooden edge!)
@@ -282,9 +285,13 @@ fun GamePlayScreen(
             BinocularsScopeOverlay(hud = hud)
         }
 
-        // 6c. Floating 3D Waypoint Pin (Cyan Diamond showing live distance to objective)
+        // 6c. Floating Waypoint Pin (tucked cleanly under top-left HUD in landscape so center stays clear!)
         if (!controlsBlocked && !hud.isHiding && hud.waypointLabel.isNotBlank() && hud.waypointDistanceMeters > 0) {
-            FloatingWaypointPin(hud = hud)
+            FloatingWaypointPin(
+                hud = hud,
+                isLandscape = isLandscape,
+                hasVhsStamp = state.settings.vhsCameraOverlay
+            )
         }
 
         // 7. Center Subtle Reticle (clean square reticle when aiming at interactive target)
@@ -304,8 +311,37 @@ fun GamePlayScreen(
             )
         }
 
-        // 8. 9:16 Vertical Portrait Survival Horror HUD
+        // 8. Survival Horror HUD (hidden cleanly in Creator Mode for YouTube Shorts / Reels / TikTok recording!)
         if (!state.showBriefingOverlay && !hud.died && !hud.escaped && hud.activeDocument == null && !state.inGameSettingsOpen) {
+            if (state.settings.creatorMode) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .displayCutoutPadding()
+                        .statusBarsPadding()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 6.dp, end = 8.dp)
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(VoidBlack.copy(alpha = 0.45f))
+                            .border(0.8.dp, BoneWhite.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                            .clickable { onUpdateSettings(state.settings.copy(creatorMode = false)) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .testTag("exit_creator_mode_button")
+                    ) {
+                        Text(
+                            text = "EXIT REC",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            color = BoneWhite.copy(alpha = 0.80f)
+                        )
+                    }
+                }
+            } else {
             // TOP HUD ZONE (Status bar + cutout safe)
             Column(
                 modifier = Modifier
@@ -317,62 +353,70 @@ fun GamePlayScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                val showSubtitles = state.settings.showSubtitles
+                val toggleSubtitles: () -> Unit = {
+                    onUpdateSettings(state.settings.copy(showSubtitles = !showSubtitles))
+                }
                 TopPortraitHudBar(
                     hud = hud,
                     showMinimap = state.settings.showMinimapHint,
+                    showSubtitles = showSubtitles,
                     levelGrid = if (hud.activeFloorGrid.isNotEmpty()) hud.activeFloorGrid else level.gridRows,
                     isLandscape = isLandscape,
+                    onToggleSubtitles = toggleSubtitles,
                     onToggleOrientation = toggleOrientation,
                     onPause = onPause
                 )
 
-                // Room Nameplate + Exit Compass Bearing pill
-                RoomCompassBanner(hud = hud)
+                // Portrait keeps Room banner + alert below top bar; Landscape already embeds them inline at top-center!
+                if (!isLandscape) {
+                    RoomCompassBanner(hud = hud)
 
-                // VIOLENT MONSTER DOOR-SIEGE ALERT BANNER
-                AnimatedVisibility(
-                    visible = hud.doorSiegeActive && hud.doorSiegeWarning != null,
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(DeepWine.copy(alpha = 0.94f))
-                            .border(1.5.dp, BrightScarlet, RoundedCornerShape(6.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    AnimatedVisibility(
+                        visible = hud.doorSiegeActive && hud.doorSiegeWarning != null,
+                        enter = fadeIn(),
+                        exit = fadeOut()
                     ) {
-                        Icon(Icons.Filled.Warning, contentDescription = null, tint = FlickerAmber, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = hud.doorSiegeWarning ?: "",
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.5.sp),
-                            color = BoneWhite,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                // Status notification banner
-                AnimatedVisibility(
-                    visible = hud.statusBanner != null && !hud.doorSiegeActive,
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    hud.statusBanner?.let { banner ->
-                        Text(
-                            text = banner,
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.5.sp),
-                            color = if (hud.isBeingChased) BrightScarlet else FlickerAmber,
-                            textAlign = TextAlign.Center,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(VoidBlack.copy(alpha = 0.80f))
-                                .border(1.dp, BloodCrimson.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                                .background(DeepWine.copy(alpha = 0.94f))
+                                .border(1.5.dp, BrightScarlet, RoundedCornerShape(6.dp))
                                 .padding(horizontal = 12.dp, vertical = 5.dp)
-                        )
+                        ) {
+                            Icon(Icons.Filled.Warning, contentDescription = null, tint = FlickerAmber, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = hud.doorSiegeWarning ?: "",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp),
+                                color = BoneWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = showSubtitles && hud.statusBanner != null && !hud.doorSiegeActive,
+                        enter = fadeIn(),
+                        exit = fadeOut()
+                    ) {
+                        hud.statusBanner?.let { banner ->
+                            Text(
+                                text = banner,
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp),
+                                color = if (hud.isBeingChased) BrightScarlet else FlickerAmber,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(VoidBlack.copy(alpha = 0.80f))
+                                    .border(1.dp, BloodCrimson.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -387,9 +431,9 @@ fun GamePlayScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Cinematic Bottom Subtitles with color-coded speaker tags (Survivor / Unknown / Killers)
+                // Subtitles tucked cleanly near bottom edge — can be toggled OFF anytime via CC button or Settings!
                 AnimatedVisibility(
-                    visible = hud.killerSubtitleText != null,
+                    visible = state.settings.showSubtitles && hud.killerSubtitleText != null,
                     enter = fadeIn(),
                     exit = fadeOut()
                 ) {
@@ -398,26 +442,33 @@ fun GamePlayScreen(
                         val speakerColor = when {
                             speakerUpper.contains("SURVIVOR") -> Color(0xFF5CE1E6)
                             speakerUpper.contains("UNKNOWN") || speakerUpper.contains("BEACON") || speakerUpper.contains("COAST") -> FlickerAmber
-                            speakerUpper.contains("VALAK") || speakerUpper.contains("FREDDY") -> Color(0xFFC084FC)
+                            speakerUpper.contains("VEILED") || speakerUpper.contains("CINDER") || speakerUpper.contains("VALAK") || speakerUpper.contains("FREDDY") -> Color(0xFFC084FC)
                             else -> BrightScarlet
                         }
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier
-                                .widthIn(max = 340.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(VoidBlack.copy(alpha = 0.86f))
-                                .border(1.dp, speakerColor.copy(alpha = 0.78f), RoundedCornerShape(8.dp))
-                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                .widthIn(max = if (isLandscape) 340.dp else 330.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(VoidBlack.copy(alpha = 0.82f))
+                                .border(1.dp, speakerColor.copy(alpha = 0.70f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             hud.killerSubtitleSpeaker?.let { speaker ->
-                                Text("$speaker:", style = MaterialTheme.typography.labelSmall, color = speakerColor, letterSpacing = 1.4.sp)
+                                Text(
+                                    text = "$speaker:",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                    color = speakerColor,
+                                    maxLines = 1
+                                )
                             }
                             Text(
                                 text = hud.killerSubtitleText,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp, fontStyle = FontStyle.Italic),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp, fontStyle = FontStyle.Italic),
                                 color = BoneWhite,
-                                textAlign = TextAlign.Center
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -1001,6 +1052,7 @@ fun GamePlayScreen(
                     }
                 }
             }
+            }
         }
 
         // 8b. Slow-Mo Radial/Grid Equipment Wheel Modal (WEAPONS | ITEMS)
@@ -1051,6 +1103,8 @@ fun GamePlayScreen(
                 locationBanner = level.locationBanner,
                 mode = state.settings.selectedMode,
                 killer = level.primaryKiller,
+                allKillers = level.killers,
+                objectiveItemName = level.objectiveItemName,
                 briefing = level.briefing,
                 textureVersion = state.customTextureVersion,
                 onStart = onBeginAfterBriefing,
@@ -1127,8 +1181,10 @@ fun GamePlayScreen(
 private fun TopPortraitHudBar(
     hud: HudSnapshot,
     showMinimap: Boolean,
+    showSubtitles: Boolean,
     levelGrid: List<String>,
     isLandscape: Boolean,
+    onToggleSubtitles: () -> Unit,
     onToggleOrientation: () -> Unit,
     onPause: () -> Unit
 ) {
@@ -1141,7 +1197,6 @@ private fun TopPortraitHudBar(
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier
-                .weight(1f, fill = false)
                 .clip(RoundedCornerShape(8.dp))
                 .background(VoidBlack.copy(alpha = 0.74f))
                 .border(1.dp, if (hud.isBeingChased || hud.doorSiegeActive) BrightScarlet else MutedStone.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
@@ -1186,12 +1241,68 @@ private fun TopPortraitHudBar(
             }
         }
 
-        Spacer(Modifier.width(8.dp))
+        // In Landscape: embed a single crisp inline status/room strip at top-center (zero center screen clutter!)
+        if (isLandscape) {
+            val cleanRoom = if (hud.activeZoneName.isNotBlank() && !hud.activeZoneName.equals(hud.currentRoomName, ignoreCase = true)) {
+                "${hud.currentRoomName} • ${hud.activeZoneName}"
+            } else hud.currentRoomName
+            val topMsg = when {
+                hud.doorSiegeActive && hud.doorSiegeWarning != null -> hud.doorSiegeWarning
+                hud.isBeingChased -> "RUN! KILLER CHASING — USE TASER / HIDE"
+                showSubtitles && hud.statusBanner != null -> hud.statusBanner
+                else -> cleanRoom
+            }
+            val topColor = when {
+                hud.doorSiegeActive || hud.isBeingChased -> BrightScarlet
+                showSubtitles && hud.statusBanner != null -> FlickerAmber
+                else -> BoneWhite
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Text(
+                    text = topMsg,
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 10.5.sp),
+                    color = topColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(VoidBlack.copy(alpha = 0.72f))
+                        .border(1.dp, topColor.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        } else {
+            Spacer(Modifier.width(8.dp))
+        }
 
-        // Right: Compact Radar + 48dp Rotate + 48dp Pause Button
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+        // Right: Compact Radar + 48dp CC Toggle + 48dp Rotate + 48dp Pause Button
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Top) {
             if (showMinimap) {
-                CorridorMiniRadar(grid = levelGrid, hud = hud, sizeDp = if (isLandscape) 60 else 72)
+                CorridorMiniRadar(grid = levelGrid, hud = hud, sizeDp = if (isLandscape) 56 else 72)
+            }
+            IconButton(
+                onClick = onToggleSubtitles,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(VoidBlack.copy(alpha = 0.76f))
+                    .border(
+                        1.dp,
+                        if (showSubtitles) Color(0xFF5CE1E6).copy(alpha = 0.65f) else MutedStone.copy(alpha = 0.40f),
+                        RoundedCornerShape(8.dp)
+                    )
+                    .testTag("toggle_subtitles_button")
+            ) {
+                Icon(
+                    if (showSubtitles) Icons.Filled.ClosedCaption else Icons.Filled.ClosedCaptionOff,
+                    contentDescription = if (showSubtitles) "Hide text & subtitles" else "Show text & subtitles",
+                    tint = if (showSubtitles) Color(0xFF5CE1E6) else AshGray
+                )
             }
             IconButton(
                 onClick = onToggleOrientation,
@@ -1248,8 +1359,11 @@ private fun RoomCompassBanner(hud: HudSnapshot) {
                         .padding(horizontal = 5.dp, vertical = 1.dp)
                 )
             }
+            val cleanRoomTitle = if (hud.activeZoneName.isNotBlank() && !hud.activeZoneName.equals(hud.currentRoomName, ignoreCase = true)) {
+                "${hud.currentRoomName} • ${hud.activeZoneName}"
+            } else hud.currentRoomName
             Text(
-                text = if (hud.activeZoneName.isNotBlank()) "${hud.currentRoomName} • ${hud.activeZoneName}" else hud.currentRoomName,
+                text = cleanRoomTitle,
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 12.sp),
                 color = BoneWhite,
                 letterSpacing = 1.4.sp,
@@ -1327,7 +1441,7 @@ private fun EcgPulseMonitor(dreadLevel: Float, isBeingChased: Boolean) {
 }
 
 @Composable
-private fun BodycamHorrorOverlay(hud: HudSnapshot) {
+private fun BodycamHorrorOverlay(hud: HudSnapshot, isLandscape: Boolean) {
     val bracketColor = if (hud.nightVisionOn) SafeEmerald.copy(alpha = 0.58f) else BoneWhite.copy(alpha = 0.34f)
     val glitch = maxOf(hud.emfGlitchLevel, (hud.dreadLevel - 0.35f).coerceAtLeast(0f))
     val frameTick = (hud.smoothTimeSec * 18f).toInt()
@@ -1398,7 +1512,7 @@ private fun BodycamHorrorOverlay(hud: HudSnapshot) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 14.dp, top = 80.dp)
+                .padding(start = if (isLandscape) 12.dp else 14.dp, top = if (isLandscape) 66.dp else 80.dp)
                 .clip(RoundedCornerShape(4.dp))
                 .background(VoidBlack.copy(alpha = 0.56f))
                 .padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1925,8 +2039,50 @@ private fun HorrorAtmosphericOverlays(hud: HudSnapshot) {
  * Floating Cyan Diamond 3D Waypoint Pin projected onto horizontal screen space showing live objective distance.
  */
 @Composable
-private fun FloatingWaypointPin(hud: HudSnapshot) {
+private fun FloatingWaypointPin(hud: HudSnapshot, isLandscape: Boolean, hasVhsStamp: Boolean) {
     val cyan = Color(0xFF5CE1E6)
+    val dirPrefix = when {
+        hud.waypointVisibleInFront -> "◇"
+        hud.waypointScreenX < 0.5f -> "◀ ◇"
+        else -> "◇ ▶"
+    }
+    if (isLandscape) {
+        // Anchored cleanly beneath top-left HUD bar & REC stamp — never collides with center view or door buttons!
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .displayCutoutPadding()
+                .statusBarsPadding()
+                .testTag("floating_waypoint_pin")
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 12.dp, top = if (hasVhsStamp) 90.dp else 68.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(VoidBlack.copy(alpha = 0.72f))
+                    .border(1.dp, cyan.copy(alpha = 0.72f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = "$dirPrefix ${hud.waypointDistanceMeters}m",
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 10.5.sp),
+                    color = cyan,
+                    maxLines = 1
+                )
+                Text(
+                    text = hud.waypointLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    color = BoneWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        return
+    }
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -1941,11 +2097,6 @@ private fun FloatingWaypointPin(hud: HudSnapshot) {
         val targetX = (hud.waypointScreenX.coerceIn(0.08f, 0.92f) * maxWpx - pinWidthPx * 0.5f)
             .coerceIn(12f, (maxWpx - pinWidthPx - 12f).coerceAtLeast(12f))
         val targetY = (maxHpx * 0.25f).coerceIn(160f, maxHpx * 0.36f)
-        val dirPrefix = when {
-            hud.waypointVisibleInFront -> "◇"
-            hud.waypointScreenX < 0.5f -> "◀ ◇"
-            else -> "◇ ▶"
-        }
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

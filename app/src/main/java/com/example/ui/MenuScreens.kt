@@ -235,7 +235,7 @@ fun MainMenuScreen(
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp, vertical = 14.dp)
-                .widthIn(max = 520.dp)
+                .widthIn(max = 620.dp)
                 .align(Alignment.TopCenter),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -339,69 +339,98 @@ fun MainMenuScreen(
 
             // 10 MAJOR SURVIVAL HORROR EPISODES (EP. 1–10 QUICK-LAUNCH STRIP)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "10 SURVIVAL HORROR EPISODES (EP. 1–10)",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = BrightScarlet,
-                    letterSpacing = 1.4.sp
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(end = 4.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    items(LevelCatalog.masterEpisodes) { ep ->
-                        val cleared = progress.levelRecords[ep.levelNumber]?.completed == true
-                        val epNum = ep.episodeNumber ?: 1
-                        Column(
-                            horizontalAlignment = Alignment.Start,
-                            verticalArrangement = Arrangement.Center,
-                            modifier = Modifier
-                                .width(154.dp)
-                                .height(66.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(
-                                    if (cleared) SafeEmerald.copy(alpha = 0.18f)
-                                    else DeepWine.copy(alpha = 0.72f)
-                                )
-                                .border(
-                                    1.2.dp,
-                                    if (cleared) SafeEmerald else BrightScarlet.copy(alpha = 0.80f),
-                                    RoundedCornerShape(8.dp)
-                                )
-                                .clickable { onSelectLevel(ep.levelNumber) }
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                                .testTag("episode_card_${ep.levelNumber}")
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = "EP. $epNum • ${ep.primaryKiller.displayName}",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                                    color = if (cleared) SafeEmerald else FlickerAmber,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                if (cleared) {
-                                    Icon(
-                                        Icons.Filled.CheckCircle,
-                                        contentDescription = "Cleared",
-                                        tint = SafeEmerald,
-                                        modifier = Modifier.size(12.dp)
+                    Text(
+                        text = "10 SURVIVAL HORROR EPISODES (EP. 1–10)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = BrightScarlet,
+                        letterSpacing = 1.4.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "SWIPE →",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        color = AshGray,
+                        maxLines = 1
+                    )
+                }
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(end = 34.dp)
+                    ) {
+                        items(LevelCatalog.masterEpisodes) { ep ->
+                            val cleared = progress.levelRecords[ep.levelNumber]?.completed == true
+                            val epNum = ep.episodeNumber ?: 1
+                            Column(
+                                horizontalAlignment = Alignment.Start,
+                                verticalArrangement = Arrangement.Center,
+                                modifier = Modifier
+                                    .width(156.dp)
+                                    .height(66.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        if (cleared) SafeEmerald.copy(alpha = 0.18f)
+                                        else DeepWine.copy(alpha = 0.72f)
                                     )
+                                    .border(
+                                        1.2.dp,
+                                        if (cleared) SafeEmerald else BrightScarlet.copy(alpha = 0.80f),
+                                        RoundedCornerShape(8.dp)
+                                    )
+                                    .clickable { onSelectLevel(ep.levelNumber) }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .testTag("episode_card_${ep.levelNumber}")
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "EP. $epNum • ${ep.primaryKiller.displayName}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.2.sp),
+                                        color = if (cleared) SafeEmerald else FlickerAmber,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (cleared) {
+                                        Icon(
+                                            Icons.Filled.CheckCircle,
+                                            contentDescription = "Cleared",
+                                            tint = SafeEmerald,
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                    }
                                 }
+                                Text(
+                                    text = ep.title.substringAfter(": "),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                    color = BoneWhite,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
-                            Text(
-                                text = ep.title.substringAfter(": "),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                color = BoneWhite,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
                     }
+                    // Smooth right-edge fade so horizontal scroll peek looks intentional, never cut off
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(34.dp)
+                            .height(66.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color.Transparent, VoidBlack.copy(alpha = 0.90f))
+                                )
+                            )
+                    )
                 }
             }
 
@@ -476,7 +505,7 @@ fun MainMenuScreen(
                 }
             }
 
-            // FEATURED: CH. 12 TERRIFIER BLOOD STAIRWELL (MULTI-FLOOR B1 / 1F / 2F)
+            // FEATURED: CH. 12 CRIMSON BLOOD STAIRWELL (MULTI-FLOOR B1 / 1F / 2F)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -499,7 +528,7 @@ fun MainMenuScreen(
             ) {
                 KillerPortraitImage(
                     killer = KillerType.SAW_MIME,
-                    contentDescription = "Art the Clown",
+                    contentDescription = "Silent Harlequin",
                     contentScale = ContentScale.Crop,
                     textureVersion = textureVersion,
                     modifier = Modifier
@@ -529,7 +558,7 @@ fun MainMenuScreen(
                         )
                     }
                     Text(
-                        text = "TERRIFIER BLOOD STAIRWELL",
+                        text = "CRIMSON BLOOD STAIRWELL",
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.sp),
                         color = BoneWhite,
                         maxLines = 1,
@@ -674,7 +703,7 @@ fun MainMenuScreen(
                 }
             }
 
-            // Horizontal Scrollable 10-Killer Nightmare Roster Portrait Strip
+            // Horizontal Scrollable 11-Killer Nightmare Roster Portrait Strip
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -682,86 +711,104 @@ fun MainMenuScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "11 NIGHTMARE KILLERS (TAP TO CUSTOMIZE)",
+                        text = "11 NIGHTMARE KILLERS (SWIPE →)",
                         style = MaterialTheme.typography.labelSmall,
                         color = FlickerAmber,
-                        letterSpacing = 1.4.sp
+                        letterSpacing = 1.2.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                     Text(
                         text = "${progress.collectedDocIds.size}/${LevelCatalog.allDocuments.size} CLUES",
                         style = MaterialTheme.typography.labelSmall,
-                        color = SafeEmerald
+                        color = SafeEmerald,
+                        maxLines = 1
                     )
                 }
 
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(end = 4.dp)
-                ) {
-                    items(killers) { k ->
-                        val isCustomImg = remember(k.id, textureVersion) {
-                            CustomKillerTextureStore.hasCustomImage(context, k.id)
-                        }
-                        val inRoster = k in settings.customKillerRoster
-                        Box(
-                            modifier = Modifier
-                                .width(98.dp)
-                                .height(132.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .border(
-                                    1.3.dp,
-                                    if (inRoster) FlickerAmber else BloodCrimson.copy(alpha = 0.72f),
-                                    RoundedCornerShape(8.dp)
-                                )
-                                .clickable { onDossierClick() }
-                        ) {
-                            KillerPortraitImage(
-                                killer = k,
-                                contentDescription = k.displayName,
-                                contentScale = ContentScale.Crop,
-                                textureVersion = textureVersion,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(end = 34.dp)
+                    ) {
+                        items(killers) { k ->
+                            val isCustomImg = remember(k.id, textureVersion) {
+                                CustomKillerTextureStore.hasCustomImage(context, k.id)
+                            }
+                            val inRoster = k in settings.customKillerRoster
                             Box(
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(Color.Transparent, VoidBlack.copy(alpha = 0.90f))
-                                        )
+                                    .width(98.dp)
+                                    .height(132.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .border(
+                                        1.3.dp,
+                                        if (inRoster) FlickerAmber else BloodCrimson.copy(alpha = 0.72f),
+                                        RoundedCornerShape(8.dp)
                                     )
-                            )
-                            if (isCustomImg) {
-                                Text(
-                                    text = "PHOTO",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
-                                    color = VoidBlack,
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(4.dp)
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(SafeEmerald)
-                                        .padding(horizontal = 4.dp, vertical = 1.dp)
-                                )
-                            }
-                            Column(
-                                modifier = Modifier.align(Alignment.BottomStart).padding(7.dp)
+                                    .clickable { onDossierClick() }
                             ) {
-                                Text(
-                                    text = k.displayName,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                                    color = BoneWhite,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                KillerPortraitImage(
+                                    killer = k,
+                                    contentDescription = k.displayName,
+                                    contentScale = ContentScale.Crop,
+                                    textureVersion = textureVersion,
+                                    modifier = Modifier.fillMaxSize()
                                 )
-                                Text(
-                                    text = if (inRoster) "ROSTER #${k.id}" else "SUBJECT #${k.id}",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
-                                    color = FlickerAmber
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(Color.Transparent, VoidBlack.copy(alpha = 0.90f))
+                                            )
+                                        )
                                 )
+                                if (isCustomImg) {
+                                    Text(
+                                        text = "PHOTO",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                                        color = VoidBlack,
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(4.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(SafeEmerald)
+                                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.align(Alignment.BottomStart).padding(7.dp)
+                                ) {
+                                    Text(
+                                        text = k.displayName,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.0.sp),
+                                        color = BoneWhite,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (inRoster) "ROSTER #${k.id}" else "SUBJECT #${k.id}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                                        color = FlickerAmber
+                                    )
+                                }
                             }
                         }
                     }
+                    // Smooth right-edge fade so horizontal scroll peek never looks broken or sliced
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(34.dp)
+                            .height(132.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color.Transparent, VoidBlack.copy(alpha = 0.90f))
+                                )
+                            )
+                    )
                 }
             }
 
@@ -1278,7 +1325,7 @@ fun StalkerDossierScreen(
                                     KillerType.RED_CLOWN -> "HUNT IN EPISODE 7 • PSYCHOLOGICAL"
                                     KillerType.THE_SHROUD -> "HUNT IN EPISODE 8 • SMART HUNTER"
                                     KillerType.SAW_MIME -> "HUNT IN EPISODE 9 • UNPREDICTABLE"
-                                    KillerType.SANTA_MIME -> "HUNT IN SILENT NIGHT MOTEL (CH. 14)"
+                                    KillerType.SANTA_MIME -> "HUNT IN FROSTBITE MOTEL (CH. 14)"
                                     KillerType.ANNABELLE -> "HUNT IN NIGHTMARE HOLLOW (CH. 8)"
                                 },
                                 style = MaterialTheme.typography.labelLarge
@@ -1480,6 +1527,20 @@ fun SettingsScreen(
                 onValueChange = { onUpdate(settings.copy(controlScale = it)) }
             )
 
+            SettingToggleRow(
+                title = "SUBTITLES & POPUP TEXT",
+                subtitle = "Hide story captions & killer alerts for a clean full-screen horror view",
+                checked = settings.showSubtitles,
+                onCheckedChange = { onUpdate(settings.copy(showSubtitles = it)) },
+                tag = "toggle_subtitles"
+            )
+            SettingToggleRow(
+                title = "CREATOR MODE (CLEAN REC)",
+                subtitle = "Hides buttons & HUD bars, leaving only VHS REC frame for Shorts / Reels",
+                checked = settings.creatorMode,
+                onCheckedChange = { onUpdate(settings.copy(creatorMode = it)) },
+                tag = "toggle_creator_mode"
+            )
             SettingToggleRow(
                 title = "VHS CAMCORDER HUD",
                 subtitle = "Found-footage REC frame, compass & live ECG pulse",
