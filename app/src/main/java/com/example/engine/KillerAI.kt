@@ -103,6 +103,9 @@ class KillerEntity(
 
     // Genuine 3D Character Orientation, Smooth Turning & Head Tracking
     var yawDeg: Float = Random.nextFloat() * 360f
+    var hp: Int = 100
+    val maxHp: Int = 100
+    var defeated: Boolean = false
     var headYawDeg: Float = 0f
     var headPitchDeg: Float = 0f
     var animTimeSec: Float = Random.nextFloat() * 4f

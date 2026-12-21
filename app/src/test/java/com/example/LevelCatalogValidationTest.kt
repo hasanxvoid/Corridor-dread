@@ -28,12 +28,12 @@ class LevelCatalogValidationTest {
 
     @Test
     fun allPreservedContentCountsRemainIntact() {
-        assertEquals(27, LevelCatalog.levels.size)
-        assertEquals(17, LevelCatalog.classicChapters.size)
+        assertEquals(29, LevelCatalog.levels.size)
+        assertEquals(19, LevelCatalog.classicChapters.size)
         assertEquals(10, LevelCatalog.masterEpisodes.size)
-        assertEquals(11, KillerType.entries.size)
-        assertEquals(56, LevelCatalog.allDocuments.size)
-        assertEquals(5, GameMode.entries.size)
+        assertEquals(12, KillerType.entries.size)
+        assertEquals(60, LevelCatalog.allDocuments.size)
+        assertEquals(6, GameMode.entries.size)
         assertEquals(4, Difficulty.entries.size)
         assertEquals(2, ProtagonistGender.entries.size)
         assertEquals(4, ProtagonistOutfit.entries.size)
@@ -42,7 +42,7 @@ class LevelCatalogValidationTest {
 
     @Test
     fun allSeventeenBlackwoodCoastalStairwellAndUsaChaptersAreRectangularWithReachableGoals() {
-        assertEquals(27, LevelCatalog.levels.size)
+        assertEquals(29, LevelCatalog.levels.size)
         for (level in LevelCatalog.levels) {
             val w = level.width
             val h = level.height
@@ -420,5 +420,39 @@ class LevelCatalogValidationTest {
         assertTrue(PropMesh3DFactory.buildMannequinMesh().vertexCount > 100)
         assertTrue(PropMesh3DFactory.buildStormDrainMesh().vertexCount > 100)
         assertTrue(PropMesh3DFactory.buildVolumetricConeMesh().vertexCount > 30)
+    }
+
+    @Test
+    fun oldMarthaChapterAndHorrorShooterModeWorkCleanly() {
+        var lastHud: com.example.data.HudSnapshot? = null
+        val sim = GameSimulation(
+            onSoundEvent = {},
+            onKillerDialogue = { _, _, _ -> },
+            onDocumentFound = {},
+            onAchievementUnlocked = {},
+            onHudUpdated = { hud -> lastHud = hud }
+        )
+        sim.loadLevel(
+            levelNumber = 28,
+            mode = GameMode.HORROR_SHOOTER,
+            diff = Difficulty.NORMAL,
+            startImmediately = true
+        )
+        assertTrue(lastHud?.shooterMode == true)
+        assertEquals(1, lastHud?.killsTarget)
+        assertEquals(0, lastHud?.killsCount)
+        assertTrue((lastHud?.shotgunAmmo ?: 0) >= 10)
+        assertEquals(KillerType.OLD_MARTHA, sim.captureRenderState().characters3d.first { !it.isSurvivor }.killerType)
+        sim.fireActiveGun()
+        assertTrue((lastHud?.shotgunAmmo ?: 0) < 18)
+
+        // Verify Chapter 29 Blackwood Graveyard & Crypt (4 killers, Cemetery theme, loaded weapons, balloons, drains, mannequins)
+        sim.loadLevel(levelNumber = 29, mode = GameMode.STORY, diff = Difficulty.NORMAL, startImmediately = true)
+        assertEquals(4, lastHud?.activeKillerCount)
+        assertTrue((lastHud?.shotgunAmmo ?: 0) >= 12)
+        val rf29 = sim.captureRenderState()
+        assertTrue(rf29.billboards.any { it.kind == com.example.engine.BillboardKind.BALLOON })
+        assertTrue(rf29.billboards.any { it.kind == com.example.engine.BillboardKind.STORM_DRAIN })
+        assertTrue(rf29.billboards.any { it.kind == com.example.engine.BillboardKind.MANNEQUIN })
     }
 }

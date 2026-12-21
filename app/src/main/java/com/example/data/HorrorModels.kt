@@ -65,7 +65,8 @@ enum class GameMode(
     SURVIVAL("SURVIVAL NIGHT", "Dynamic rotating roster of killers as you grab 5 Brass Keys before 6:00 AM"),
     CUSTOM_NIGHTMARE("CUSTOM NIGHTMARE", "Select 1 to 5 specific horror killers from all 10 to hunt you at once"),
     NIGHTMARE("NIGHTMARE MODE", "Brutal AI • Faster door-smashing, scarce batteries & nightmare shifts"),
-    FREE_EXPLORE("FREE EXPLORE", "Explore locations & lore safely without lethal chases")
+    FREE_EXPLORE("FREE EXPLORE", "Explore locations & lore safely without lethal chases"),
+    HORROR_SHOOTER("SHOOTER MODE", "Loaded pistol & shotgun — hunt & eliminate all horror killers!")
 }
 
 enum class Difficulty(
@@ -638,6 +639,43 @@ enum class KillerType(
         ambushBehavior = "Peeks silently through door cracks, blacks out Christmas lights, then revs his chainsaw into a relentless corridor charge.",
         survivalTip = "Listen for jingle-bell scrapes and flickering bulbs — lock motel doors early and fire a Stun Flare when he revs!",
         threatRating = 5
+    ),
+    OLD_MARTHA(
+        id = 12,
+        displayName = "OLD MARTHA",
+        epithet = "Hollow-Eyed Nightgown Granny",
+        weapon = "Rusted Fireplace Poker",
+        portraitRes = R.drawable.killer_portrait_12,
+        spriteRes = 0,
+        baseSpeed = 1.80f,
+        chaseSpeed = 3.96f,
+        detectionRange = 12.8f,
+        doorBreakPower = 26f,
+        heightScale = 1.98f,
+        widthScale = 1.24f,
+        strobeVulnerable = true,
+        canIllusionDecoy = false,
+        causesBlackout = true,
+        voicePitch = 1.22f,
+        voiceRate = 0.72f,
+        speakAloud = true,
+        spotDialogues = listOf(
+            "*An old woman hums softly facing the wall... DO NOT TOUCH THE KEY!*",
+            "I hear you creeping through my parlor, dearie..."
+        ),
+        stalkDialogues = listOf(
+            "*Creaking floorboards & a raspy lullaby right behind the doorframe...*",
+            "Wait till you turn your back..."
+        ),
+        doorSiegeDialogues = listOf(
+            "*A rusted poker slams hard against the cracked farmhouse door!*",
+            "Open up, grandchild! Granny just wants to look at you!"
+        ),
+        attackDialogues = listOf("*OLD MARTHA SHRIEKS AND LUNGES AT YOUR CAMERA!*"),
+        dossierSummary = "A chilling American farmhouse apparition in a faded nightgown and frayed shawl. Stands dead still facing the wall humming softly beside hanging keys — the instant you grab the key or look away, she snaps awake into a screaming sprint!",
+        ambushBehavior = "Freezes facing walls or doors humming quietly. Grabbing a key or turning your back triggers a sudden screaming lunge followed by a vanish cooldown.",
+        survivalTip = "Peek carefully before grabbing keys near her! Slam doors behind you or weave past her through strobe-lit hallways.",
+        threatRating = 5
     )
 }
 
@@ -877,7 +915,8 @@ data class GameSettings(
     ),
     val screenOrientation: ScreenOrientationMode = ScreenOrientationMode.AUTO,
     val showSubtitles: Boolean = true,
-    val creatorMode: Boolean = false
+    val creatorMode: Boolean = false,
+    val oneHitJumpscare: Boolean = true
 )
 
 data class LevelRecord(
@@ -1054,5 +1093,18 @@ data class HudSnapshot(
     val stormDrainNearby: Boolean = false,
     val shotgunAmmo: Int = 2,
     val taserCharges: Int = 3,
-    val taserFlashAlpha: Float = 0f
+    val taserFlashAlpha: Float = 0f,
+    val shooterMode: Boolean = false,
+    val killsCount: Int = 0,
+    val killsTarget: Int = 0,
+    val hitMarkerAlpha: Float = 0f,
+    val activeKillerHpRatio: Float = 0f,
+    val ambushCooldownActive: Boolean = false,
+    val nearestKillerName: String = "",
+    val nearestKillerDistanceMeters: Int = 0,
+    val drainBoatActive: Boolean = false,
+    val drainBoatProgress: Float = 0f,
+    val drainBoatDangerEyesRed: Boolean = false,
+    val oneHitJumpscareActive: Boolean = true,
+    val waypointAngleDelta: Float = 0f
 )

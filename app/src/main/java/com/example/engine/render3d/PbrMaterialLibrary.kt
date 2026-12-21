@@ -144,15 +144,22 @@ object PbrMaterialLibrary {
                 }
             }
             PbrMaterialKind.CLOTH_CLOWN -> {
-                // Crisp weave + dried blood speckles
-                p.color = Color.argb(65, 22, 22, 26)
-                for (i in 0 until MAT_SIZE step 6) {
+                // Realistic gritty cloth weave + subtle frayed grime/blood streaks (no polka dots)
+                p.color = Color.argb(46, 18, 18, 22)
+                for (i in 0 until MAT_SIZE step 4) {
                     c.drawLine(i.toFloat(), 0f, i.toFloat(), MAT_SIZE.toFloat(), p)
+                    if (i % 8 == 0) {
+                        c.drawLine(0f, i.toFloat(), MAT_SIZE.toFloat(), i.toFloat(), p)
+                    }
                 }
-                p.color = Color.argb(150, 128, 12, 16)
-                repeat(16) {
-                    c.drawCircle(rng.nextFloat() * MAT_SIZE, rng.nextFloat() * MAT_SIZE, 2f + rng.nextFloat() * 5f, p)
+                p.color = Color.argb(85, 96, 10, 14)
+                p.strokeWidth = 2.2f
+                repeat(10) {
+                    val sx = rng.nextFloat() * MAT_SIZE
+                    val sy = rng.nextFloat() * MAT_SIZE
+                    c.drawLine(sx, sy, sx + (rng.nextFloat() - 0.5f) * 6f, sy + 10f + rng.nextFloat() * 18f, p)
                 }
+                p.strokeWidth = 1f
             }
             PbrMaterialKind.STEEL_BLADE -> {
                 // Brushed weapon steel + dark dried blood near edge

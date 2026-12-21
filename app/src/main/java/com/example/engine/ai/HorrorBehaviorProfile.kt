@@ -198,5 +198,21 @@ object HorrorBehaviorRegistry {
             noiseSensitivityMult = 1.08f,
             crouchStealthBonus = 0.45f
         )
+        KillerType.OLD_MARTHA -> KillerBehaviorSpec(
+            archetype = HorrorArchetype.HAUNTED_APPARITION,
+            freezeWhenObservedAfar = true,
+            vanishOnCloseApproach = false,
+            fakeRetreatChance = 0.22f,
+            investigateOpenedDoors = true,
+            stealthObserveRange = 13.0f,
+            stalkSpeedMult = 0.80f,
+            approachSpeedMult = 1.32f,
+            retreatSpeedMult = 1.35f,
+            attackWindupSec = 0.26f,
+            recoverSec = 1.50f,
+            lightSensitivityMult = 1.18f,
+            noiseSensitivityMult = 1.35f,
+            crouchStealthBonus = 0.50f
+        )
     }
 }

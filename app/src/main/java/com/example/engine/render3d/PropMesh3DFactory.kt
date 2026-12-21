@@ -134,15 +134,15 @@ object PropMesh3DFactory {
             val u0 = i.toFloat() / segs
             val u1 = (i + 1).toFloat() / segs
             push(out, cx + c0 * r, y1, cz + s0 * r, c0, 0f, s0, u0, 0f)
+            push(out, cx + c1 * r, y0, cz + s1 * r, c1, 0f, s1, u1, 1f)
             push(out, cx + c0 * r, y0, cz + s0 * r, c0, 0f, s0, u0, 1f)
-            push(out, cx + c1 * r, y0, cz + s1 * r, c1, 0f, s1, u1, 1f)
             push(out, cx + c0 * r, y1, cz + s0 * r, c0, 0f, s0, u0, 0f)
-            push(out, cx + c1 * r, y0, cz + s1 * r, c1, 0f, s1, u1, 1f)
             push(out, cx + c1 * r, y1, cz + s1 * r, c1, 0f, s1, u1, 0f)
-            // Top cap
+            push(out, cx + c1 * r, y0, cz + s1 * r, c1, 0f, s1, u1, 1f)
+            // Top cap (outward +Y)
             push(out, cx, y1, cz, 0f, 1f, 0f, 0.5f, 0.5f)
-            push(out, cx + c0 * r, y1, cz + s0 * r, 0f, 1f, 0f, 0.5f + c0 * 0.5f, 0.5f + s0 * 0.5f)
             push(out, cx + c1 * r, y1, cz + s1 * r, 0f, 1f, 0f, 0.5f + c1 * 0.5f, 0.5f + s1 * 0.5f)
+            push(out, cx + c0 * r, y1, cz + s0 * r, 0f, 1f, 0f, 0.5f + c0 * 0.5f, 0.5f + s0 * 0.5f)
         }
     }
 
@@ -158,11 +158,11 @@ object PropMesh3DFactory {
                     push(out, cx + nx * rx, cy + ny * ry, cz + nz * rz, nx, ny, nz, u, v)
                 }
                 vtx(p0, t0, sl.toFloat() / slices, st.toFloat() / stacks)
+                vtx(p1, t1, (sl + 1).toFloat() / slices, (st + 1).toFloat() / stacks)
                 vtx(p1, t0, sl.toFloat() / slices, (st + 1).toFloat() / stacks)
-                vtx(p1, t1, (sl + 1).toFloat() / slices, (st + 1).toFloat() / stacks)
                 vtx(p0, t0, sl.toFloat() / slices, st.toFloat() / stacks)
-                vtx(p1, t1, (sl + 1).toFloat() / slices, (st + 1).toFloat() / stacks)
                 vtx(p0, t1, (sl + 1).toFloat() / slices, st.toFloat() / stacks)
+                vtx(p1, t1, (sl + 1).toFloat() / slices, (st + 1).toFloat() / stacks)
             }
         }
     }

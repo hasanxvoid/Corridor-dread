@@ -37,6 +37,7 @@ class PreferencesRepository(private val context: Context) {
     private val keyOrientation = stringPreferencesKey("screen_orientation")
     private val keySubtitles = booleanPreferencesKey("show_subtitles")
     private val keyCreatorMode = booleanPreferencesKey("creator_mode")
+    private val keyOneHitJumpscare = booleanPreferencesKey("one_hit_jumpscare")
 
     private val keyCollectedDocs = stringSetPreferencesKey("collected_docs")
     private val keyAchievements = stringSetPreferencesKey("unlocked_achievements")
@@ -81,7 +82,8 @@ class PreferencesRepository(private val context: Context) {
             screenOrientation = prefs[keyOrientation]?.let { runCatching { ScreenOrientationMode.valueOf(it) }.getOrNull() }
                 ?: ScreenOrientationMode.AUTO,
             showSubtitles = prefs[keySubtitles] ?: true,
-            creatorMode = prefs[keyCreatorMode] ?: false
+            creatorMode = prefs[keyCreatorMode] ?: false,
+            oneHitJumpscare = prefs[keyOneHitJumpscare] ?: true
         )
     }
 
@@ -128,6 +130,7 @@ class PreferencesRepository(private val context: Context) {
             prefs[keyOrientation] = settings.screenOrientation.name
             prefs[keySubtitles] = settings.showSubtitles
             prefs[keyCreatorMode] = settings.creatorMode
+            prefs[keyOneHitJumpscare] = settings.oneHitJumpscare
         }
     }
 

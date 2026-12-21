@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.MeetingRoom
+import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.NightlightRound
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Power
@@ -84,6 +85,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -294,21 +296,63 @@ fun GamePlayScreen(
             )
         }
 
-        // 7. Center Subtle Reticle (clean square reticle when aiming at interactive target)
+        // 7. Center Subtle Reticle (upgrades to crimson crosshair + X hit-marker in Shooter Mode!)
         if (!controlsBlocked && !hud.isHiding && !hud.binocularsActive) {
             val isInteractable = hud.interactionPrompt != InteractionPromptType.NONE
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(if (isInteractable) 11.dp else 7.dp)
-                    .clip(if (isInteractable) RoundedCornerShape(2.dp) else CircleShape)
-                    .background(if (isInteractable) Color.Transparent else BoneWhite.copy(alpha = 0.70f))
-                    .border(
-                        width = if (isInteractable) 1.6.dp else 0.dp,
-                        color = if (isInteractable) Color(0xFF5CE1E6) else Color.Transparent,
-                        shape = RoundedCornerShape(2.dp)
+            if (hud.shooterMode) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.align(Alignment.Center).size(30.dp)
+                ) {
+                    // Horizontal crosshair bar
+                    Box(
+                        modifier = Modifier
+                            .width(18.dp)
+                            .height(2.dp)
+                            .background(if (isInteractable) Color(0xFF5CE1E6) else BrightScarlet.copy(alpha = 0.85f))
                     )
-            )
+                    // Vertical crosshair bar
+                    Box(
+                        modifier = Modifier
+                            .width(2.dp)
+                            .height(18.dp)
+                            .background(if (isInteractable) Color(0xFF5CE1E6) else BrightScarlet.copy(alpha = 0.85f))
+                    )
+                    // Center dot
+                    Box(
+                        modifier = Modifier
+                            .size(4.dp)
+                            .clip(CircleShape)
+                            .background(BoneWhite)
+                    )
+                    // Crisp hit-marker X flash
+                    if (hud.hitMarkerAlpha > 0.02f) {
+                        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                            val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                            val col = Color.White.copy(alpha = hud.hitMarkerAlpha.coerceIn(0f, 1f))
+                            val d1 = size.minDimension * 0.18f
+                            val d2 = size.minDimension * 0.42f
+                            drawLine(col, androidx.compose.ui.geometry.Offset(c.x - d2, c.y - d2), androidx.compose.ui.geometry.Offset(c.x - d1, c.y - d1), strokeWidth = 3.5f)
+                            drawLine(col, androidx.compose.ui.geometry.Offset(c.x + d1, c.y - d1), androidx.compose.ui.geometry.Offset(c.x + d2, c.y - d2), strokeWidth = 3.5f)
+                            drawLine(col, androidx.compose.ui.geometry.Offset(c.x - d2, c.y + d2), androidx.compose.ui.geometry.Offset(c.x - d1, c.y + d1), strokeWidth = 3.5f)
+                            drawLine(col, androidx.compose.ui.geometry.Offset(c.x + d1, c.y + d1), androidx.compose.ui.geometry.Offset(c.x + d2, c.y + d2), strokeWidth = 3.5f)
+                        }
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(if (isInteractable) 11.dp else 7.dp)
+                        .clip(if (isInteractable) RoundedCornerShape(2.dp) else CircleShape)
+                        .background(if (isInteractable) Color.Transparent else BoneWhite.copy(alpha = 0.70f))
+                        .border(
+                            width = if (isInteractable) 1.6.dp else 0.dp,
+                            color = if (isInteractable) Color(0xFF5CE1E6) else Color.Transparent,
+                            shape = RoundedCornerShape(2.dp)
+                        )
+                )
+            }
         }
 
         // 8. Survival Horror HUD (hidden cleanly in Creator Mode for YouTube Shorts / Reels / TikTok recording!)
@@ -367,6 +411,43 @@ fun GamePlayScreen(
                     onToggleOrientation = toggleOrientation,
                     onPause = onPause
                 )
+
+                // Compact Horror Shooter Status Pill (KILLS X/Y + nearest killer HP bar)
+                if (hud.shooterMode) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(VoidBlack.copy(alpha = 0.80f))
+                            .border(1.dp, BrightScarlet.copy(alpha = 0.80f), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                            .testTag("shooter_kills_badge")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.GpsFixed,
+                            contentDescription = "Shooter mode",
+                            tint = BrightScarlet,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "KILLS ${hud.killsCount}/${hud.killsTarget}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = BoneWhite
+                        )
+                        if (hud.activeKillerHpRatio > 0f) {
+                            LinearProgressIndicator(
+                                progress = { hud.activeKillerHpRatio.coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .width(56.dp)
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(3.dp)),
+                                color = BrightScarlet,
+                                trackColor = MutedStone.copy(alpha = 0.35f)
+                            )
+                        }
+                    }
+                }
 
                 // Portrait keeps Room banner + alert below top bar; Landscape already embeds them inline at top-center!
                 if (!isLandscape) {
@@ -536,6 +617,15 @@ fun GamePlayScreen(
                             Text(barricadeLabel, style = MaterialTheme.typography.labelSmall)
                         }
                     }
+                }
+
+                // IT-Style Storm Drain Slow Paper Boat Pull Mini-Game (Hold when calm, LET GO on Red Eyes!)
+                if (hud.drainBoatActive && !hud.isHiding) {
+                    StormDrainPullPanel(
+                        progress = hud.drainBoatProgress,
+                        dangerEyesRed = hud.drainBoatDangerEyesRed,
+                        onPullHeldChanged = { held -> simulation.drainPullHeld = held }
+                    )
                 }
 
                 // Primary Context Action Button
@@ -787,6 +877,34 @@ fun GamePlayScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                val hasWeaponAmmo = hud.shooterMode || hud.shotgunAmmo > 0 || hud.flareAmmo > 0 || hud.taserCharges > 0
+                                if (!hud.isHiding && hasWeaponAmmo) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(54.dp)
+                                            .clip(CircleShape)
+                                            .background(BloodCrimson.copy(alpha = 0.88f))
+                                            .border(2.dp, FlickerAmber, CircleShape)
+                                            .clickable { simulation.fireActiveGun() }
+                                            .testTag("shooter_fire_button")
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Icon(
+                                                imageVector = Icons.Filled.GpsFixed,
+                                                contentDescription = "Fire Weapon",
+                                                tint = BoneWhite,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            Text(
+                                                text = "FIRE",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                                                color = FlickerAmber,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
                                 if (!hud.isHiding) {
                                     HoldSprintButton(
                                         stamina = hud.stamina,
@@ -1042,11 +1160,44 @@ fun GamePlayScreen(
                             }
 
                             if (!hud.isHiding) {
-                                HoldSprintButton(
-                                    stamina = hud.stamina,
-                                    sizeDp = (60 * btnScale).toInt().coerceIn(54, 68),
-                                    onSprintChanged = { held -> simulation.sprintHeld = held }
-                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val hasWeaponAmmo = hud.shooterMode || hud.shotgunAmmo > 0 || hud.flareAmmo > 0 || hud.taserCharges > 0
+                                    if (hasWeaponAmmo) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .size((58 * btnScale).toInt().coerceIn(52, 66).dp)
+                                                .clip(CircleShape)
+                                                .background(BloodCrimson.copy(alpha = 0.90f))
+                                                .border(2.2.dp, FlickerAmber, CircleShape)
+                                                .clickable { simulation.fireActiveGun() }
+                                                .testTag("shooter_fire_button")
+                                        ) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.GpsFixed,
+                                                    contentDescription = "Fire Weapon",
+                                                    tint = BoneWhite,
+                                                    modifier = Modifier.size(22.dp)
+                                                )
+                                                Text(
+                                                    text = "FIRE",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                                                    color = FlickerAmber,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                    }
+                                    HoldSprintButton(
+                                        stamina = hud.stamina,
+                                        sizeDp = (60 * btnScale).toInt().coerceIn(54, 68),
+                                        onSprintChanged = { held -> simulation.sprintHeld = held }
+                                    )
+                                }
                             }
                         }
                     }
@@ -1193,25 +1344,27 @@ private fun TopPortraitHudBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top
     ) {
-        // Left: Compact Survival Telemetry Card (Objective, Hearts, Stamina, Smooth ECG)
+        // Left: Compact Survival Telemetry Card (weighted so right buttons never clip off narrow portrait screens!)
         Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
             modifier = Modifier
+                .weight(1f, fill = false)
                 .clip(RoundedCornerShape(8.dp))
-                .background(VoidBlack.copy(alpha = 0.74f))
-                .border(1.dp, if (hud.isBeingChased || hud.doorSiegeActive) BrightScarlet else MutedStone.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .background(VoidBlack.copy(alpha = 0.80f))
+                .border(1.dp, if (hud.isBeingChased || hud.doorSiegeActive) BrightScarlet else MutedStone.copy(alpha = 0.48f), RoundedCornerShape(8.dp))
+                .padding(horizontal = if (isLandscape) 10.dp else 7.dp, vertical = 5.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Key, contentDescription = null, tint = FlickerAmber, modifier = Modifier.size(13.dp))
-                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Filled.Key, contentDescription = null, tint = FlickerAmber, modifier = Modifier.size(12.dp))
+                Spacer(Modifier.width(3.dp))
                 Text(
                     text = when {
                         hud.gameMode == GameMode.SURVIVAL -> "SCORE ${hud.survivalScore} • ${hud.itemsCollected}/${hud.itemsTotal}"
                         hud.itemsCollected >= hud.itemsTotal -> "EXIT UNLOCKED!"
-                        else -> "${hud.itemsCollected}/${hud.itemsTotal} ${hud.objectiveItemName}S • ${hud.docsCollected}/${hud.docsTotal} CLUES"
+                        isLandscape -> "${hud.itemsCollected}/${hud.itemsTotal} ${hud.objectiveItemName}S • ${hud.docsCollected}/${hud.docsTotal} CLUES"
+                        else -> "${hud.itemsCollected}/${hud.itemsTotal} KEYS • ${hud.docsCollected}/${hud.docsTotal} CLUES"
                     },
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 10.5.sp),
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = if (isLandscape) 10.5.sp else 9.5.sp),
                     color = if (hud.itemsCollected >= hud.itemsTotal) SafeEmerald else BoneWhite,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1221,14 +1374,39 @@ private fun TopPortraitHudBar(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    repeat(hud.maxHealth) { idx ->
+                if (hud.oneHitJumpscareActive) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(BloodCrimson.copy(alpha = 0.85f))
+                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                            .testTag("one_hit_badge")
+                    ) {
                         Icon(
-                            imageVector = if (idx < hud.health) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = "Health",
-                            tint = if (idx < hud.health) BrightScarlet else MutedStone,
-                            modifier = Modifier.size(14.dp)
+                            imageVector = if (hud.health > 0) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription = "1-Hit Life",
+                            tint = BoneWhite,
+                            modifier = Modifier.size(11.dp)
                         )
+                        Text(
+                            text = "1-HIT",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                            color = BoneWhite,
+                            maxLines = 1
+                        )
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        repeat(hud.maxHealth) { idx ->
+                            Icon(
+                                imageVector = if (idx < hud.health) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                contentDescription = "Health",
+                                tint = if (idx < hud.health) BrightScarlet else MutedStone,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
                 }
                 LinearProgressIndicator(
@@ -1277,23 +1455,23 @@ private fun TopPortraitHudBar(
                 )
             }
         } else {
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(4.dp))
         }
 
-        // Right: Compact Radar + 48dp CC Toggle + 48dp Rotate + 48dp Pause Button
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Top) {
+        // Right: Compact Radar + 48dp CC Toggle + 48dp Rotate + 48dp Pause Button (fits 360dp portrait cleanly!)
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Top) {
             if (showMinimap) {
-                CorridorMiniRadar(grid = levelGrid, hud = hud, sizeDp = if (isLandscape) 56 else 72)
+                CorridorMiniRadar(grid = levelGrid, hud = hud, sizeDp = if (isLandscape) 56 else 48)
             }
             IconButton(
                 onClick = onToggleSubtitles,
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(VoidBlack.copy(alpha = 0.76f))
+                    .background(VoidBlack.copy(alpha = 0.84f))
                     .border(
                         1.dp,
-                        if (showSubtitles) Color(0xFF5CE1E6).copy(alpha = 0.65f) else MutedStone.copy(alpha = 0.40f),
+                        if (showSubtitles) Color(0xFF5CE1E6).copy(alpha = 0.78f) else MutedStone.copy(alpha = 0.45f),
                         RoundedCornerShape(8.dp)
                     )
                     .testTag("toggle_subtitles_button")
@@ -1309,8 +1487,8 @@ private fun TopPortraitHudBar(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(VoidBlack.copy(alpha = 0.76f))
-                    .border(1.dp, FlickerAmber.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+                    .background(VoidBlack.copy(alpha = 0.84f))
+                    .border(1.dp, FlickerAmber.copy(alpha = 0.80f), RoundedCornerShape(8.dp))
                     .testTag("rotate_screen_button")
             ) {
                 Icon(
@@ -1930,7 +2108,7 @@ private fun HoldBreathButton(
 
 @Composable
 private fun HorrorAtmosphericOverlays(hud: HudSnapshot) {
-    val vignetteAlpha = (hud.dreadLevel * 0.58f + hud.hurtFlashAlpha * 0.55f + hud.nightmareRedFactor * 0.25f).coerceIn(0f, 0.92f)
+    val vignetteAlpha = (hud.dreadLevel * 0.42f + hud.hurtFlashAlpha * 0.36f + hud.nightmareRedFactor * 0.16f).coerceIn(0f, 0.72f)
     if (vignetteAlpha > 0.03f) {
         Box(
             modifier = Modifier
@@ -1939,8 +2117,8 @@ private fun HorrorAtmosphericOverlays(hud: HudSnapshot) {
                     Brush.radialGradient(
                         colors = listOf(
                             Color.Transparent,
-                            BloodCrimson.copy(alpha = vignetteAlpha * 0.44f),
-                            DeepWine.copy(alpha = vignetteAlpha * 0.90f)
+                            BloodCrimson.copy(alpha = vignetteAlpha * 0.28f),
+                            DeepWine.copy(alpha = vignetteAlpha * 0.74f)
                         )
                     )
                 )
@@ -1955,8 +2133,8 @@ private fun HorrorAtmosphericOverlays(hud: HudSnapshot) {
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            Color(0xFF8E24AA).copy(alpha = hud.nightmarePurpleFactor * 0.14f),
-                            Color(0xFF4A0072).copy(alpha = hud.nightmarePurpleFactor * 0.42f)
+                            Color(0xFF8E24AA).copy(alpha = hud.nightmarePurpleFactor * 0.06f),
+                            Color(0xFF4A0072).copy(alpha = hud.nightmarePurpleFactor * 0.24f)
                         )
                     )
                 )
@@ -2036,49 +2214,74 @@ private fun HorrorAtmosphericOverlays(hud: HudSnapshot) {
 }
 
 /**
- * Floating Cyan Diamond 3D Waypoint Pin projected onto horizontal screen space showing live objective distance.
+ * Live Rotating Directional Arrows showing exact distance & direction to BOTH the Objective (e.g. 20m KEY)
+ * and the nearest Killer (e.g. 22m THE PALE SHAPE) so players always know where to go and what hunts them!
  */
 @Composable
 private fun FloatingWaypointPin(hud: HudSnapshot, isLandscape: Boolean, hasVhsStamp: Boolean) {
     val cyan = Color(0xFF5CE1E6)
-    val dirPrefix = when {
-        hud.waypointVisibleInFront -> "◇"
-        hud.waypointScreenX < 0.5f -> "◀ ◇"
-        else -> "◇ ▶"
-    }
+    val objArrowDeg = Math.toDegrees((-hud.waypointAngleDelta).toDouble()).toFloat()
+    val hasKillerArrow = hud.nearestKillerName.isNotEmpty() && hud.nearestKillerDistanceMeters in 1..40
+    val killerArrowDeg = Math.toDegrees((-hud.nearestKillerAngleDelta).toDouble()).toFloat()
+
     if (isLandscape) {
-        // Anchored cleanly beneath top-left HUD bar & REC stamp — never collides with center view or door buttons!
-        Box(
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .displayCutoutPadding()
                 .statusBarsPadding()
+                .padding(start = 12.dp, top = if (hasVhsStamp) 88.dp else 66.dp)
                 .testTag("floating_waypoint_pin")
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 12.dp, top = if (hasVhsStamp) 90.dp else 68.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(VoidBlack.copy(alpha = 0.72f))
-                    .border(1.dp, cyan.copy(alpha = 0.72f), RoundedCornerShape(6.dp))
+                    .background(VoidBlack.copy(alpha = 0.78f))
+                    .border(1.dp, cyan.copy(alpha = 0.82f), RoundedCornerShape(6.dp))
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
-                Text(
-                    text = "$dirPrefix ${hud.waypointDistanceMeters}m",
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 10.5.sp),
-                    color = cyan,
-                    maxLines = 1
+                Icon(
+                    imageVector = Icons.Filled.Navigation,
+                    contentDescription = "Objective direction",
+                    tint = cyan,
+                    modifier = Modifier.size(13.dp).rotate(objArrowDeg)
                 )
                 Text(
-                    text = hud.waypointLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    text = "${hud.waypointDistanceMeters}m ${hud.waypointLabel}",
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 10.sp),
                     color = BoneWhite,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            if (hasKillerArrow) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(DeepWine.copy(alpha = 0.82f))
+                        .border(1.dp, BrightScarlet, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                        .testTag("killer_compass_arrow")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Navigation,
+                        contentDescription = "Killer direction",
+                        tint = BrightScarlet,
+                        modifier = Modifier.size(13.dp).rotate(killerArrowDeg)
+                    )
+                    Text(
+                        text = "${hud.nearestKillerDistanceMeters}m ${hud.nearestKillerName}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                        color = FlickerAmber,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
         return
@@ -2093,34 +2296,134 @@ private fun FloatingWaypointPin(hud: HudSnapshot, isLandscape: Boolean, hasVhsSt
         val density = LocalDensity.current
         val maxWpx = with(density) { maxWidth.toPx() }
         val maxHpx = with(density) { maxHeight.toPx() }
-        val pinWidthPx = with(density) { 126.dp.toPx() }
+        val pinWidthPx = with(density) { 142.dp.toPx() }
         val targetX = (hud.waypointScreenX.coerceIn(0.08f, 0.92f) * maxWpx - pinWidthPx * 0.5f)
             .coerceIn(12f, (maxWpx - pinWidthPx - 12f).coerceAtLeast(12f))
-        val targetY = (maxHpx * 0.25f).coerceIn(160f, maxHpx * 0.36f)
+        val targetY = (maxHpx * 0.24f).coerceIn(158f, maxHpx * 0.34f)
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .offset { IntOffset(targetX.roundToInt(), targetY.roundToInt()) }
-                .width(126.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(VoidBlack.copy(alpha = 0.72f))
-                .border(1.dp, cyan.copy(alpha = 0.78f), RoundedCornerShape(8.dp))
-                .padding(horizontal = 8.dp, vertical = 4.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.offset { IntOffset(targetX.roundToInt(), targetY.roundToInt()) }
         ) {
-            Text(
-                text = "$dirPrefix ${hud.waypointDistanceMeters} m",
-                style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.5.sp),
-                color = cyan,
-                maxLines = 1
-            )
-            Text(
-                text = hud.waypointLabel,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
-                color = BoneWhite,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier
+                    .widthIn(min = 112.dp, max = 148.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(VoidBlack.copy(alpha = 0.78f))
+                    .border(1.dp, cyan.copy(alpha = 0.85f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Navigation,
+                    contentDescription = "Objective direction",
+                    tint = cyan,
+                    modifier = Modifier.size(14.dp).rotate(objArrowDeg)
+                )
+                Column {
+                    Text(
+                        text = "${hud.waypointDistanceMeters}m",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp),
+                        color = cyan,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = hud.waypointLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.2.sp),
+                        color = BoneWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (hasKillerArrow) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier
+                        .widthIn(max = 152.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(DeepWine.copy(alpha = 0.84f))
+                        .border(1.dp, BrightScarlet, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                        .testTag("killer_compass_arrow")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Navigation,
+                        contentDescription = "Killer direction",
+                        tint = BrightScarlet,
+                        modifier = Modifier.size(12.dp).rotate(killerArrowDeg)
+                    )
+                    Text(
+                        text = "${hud.nearestKillerDistanceMeters}m ${hud.nearestKillerName}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                        color = FlickerAmber,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun StormDrainPullPanel(
+    progress: Float,
+    dangerEyesRed: Boolean,
+    onPullHeldChanged: (Boolean) -> Unit
+) {
+    val latestOnHeld by rememberUpdatedState(onPullHeldChanged)
+    DisposableEffect(Unit) {
+        onDispose { latestOnHeld(false) }
+    }
+    val borderCol = if (dangerEyesRed) BrightScarlet else FlickerAmber
+    val bgCol = if (dangerEyesRed) DeepWine.copy(alpha = 0.94f) else VoidBlack.copy(alpha = 0.88f)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = Modifier
+            .widthIn(max = 260.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(bgCol)
+            .border(1.8.dp, borderCol, RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        latestOnHeld(true)
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            latestOnHeld(false)
+                        }
+                    }
+                )
+            }
+            .testTag("storm_drain_pull_button")
+    ) {
+        Text(
+            text = if (dangerEyesRed) "⚠ RED EYES — LET GO NOW!" else "HOLD SLOW: PULL PAPER BOAT",
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp),
+            color = if (dangerEyesRed) BoneWhite else FlickerAmber,
+            maxLines = 1
+        )
+        LinearProgressIndicator(
+            progress = { progress.coerceIn(0f, 1f) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(7.dp)
+                .clip(RoundedCornerShape(4.dp)),
+            color = if (dangerEyesRed) BrightScarlet else Color(0xFF5CE1E6),
+            trackColor = MutedStone.copy(alpha = 0.35f)
+        )
+        Text(
+            text = "${(progress * 100).toInt()}% • ONE SLIP = INSTANT GRAB",
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+            color = if (dangerEyesRed) FlickerAmber else AshGray,
+            maxLines = 1
+        )
     }
 }

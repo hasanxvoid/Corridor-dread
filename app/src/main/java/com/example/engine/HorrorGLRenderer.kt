@@ -941,10 +941,10 @@ class HorrorGLRenderer(
                     android.graphics.BitmapFactory.decodeResource(context.resources, prim.material.embeddedAlbedoRes)
                 }.getOrNull()
                 if (raw != null) {
-                    val cropX = (raw.width * 0.04f).toInt().coerceAtLeast(0)
-                    val cropY = (raw.height * 0.06f).toInt().coerceAtLeast(0)
-                    val cropW = (raw.width * 0.92f).toInt().coerceIn(1, raw.width - cropX)
-                    val cropH = (raw.height * 0.62f).toInt().coerceIn(1, raw.height - cropY)
+                    val cropX = (raw.width * 0.06f).toInt().coerceAtLeast(0)
+                    val cropY = (raw.height * 0.04f).toInt().coerceAtLeast(0)
+                    val cropW = (raw.width * 0.88f).toInt().coerceIn(1, raw.width - cropX)
+                    val cropH = (raw.height * 0.82f).toInt().coerceIn(1, raw.height - cropY)
                     val cropped = android.graphics.Bitmap.createBitmap(raw, cropX, cropY, cropW, cropH)
                     val scaled = android.graphics.Bitmap.createScaledBitmap(cropped, 256, 256, true)
                     if (cropped !== raw && cropped !== scaled) cropped.recycle()
@@ -1521,7 +1521,8 @@ class HorrorGLRenderer(
 
                 if (uNightVision > 0.5) {
                     float luma = dot(litColor, vec3(0.299, 0.587, 0.114));
-                    litColor = vec3(luma * 0.28, min(1.35, luma * 1.65 + 0.08), luma * 0.34);
+                    float crisp = pow(clamp(luma * 1.18, 0.0, 1.4), 1.08);
+                    litColor = vec3(crisp * 0.18, min(1.30, crisp * 1.42 + 0.02), crisp * 0.22);
                 }
 
                 float fogFactor = clamp(exp(-pow(dist * uFogDensity, 1.45)), 0.0, 1.0);

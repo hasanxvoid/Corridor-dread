@@ -334,6 +334,10 @@ class GameSimulation(
     private var equipmentWheelOpen: Boolean = false
     private var flareFlashAlpha: Float = 0f
     private var taserFlashAlpha: Float = 0f
+    private var hitMarkerAlpha: Float = 0f
+    private var ambushCooldownTimer: Float = 0f
+    private var killsCount: Int = 0
+    private var killsTarget: Int = 0
     private var tealMistFactor: Float = 0f
     private var partyTriggered: Boolean = true
     private var beaconActivated: Boolean = false
@@ -345,6 +349,12 @@ class GameSimulation(
     private var hallucinationCooldown: Float = 0f
     private var stormDrainWhisperCooldown: Float = 0f
     private var stormDrainNearby: Boolean = false
+    var oneHitJumpscareEnabled: Boolean = true
+    @Volatile var drainPullHeld: Boolean = false
+    private var drainPullProgress: Float = 0f
+    private var drainEyeDangerTimer: Float = 2.6f
+    private var drainEyeDangerActive: Boolean = false
+    private var drainSafeCooldown: Float = 0f
     private var cctvOpen: Boolean = false
     private var cctvFeedIndex: Int = 0
     private var cctvAnomalyFeedIndex: Int = 2
@@ -524,13 +534,26 @@ class GameSimulation(
                         entity.state = KillerAiState.CREEPY_IDLE
                         entity.idleActivityLabel = creepyPartyActivityFor(kt)
                     } else if (level.levelNumber == 18 && kt == KillerType.HOLLOW_MASK) {
-                        // Master Episode 1: Michael Myers starts silently observing from the suburban hall/porch
+                        // Master Episode 1: The Pale Shape starts silently observing from the suburban hall/porch
                         entity.state = KillerAiState.OBSERVE
                         entity.observeTimer = 4.5f
+                    } else if (level.levelNumber == 28 && kt == KillerType.OLD_MARTHA) {
+                        // Chapter 28: Old Martha stands frozen humming beside the dining room key
+                        entity.state = KillerAiState.OBSERVE
+                        entity.observeTimer = 6.5f
                     }
                     killers.add(entity)
                 }
             }
+            killsCount = 0
+            killsTarget = if (gameMode == GameMode.HORROR_SHOOTER) killers.size else 0
+            hitMarkerAlpha = 0f
+            ambushCooldownTimer = 0f
+            drainPullHeld = false
+            drainPullProgress = 0f
+            drainEyeDangerTimer = 2.6f
+            drainEyeDangerActive = false
+            drainSafeCooldown = 0f
             encounterDirector.reset()
             clueEmitCooldown = 0f
             ep1StarePromptShown = false
@@ -632,11 +655,22 @@ class GameSimulation(
                 Difficulty.HARD -> 2
                 Difficulty.NIGHTMARE -> 2
             }
-            shotgunAmmo = when (difficulty) {
-                Difficulty.EASY -> 3
-                Difficulty.NORMAL -> 2
-                Difficulty.HARD -> 2
-                Difficulty.NIGHTMARE -> 1
+            shotgunAmmo = when {
+                gameMode == GameMode.HORROR_SHOOTER -> 18
+                difficulty == Difficulty.EASY -> 3
+                difficulty == Difficulty.NORMAL -> 2
+                difficulty == Difficulty.HARD -> 2
+                else -> 1
+            }
+            if (gameMode == GameMode.HORROR_SHOOTER) {
+                flareAmmo = 16
+                taserCharges = 8
+                equippedTool = EquippedTool.SHOTGUN_SALT
+            } else if (level.levelNumber == 29) {
+                shotgunAmmo = 12
+                flareAmmo = 8
+                taserCharges = 4
+                equippedTool = EquippedTool.SHOTGUN_SALT
             }
             decoyBottles = 3
             binocularsActive = false
@@ -648,6 +682,13 @@ class GameSimulation(
             lastAnnouncedZone = 0
 
             val introMsg = when {
+                gameMode == GameMode.HORROR_SHOOTER -> if (oneHitJumpscareEnabled) {
+                    "HORROR SHOOTER • $killsTarget KILLERS — SHOOT FIRST! 1 CATCH = GAME OVER!"
+                } else {
+                    "HORROR SHOOTER • $killsTarget KILLERS — AIM & FIRE GUN TO ELIMINATE!"
+                }
+                level.levelNumber == 29 -> "BLACKWOOD GRAVEYARD • ARMED! 1 CATCH = GAME OVER!"
+                level.levelNumber == 28 -> "OLD MARTHA'S HOUSE • GRAB 4 CELLAR KEYS — WATCH THE STROBE HALL!"
                 level.levelNumber in 18..27 -> "${level.title} • FIND $totalItems ${level.objectiveItemName}S!"
                 level.levelNumber == 13 -> "EPISODE 1 • HALLOWEEN COSTUME SHOP • SILENT HARLEQUIN STALKS THESE AISLES!"
                 level.levelNumber == 14 -> "EPISODE 2 • FROSTBITE MOTEL • WATCH DOOR CRACKS FOR CRIMSON KRINGLE!"
@@ -778,6 +819,7 @@ class GameSimulation(
         KillerType.JASON_VOORHEES -> "Lake Reaper sharpens his machete near the floodlights"
         KillerType.ANNABELLE -> "Porcelain Watcher rocks slowly on a porch chair"
         KillerType.SANTA_MIME -> "Crimson Kringle polishes a snowy chainsaw by the porch"
+        KillerType.OLD_MARTHA -> "Old Martha hums softly facing the corner with a fireplace poker"
     }
 
     private fun gauntletZoneForRow(gz: Int): Int = when {
@@ -924,6 +966,58 @@ class GameSimulation(
         }
     }
 
+    /** Dedicated 1-tap gun trigger for Horror Shooter mode & active weapon combat! */
+    fun fireActiveGun() {
+        synchronized(lock) {
+            if (paused || died || escaped || activeDocumentModal != null) return
+            when {
+                equippedTool == EquippedTool.SHOTGUN_SALT && shotgunAmmo > 0 -> fireShotgunLocked()
+                equippedTool == EquippedTool.FLARE_REVOLVER && flareAmmo > 0 -> fireFlareRevolverLocked()
+                equippedTool == EquippedTool.TASER && taserCharges > 0 -> fireTaserLocked()
+                shotgunAmmo > 0 -> {
+                    equippedTool = EquippedTool.SHOTGUN_SALT
+                    fireShotgunLocked()
+                }
+                flareAmmo > 0 -> {
+                    equippedTool = EquippedTool.FLARE_REVOLVER
+                    fireFlareRevolverLocked()
+                }
+                taserCharges > 0 -> {
+                    equippedTool = EquippedTool.TASER
+                    fireTaserLocked()
+                }
+                else -> {
+                    emitLocalSound(GameSoundEvent.FLASHLIGHT_CLICK)
+                    showBanner("OUT OF AMMO! GRAB SUPPLIES OR RUN!", 1.6f)
+                    publishHudLocked()
+                }
+            }
+        }
+    }
+
+    private fun applyShooterDamageLocked(target: KillerEntity, damage: Int): Boolean {
+        if (gameMode != GameMode.HORROR_SHOOTER) return false
+        target.hp -= damage
+        hitMarkerAlpha = 1.0f
+        if (target.hp <= 0) {
+            target.defeated = true
+            killsCount += 1
+            survivalScore += 300
+            shotgunAmmo = (shotgunAmmo + 2).coerceAtMost(24)
+            flareAmmo = (flareAmmo + 2).coerceAtMost(20)
+            showBanner("☠ ${target.type.displayName} ELIMINATED! ($killsCount/$killsTarget) +2 AMMO", 2.8f)
+            if (killsTarget > 0 && killsCount >= killsTarget) {
+                items.clear()
+                escaped = true
+                endingType = EscapeEndingType.SECRET_TRUTH_ENDING
+                emitLocalSound(GameSoundEvent.EXIT_UNLOCKED)
+                showBanner("ALL NIGHTMARES ELIMINATED! YOU SURVIVED!", 4.0f)
+            }
+            return true
+        }
+        return false
+    }
+
     private fun fireFlareRevolverLocked() {
         if (isHiding) {
             showBanner("LEAVE HIDING SPOT TO FIRE FLARE REVOLVER!", 1.5f)
@@ -960,11 +1054,14 @@ class GameSimulation(
                     k.siegeDoorPos = null
                     k.siegeDoorFloorPos = null
                     stunnedName = k.type.displayName
+                    applyShooterDamageLocked(k, 45)
                 }
             }
         }
-        if (stunnedName != null) {
-            showBanner("DIRECT FLARE HIT! $stunnedName STUNNED (4.5s)!", 2.5f)
+        killers.removeAll { it.defeated }
+        if (stunnedName != null && !escaped) {
+            val suffix = if (gameMode == GameMode.HORROR_SHOOTER) " ($killsCount/$killsTarget KILLS)" else " STUNNED (4.5s)!"
+            showBanner("DIRECT FLARE HIT! $stunnedName$suffix", 2.5f)
             subtitleSpeaker = "Survivor"
             subtitleText = "Got 'em with the stun flare! Run!"
             subtitleTimer = 2.4f
@@ -1009,10 +1106,12 @@ class GameSimulation(
                     k.siegeDoorPos = null
                     k.siegeDoorFloorPos = null
                     stunnedName = k.type.displayName
+                    applyShooterDamageLocked(k, 35)
                 }
             }
         }
-        if (stunnedName != null) {
+        killers.removeAll { it.defeated }
+        if (stunnedName != null && !escaped) {
             showBanner("⚡ TASER LOCK! $stunnedName STUNNED (3.2s) — QUIET ESCAPE!", 2.4f)
             subtitleSpeaker = "Survivor"
             subtitleText = "Taser connected! Keep moving quietly!"
@@ -1072,6 +1171,8 @@ class GameSimulation(
                 k.siegeDoorFloorPos = null
                 stunnedCount += 1
                 lastStunnedName = k.type.displayName
+                hitMarkerAlpha = 1.0f
+                applyShooterDamageLocked(k, 60)
             } else if (k.state != KillerAiState.STUNNED && k.state != KillerAiState.CREEPY_IDLE &&
                 dist < 22f && kotlin.math.abs(k.groundY - playerGroundY) < 5.0f
             ) {
@@ -1084,8 +1185,10 @@ class GameSimulation(
                 k.siegeDoorFloorPos = null
             }
         }
-        if (stunnedCount > 0) {
-            showBanner("BOOM! $lastStunnedName BLASTED BACK (4.2s) • GUNSHOT ECHOED!", 2.8f)
+        killers.removeAll { it.defeated }
+        if (stunnedCount > 0 && !escaped) {
+            val tag = if (gameMode == GameMode.HORROR_SHOOTER) "HIT ($killsCount/$killsTarget KILLS)" else "BLASTED BACK (4.2s) • GUNSHOT ECHOED!"
+            showBanner("BOOM! $lastStunnedName $tag", 2.8f)
             subtitleSpeaker = "Survivor"
             subtitleText = "Rock salt knocked it back! That boom drew attention — RUN!"
             subtitleTimer = 2.6f
@@ -1225,6 +1328,23 @@ class GameSimulation(
         synchronized(lock) {
             if (paused || died || escaped || isHiding || activeDocumentModal != null) return
             quickTurnRemaining += PI.toFloat()
+            // Video-style sudden hallway ambush scare when turning around quickly
+            if (ambushCooldownTimer <= 0f && gameMode != GameMode.FREE_EXPLORE && killers.isNotEmpty()) {
+                val nearest = killers.firstOrNull { it.floorIndex == playerFloor && it.state != KillerAiState.STUNNED }
+                if (nearest != null) {
+                    val dist = hypot(nearest.x - playerX, nearest.z - playerZ)
+                    if (dist > 4.2f && dist < 18f) {
+                        ambushCooldownTimer = 11.0f
+                        strobeFlashAlpha = strobeFlashAlpha.coerceAtLeast(0.45f)
+                        nightmarePurpleFactor = nightmarePurpleFactor.coerceAtLeast(0.68f)
+                        emitKillerSignatureCue(nearest.type, nearest.x, nearest.z)
+                        emitLocalSound(GameSoundEvent.CHASE_STINGER)
+                        nearest.state = KillerAiState.STALK
+                        nearest.stateTimer = 4.0f
+                        showBanner("⚠ ${nearest.type.displayName} IS RIGHT BEHIND YOU!", 2.0f)
+                    }
+                }
+            }
         }
     }
 
@@ -1671,6 +1791,23 @@ class GameSimulation(
         if (gameMode == GameMode.SURVIVAL && remaining > 0) {
             spawnSurvivalReinforcementLocked()
         }
+        // Video-style Key-Grab Snap-Awake Hook: grabbing a key snaps the nearest watching killer into a strobe sprint!
+        if (killers.isNotEmpty() && ambushCooldownTimer <= 0f && gameMode != GameMode.FREE_EXPLORE) {
+            val closest = killers.minByOrNull { hypot(it.x - playerX, it.z - playerZ) }
+            if (closest != null && hypot(closest.x - playerX, closest.z - playerZ) < 16f) {
+                closest.state = KillerAiState.CHASE
+                val pCell = worldToGrid(playerX, playerZ)
+                closest.lastKnownPlayerGrid = pCell
+                closest.lastKnownPlayerFloorGrid = FloorGridPos(playerFloor, pCell.x, pCell.z)
+                closest.chaseMemoryTimer = 7.5f
+                closest.watchingFrozenTimer = 0f
+                nightmarePurpleFactor = nightmarePurpleFactor.coerceAtLeast(0.75f)
+                strobeFlashAlpha = strobeFlashAlpha.coerceAtLeast(0.50f)
+                emitKillerSignatureCue(closest.type, closest.x, closest.z)
+                emitLocalSound(GameSoundEvent.CHASE_STINGER)
+                showBanner("⚠ ${closest.type.displayName} HEARD THE KEY — RUN!", 2.6f)
+            }
+        }
         if (remaining == 0) {
             emitLocalSound(GameSoundEvent.EXIT_UNLOCKED)
             val exitMsg = if (level.levelNumber == 11) {
@@ -1715,6 +1852,8 @@ class GameSimulation(
             if (strobeFlashAlpha > 0f) strobeFlashAlpha = (strobeFlashAlpha - effectiveDt * 2.8f).coerceAtLeast(0f)
             if (flareFlashAlpha > 0f) flareFlashAlpha = (flareFlashAlpha - effectiveDt * 2.4f).coerceAtLeast(0f)
             if (taserFlashAlpha > 0f) taserFlashAlpha = (taserFlashAlpha - effectiveDt * 3.1f).coerceAtLeast(0f)
+            if (hitMarkerAlpha > 0f) hitMarkerAlpha = (hitMarkerAlpha - effectiveDt * 3.8f).coerceAtLeast(0f)
+            if (ambushCooldownTimer > 0f) ambushCooldownTimer = (ambushCooldownTimer - effectiveDt).coerceAtLeast(0f)
             if (hurtFlashAlpha > 0f) hurtFlashAlpha = (hurtFlashAlpha - effectiveDt * 1.35f).coerceAtLeast(0f)
             if (thunderFlashAlpha > 0f) thunderFlashAlpha = (thunderFlashAlpha - effectiveDt * 2.2f).coerceAtLeast(0f)
             if (handInteractPulse > 0f) handInteractPulse = (handInteractPulse - effectiveDt * 3.8f).coerceAtLeast(0f)
@@ -1918,9 +2057,58 @@ class GameSimulation(
             val targetFovSurge = (if (isActivelySprinting) 4.2f else 0f) + (if (wasBeingChased) 3.0f else 0f)
             smoothFovSurge += (targetFovSurge - smoothFovSurge) * (dt * 6.5f).coerceAtMost(1f)
 
-            // Ep 3 Derry Rainstorm: Whispering glowing storm drain hazard + lunge alert
+            // Ep 3 Derry Rainstorm & Ch. 29: Whispering storm drain hazard + IT-style Slow Paper Boat Pull Mini-Game!
+            if (drainSafeCooldown > 0f) drainSafeCooldown = (drainSafeCooldown - dt).coerceAtLeast(0f)
             val nearestDrain = findNearestInList(stormDrains, 2.85f)
             stormDrainNearby = nearestDrain != null
+            if (nearestDrain != null && !isHiding && gameMode != GameMode.FREE_EXPLORE && items.isNotEmpty() && drainSafeCooldown <= 0f) {
+                drainEyeDangerTimer -= dt
+                if (drainEyeDangerTimer <= 0f) {
+                    drainEyeDangerActive = !drainEyeDangerActive
+                    drainEyeDangerTimer = if (drainEyeDangerActive) (1.25f + rng.nextFloat() * 0.65f) else (2.0f + rng.nextFloat() * 1.1f)
+                    if (drainEyeDangerActive) {
+                        thunderFlashAlpha = thunderFlashAlpha.coerceAtLeast(0.45f)
+                        emitLocalSound(GameSoundEvent.EERIE_WHISPER)
+                        showBanner("⚠ RED EYES IN THE DRAIN — STOP PULLING!", 1.2f)
+                    }
+                }
+                if (drainPullHeld) {
+                    if (drainEyeDangerActive) {
+                        // Careless pull while Gutter Jester stares with red eyes -> instant 1-hit drain jumpscare!
+                        drainPullHeld = false
+                        drainPullProgress = 0f
+                        jumpscareKiller = KillerType.RED_CLOWN
+                        jumpscareTimer = 1.75f
+                        jumpscareDuration = 1.75f
+                        hurtFlashAlpha = 1.0f
+                        shakeTimer = 1.0f
+                        health = 0
+                        died = true
+                        emitLocalSound(GameSoundEvent.JUMPSCARE_FATAL)
+                        showBanner("GUTTER JESTER PULLED YOU INTO THE DRAIN!", 3.2f)
+                    } else {
+                        drainPullProgress = (drainPullProgress + dt * 0.42f).coerceIn(0f, 1f)
+                        if (drainPullProgress >= 1f) {
+                            drainPullHeld = false
+                            drainPullProgress = 0f
+                            drainEyeDangerActive = false
+                            drainSafeCooldown = 5.5f
+                            val nearestBoat = items.minByOrNull { distanceToCell2D(it) }
+                            if (nearestBoat != null) {
+                                collectObjectiveItemLocked(nearestBoat)
+                                showBanner("PULLED THE PAPER BOAT FREE! RUN!", 2.8f)
+                            }
+                        }
+                    }
+                } else {
+                    drainPullProgress = (drainPullProgress - dt * 0.08f).coerceAtLeast(0f)
+                }
+            } else {
+                drainPullHeld = false
+                drainPullProgress = (drainPullProgress - dt * 0.25f).coerceAtLeast(0f)
+                drainEyeDangerActive = false
+            }
+
             if (nearestDrain != null && stormDrainWhisperCooldown <= 0f) {
                 stormDrainWhisperCooldown = 7.5f
                 val dwx = (nearestDrain.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
@@ -1928,20 +2116,8 @@ class GameSimulation(
                 emitSpatialSound(GameSoundEvent.EERIE_WHISPER, dwx, dwz)
                 thunderFlashAlpha = thunderFlashAlpha.coerceAtLeast(0.55f)
                 subtitleSpeaker = "Gutter Jester"
-                subtitleText = "We all float down here... reach for the paper boat!"
+                subtitleText = "We all float down here... reach slowly for the paper boat!"
                 subtitleTimer = 3.2f
-                val drainDist = distanceToCell2D(nearestDrain)
-                if (drainDist < 1.55f && invulnTimer <= 0f) {
-                    val clown = killers.firstOrNull { it.type == KillerType.RED_CLOWN }
-                    if (clown != null) {
-                        clown.state = KillerAiState.CHASE
-                        val pCell = worldToGrid(playerX, playerZ)
-                        clown.lastKnownPlayerGrid = pCell
-                        clown.lastKnownPlayerFloorGrid = FloorGridPos(playerFloor, pCell.x, pCell.z)
-                        clown.chaseMemoryTimer = 8.5f
-                        showBanner("IT GRABBED AT YOUR ANKLE FROM THE GUTTER — GUTTER JESTER IS RUSHING!", 2.8f)
-                    }
-                }
             }
 
             stepSplintersLocked(dt)
@@ -2190,7 +2366,8 @@ class GameSimulation(
             // Turn-Around Trap Jumpscare for Silent Stalkers behind player!
             val isSilentStalker = k.type == KillerType.SAW_MIME || k.type == KillerType.SANTA_MIME ||
                 k.type == KillerType.HOLLOW_MASK || k.type == KillerType.VALAK ||
-                k.type == KillerType.ANNABELLE || k.type == KillerType.THE_SHROUD
+                k.type == KillerType.ANNABELLE || k.type == KillerType.THE_SHROUD ||
+                k.type == KillerType.OLD_MARTHA
             if (isSilentStalker && !isHiding && hasLos && dy < 1.35f && dist in 1.35f..3.15f) {
                 if (lookDot < -0.35f) {
                     k.behindTrapArmed = true
@@ -2400,7 +2577,7 @@ class GameSimulation(
                         killerSpeedBonus = 1.28f
                     }
                 }
-                KillerType.ANNABELLE -> {
+                KillerType.ANNABELLE, KillerType.OLD_MARTHA -> {
                     // Don't Look Away rule with strict fair-relocation guarantee (never pops right in front of nose)
                     if (inPlayerView) {
                         k.watchingFrozenTimer = 0.25f
@@ -2517,7 +2694,11 @@ class GameSimulation(
                 CorridorNavigation.hasLineOfSightMultiFloor(floors, stairConnections, doors, k.floorIndex, k.x, k.z, playerFloor, playerX, playerZ)
             ) {
                 k.state = KillerAiState.ATTACK
-                k.attackWindupTimer = behavior.attackWindupSec
+                k.attackWindupTimer = if (oneHitJumpscareEnabled) {
+                    (behavior.attackWindupSec * 0.62f).coerceAtLeast(0.14f)
+                } else {
+                    behavior.attackWindupSec
+                }
                 k.lungeAmount = 1.0f
                 emitKillerSignatureCue(k.type, k.x, k.z)
             }
@@ -2627,7 +2808,7 @@ class GameSimulation(
                     if (k.attackWindupTimer <= 0f) {
                         val hitDist = hypot(playerX - k.x, playerZ - k.z)
                         val hitDy = kotlin.math.abs(playerGroundY - k.groundY)
-                        if (hitDy < 1.35f && hitDist < 1.48f && k.attackCooldown <= 0f && invulnTimer <= 0f && (!isHiding || flashlightOn) &&
+                        if (hitDy < 1.35f && hitDist < 1.68f && k.attackCooldown <= 0f && invulnTimer <= 0f && (!isHiding || flashlightOn) &&
                             CorridorNavigation.hasLineOfSightMultiFloor(floors, stairConnections, doors, k.floorIndex, k.x, k.z, playerFloor, playerX, playerZ)
                         ) {
                             if (isHiding) {
@@ -2639,9 +2820,12 @@ class GameSimulation(
                                 playerGroundY = preHideGroundY
                                 hidingCellPos = null
                             }
-                            health -= 1
-                            k.attackCooldown = 3.8f
-                            invulnTimer = 2.6f
+                            val instantFatal = oneHitJumpscareEnabled
+                            health = if (instantFatal) 0 else (health - 1)
+                            // Video-style 1-Hit Jumpscare Horror (no spam slapping!) or cooldown retreat if multi-hit enabled
+                            k.attackCooldown = 9.0f
+                            invulnTimer = 5.5f
+                            ambushCooldownTimer = 5.5f
                             hurtFlashAlpha = 1.0f
                             shakeTimer = 0.85f
                             jumpscareKiller = k.type
@@ -2653,13 +2837,28 @@ class GameSimulation(
                                 jumpscareDuration = 1.75f
                                 emitLocalSound(GameSoundEvent.JUMPSCARE_FATAL)
                             } else {
-                                jumpscareTimer = 0.72f
-                                jumpscareDuration = 0.72f
+                                jumpscareTimer = 0.78f
+                                jumpscareDuration = 0.78f
                                 stamina = 1.0f
-                                k.state = KillerAiState.RECOVER
-                                k.recoverTimer = behavior.recoverSec
+                                k.state = KillerAiState.RETREAT
+                                k.retreatTimer = 4.5f
+                                k.behindTrapArmed = true
+                                // Relocate killer out of sight when fair so they vanish after the scare!
+                                val escapeSpot = PathfinderSteering.pickFairVantageCell(
+                                    floors, playerFloor, playerCell, camFwdX, camFwdZ, 5, 9, rng
+                                )
+                                if (escapeSpot != null) {
+                                    val wx = (escapeSpot.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                                    val wz = (escapeSpot.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                                    if (encounterDirector.isFairRelocation(wx, wz, playerX, playerZ, camFwdX, camFwdZ, minSafeDist = 4.5f)) {
+                                        k.floorIndex = escapeSpot.floorIndex
+                                        k.groundY = floorBaseY(escapeSpot.floorIndex)
+                                        k.x = wx
+                                        k.z = wz
+                                    }
+                                }
                                 emitLocalSound(GameSoundEvent.PLAYER_HIT)
-                                showBanner("WOUNDED! RUN BEHIND A DOOR OR HEAL! ($health/$maxHealth HP)", 2.8f)
+                                showBanner("IT VANISHED AFTER STRIKING! BREATHE & MOVE ($health/$maxHealth HP)", 3.2f)
                             }
                             publishHudLocked()
                         } else {
@@ -3058,6 +3257,7 @@ class GameSimulation(
             KillerType.VALAK -> GameSoundEvent.KILLER_CUE_STATIC
             KillerType.JASON_VOORHEES -> GameSoundEvent.KILLER_CUE_BREATH
             KillerType.ANNABELLE -> GameSoundEvent.KILLER_CUE_MUSIC_BOX
+            KillerType.OLD_MARTHA -> GameSoundEvent.KILLER_CUE_MUSIC_BOX
         }
         emitSpatialSound(ev, wx, wz)
     }
@@ -3823,11 +4023,13 @@ class GameSimulation(
         var anySiege = false
         var siegeWarning: String? = null
 
+        var nearestKillerLabel = ""
         for (k in killers) {
             val d = hypot(hypot(k.x - playerX, k.z - playerZ), kotlin.math.abs(k.groundY - playerGroundY))
             if (d < nearestDist) {
                 nearestDist = d
                 nearestAngleDelta = normalizeAngle(atan2(k.x - playerX, k.z - playerZ) - playerYaw)
+                nearestKillerLabel = k.type.displayName
             }
             if (k.state == KillerAiState.CHASE || k.state == KillerAiState.ATTACK) chasing = true
             if (k.state == KillerAiState.DOOR_SIEGE) {
@@ -3949,8 +4151,8 @@ class GameSimulation(
                 itemsTotal = totalItems,
                 docsCollected = docsCollectedCount,
                 docsTotal = totalDocuments,
-                health = health,
-                maxHealth = maxHealth,
+                health = if (died || health <= 0) 0 else if (oneHitJumpscareEnabled) 1 else health,
+                maxHealth = if (oneHitJumpscareEnabled) 1 else maxHealth,
                 stamina = stamina,
                 isCrouching = isCrouching,
                 isJumping = !isGrounded,
@@ -4053,7 +4255,21 @@ class GameSimulation(
                 stormDrainNearby = stormDrainNearby,
                 shotgunAmmo = shotgunAmmo,
                 taserCharges = taserCharges,
-                taserFlashAlpha = taserFlashAlpha
+                taserFlashAlpha = taserFlashAlpha,
+                shooterMode = gameMode == GameMode.HORROR_SHOOTER,
+                killsCount = killsCount,
+                killsTarget = killsTarget,
+                hitMarkerAlpha = hitMarkerAlpha,
+                activeKillerHpRatio = killers.minByOrNull { hypot(it.x - playerX, it.z - playerZ) }
+                    ?.let { if (it.maxHp > 0) (it.hp.toFloat() / it.maxHp.toFloat()).coerceIn(0f, 1f) else 0f } ?: 0f,
+                ambushCooldownActive = ambushCooldownTimer > 0f,
+                nearestKillerName = nearestKillerLabel,
+                nearestKillerDistanceMeters = if (nearestKillerLabel.isNotEmpty()) (nearestDist * 1.55f).toInt().coerceAtLeast(1) else 0,
+                drainBoatActive = stormDrainNearby && !isHiding && items.isNotEmpty() && gameMode != GameMode.FREE_EXPLORE && drainSafeCooldown <= 0f,
+                drainBoatProgress = drainPullProgress,
+                drainBoatDangerEyesRed = drainEyeDangerActive,
+                oneHitJumpscareActive = oneHitJumpscareEnabled,
+                waypointAngleDelta = wpAngleDelta
             )
         )
     }

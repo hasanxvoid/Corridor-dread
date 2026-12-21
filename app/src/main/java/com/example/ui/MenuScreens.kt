@@ -47,6 +47,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
@@ -302,7 +303,7 @@ fun MainMenuScreen(
                     color = BoneWhite
                 )
                 Text(
-                    text = "COASTAL & USA HORROR • 11 KILLERS • 3RD & 1ST PERSON",
+                    text = "COASTAL & USA HORROR • 12 KILLERS • 3RD & 1ST PERSON",
                     style = MaterialTheme.typography.labelSmall,
                     color = AshGray,
                     letterSpacing = 1.5.sp
@@ -335,6 +336,91 @@ fun MainMenuScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+
+            // ICONIC USA HORROR SCENES (1-TAP VIRAL SHORT MODES — 1-HIT SUDDEN ATTACK!)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "ICONIC HORROR SCENES (1-TAP • SWIPE →)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FlickerAmber,
+                        letterSpacing = 1.2.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "1-HIT SCARE",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        color = BrightScarlet,
+                        maxLines = 1
+                    )
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val scenes = listOf(
+                        Triple(15, KillerType.RED_CLOWN, "DRAIN BOAT" to "Slow pull • red eyes = grab!"),
+                        Triple(28, KillerType.OLD_MARTHA, "GRANNY HOOK" to "Grab key • strobe chase!"),
+                        Triple(18, KillerType.HOLLOW_MASK, "SILENT STALK" to "Alley ambush • 1-hit!"),
+                        Triple(21, KillerType.STITCHED_DOLL, "DOLL AMBUSH" to "Fast tiny stalker!"),
+                        Triple(29, KillerType.SAW_MIME, "GRAVEYARD" to "4 killers • armed crypt!")
+                    )
+                    items(scenes) { (lvlNum, killer, textPair) ->
+                        val (titleTxt, subTxt) = textPair
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .width(196.dp)
+                                .height(62.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(CorridorCharcoal.copy(alpha = 0.94f))
+                                .border(1.1.dp, BloodCrimson.copy(alpha = 0.85f), RoundedCornerShape(8.dp))
+                                .clickable {
+                                    onUpdateSettings(
+                                        settings.copy(
+                                            oneHitJumpscare = true,
+                                            selectedMode = if (settings.selectedMode == GameMode.HORROR_SHOOTER) GameMode.STORY else settings.selectedMode
+                                        )
+                                    )
+                                    onSelectLevel(lvlNum)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .testTag("scene_card_$lvlNum")
+                        ) {
+                            KillerPortraitImage(
+                                killer = killer,
+                                contentDescription = titleTxt,
+                                contentScale = ContentScale.Crop,
+                                textureVersion = textureVersion,
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .border(1.dp, FlickerAmber.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = titleTxt,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp),
+                                    color = BoneWhite,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = subTxt,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.8.sp),
+                                    color = FlickerAmber,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             // 10 MAJOR SURVIVAL HORROR EPISODES (EP. 1–10 QUICK-LAUNCH STRIP)
@@ -568,11 +654,178 @@ fun MainMenuScreen(
                 Icon(Icons.Filled.PlayArrow, contentDescription = "Play Chapter 12", tint = FlickerAmber, modifier = Modifier.size(22.dp))
             }
 
-            // Game Mode Selector (All 5 Modes across two clean accessible 48dp rows)
+            // Featured USA Horror Granny Chapter 28 Card
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(62.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFF2B1038).copy(alpha = 0.94f), CorridorCharcoal.copy(alpha = 0.95f))
+                        )
+                    )
+                    .border(
+                        1.3.dp,
+                        if (progress.levelRecords[28]?.completed == true) SafeEmerald else Color(0xFFC084FC).copy(alpha = 0.90f),
+                        RoundedCornerShape(10.dp)
+                    )
+                    .clickable { onSelectLevel(28) }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .testTag("old_martha_card")
+            ) {
+                KillerPortraitImage(
+                    killer = KillerType.OLD_MARTHA,
+                    contentDescription = "Old Martha",
+                    contentScale = ContentScale.Crop,
+                    textureVersion = textureVersion,
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .border(1.dp, Color(0xFFC084FC), RoundedCornerShape(6.dp))
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "NEW • CH. 28",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                            color = VoidBlack,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFFC084FC))
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                        Text(
+                            text = "AMBUSH • MANNEQUIN HALL",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                            color = FlickerAmber
+                        )
+                    }
+                    Text(
+                        text = "OLD MARTHA'S HOUSE (GRANNY)",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.sp),
+                        color = BoneWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(Icons.Filled.PlayArrow, contentDescription = "Play Chapter 28", tint = Color(0xFFC084FC), modifier = Modifier.size(22.dp))
+            }
+
+            // Featured USA Graveyard & Crypt Chapter 29 Card (Halloween + IT + Harlequin + Granny)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(62.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFF0E1D2E).copy(alpha = 0.95f), CorridorCharcoal.copy(alpha = 0.96f))
+                        )
+                    )
+                    .border(
+                        1.3.dp,
+                        if (progress.levelRecords[29]?.completed == true) SafeEmerald else Color(0xFF5CE1E6).copy(alpha = 0.88f),
+                        RoundedCornerShape(10.dp)
+                    )
+                    .clickable { onSelectLevel(29) }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .testTag("graveyard_crypt_card")
+            ) {
+                KillerPortraitImage(
+                    killer = KillerType.RED_CLOWN,
+                    contentDescription = "Blackwood Graveyard",
+                    contentScale = ContentScale.Crop,
+                    textureVersion = textureVersion,
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .border(1.dp, Color(0xFF5CE1E6), RoundedCornerShape(6.dp))
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "NEW • CH. 29",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                            color = VoidBlack,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF5CE1E6))
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                        Text(
+                            text = "GRAVEYARD • BALLOON • CRYPT",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                            color = FlickerAmber
+                        )
+                    }
+                    Text(
+                        text = "BLACKWOOD GRAVEYARD (4 KILLERS)",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.sp),
+                        color = BoneWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(Icons.Filled.PlayArrow, contentDescription = "Play Chapter 29", tint = Color(0xFF5CE1E6), modifier = Modifier.size(22.dp))
+            }
+
+            // 1-Tap Gun Shooter Quick Launch Card (so players never miss shooting mode!)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(BloodCrimson.copy(alpha = 0.94f), Color(0xFF38090C).copy(alpha = 0.96f))
+                        )
+                    )
+                    .border(1.4.dp, FlickerAmber, RoundedCornerShape(10.dp))
+                    .clickable {
+                        onUpdateSettings(settings.copy(selectedMode = GameMode.HORROR_SHOOTER))
+                        onSelectLevel(29)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .testTag("quick_shooter_card")
+            ) {
+                Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = FlickerAmber, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "PLAY GUN SHOOTER • KILL ALL HORRORS",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.5.sp),
+                        color = BoneWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Loaded Shotgun + Flare + Taser • Graveyard Arena",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                        color = FlickerAmber,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(Icons.Filled.PlayArrow, contentDescription = "Launch Gun Shooter", tint = FlickerAmber, modifier = Modifier.size(22.dp))
+            }
+
+            // Game Mode Selector (All 6 Modes across two clean accessible 48dp rows)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("GAME MODE", style = MaterialTheme.typography.labelSmall, color = FlickerAmber, letterSpacing = 1.5.sp)
                 val row1 = listOf(GameMode.STORY, GameMode.SURVIVAL, GameMode.CUSTOM_NIGHTMARE)
-                val row2 = listOf(GameMode.NIGHTMARE, GameMode.FREE_EXPLORE)
+                val row2 = listOf(GameMode.NIGHTMARE, GameMode.FREE_EXPLORE, GameMode.HORROR_SHOOTER)
                 for (rowModes in listOf(row1, row2)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -586,6 +839,7 @@ fun MainMenuScreen(
                                 GameMode.CUSTOM_NIGHTMARE -> "CUSTOM (1-5)"
                                 GameMode.NIGHTMARE -> "NIGHTMARE"
                                 GameMode.FREE_EXPLORE -> "FREE EXPLORE"
+                                GameMode.HORROR_SHOOTER -> "SHOOTER"
                             }
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -711,7 +965,7 @@ fun MainMenuScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "11 NIGHTMARE KILLERS (SWIPE →)",
+                        text = "12 NIGHTMARE KILLERS (SWIPE →)",
                         style = MaterialTheme.typography.labelSmall,
                         color = FlickerAmber,
                         letterSpacing = 1.2.sp,
@@ -1134,7 +1388,7 @@ fun StalkerDossierScreen(
                 }
                 Spacer(Modifier.width(4.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("11 KILLERS & CUSTOM LAB", style = MaterialTheme.typography.headlineSmall, color = BoneWhite)
+                    Text("12 KILLERS & CUSTOM LAB", style = MaterialTheme.typography.headlineSmall, color = BoneWhite)
                     Text(
                         "Custom Nightmare (${settings.customKillerRoster.size}/5 active) • Upload your own 3D killer photos",
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp),
@@ -1169,6 +1423,7 @@ fun StalkerDossierScreen(
                     KillerType.SAW_MIME -> 26
                     KillerType.SANTA_MIME -> 14
                     KillerType.ANNABELLE -> 8
+                    KillerType.OLD_MARTHA -> 28
                 }
 
                 Card(
@@ -1327,6 +1582,7 @@ fun StalkerDossierScreen(
                                     KillerType.SAW_MIME -> "HUNT IN EPISODE 9 • UNPREDICTABLE"
                                     KillerType.SANTA_MIME -> "HUNT IN FROSTBITE MOTEL (CH. 14)"
                                     KillerType.ANNABELLE -> "HUNT IN NIGHTMARE HOLLOW (CH. 8)"
+                                    KillerType.OLD_MARTHA -> "HUNT IN OLD MARTHA'S HOUSE (CH. 28)"
                                 },
                                 style = MaterialTheme.typography.labelLarge
                             )
@@ -1527,6 +1783,13 @@ fun SettingsScreen(
                 onValueChange = { onUpdate(settings.copy(controlScale = it)) }
             )
 
+            SettingToggleRow(
+                title = "1-HIT JUMPSCARE (VIDEO STYLE)",
+                subtitle = "One sudden killer grab = instant scream & Game Over (disable for multi-hit)",
+                checked = settings.oneHitJumpscare,
+                onCheckedChange = { onUpdate(settings.copy(oneHitJumpscare = it)) },
+                tag = "toggle_one_hit"
+            )
             SettingToggleRow(
                 title = "SUBTITLES & POPUP TEXT",
                 subtitle = "Hide story captions & killer alerts for a clean full-screen horror view",

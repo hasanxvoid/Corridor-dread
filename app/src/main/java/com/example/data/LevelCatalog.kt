@@ -1065,6 +1065,106 @@ object LevelCatalog {
                     body = "Silent Harlequin controls the mall shutters, Gutter Jester haunts the subway tiles, and Crimson Kringle stalks the motel wing. Only 4 Master Badges unlock the interstate gate."
                 )
             )
+        ),
+        // CHAPTER 28: OLD MARTHA'S HOUSE — USA Horror Granny with Look-Away & Key-Grab Ambush + Mannequin Hallway!
+        LevelConfig(
+            levelNumber = 28,
+            title = "CH. 28 • OLD MARTHA'S HOUSE",
+            subtitle = "Nightgown Granny • Key-Grab Ambush & Strobe Hall",
+            locationBanner = "MARTHA'S FARMHOUSE • BLACKWOOD, USA",
+            theme = CorridorTheme.NIGHT_SHIFT_HOSPITAL,
+            primaryKiller = KillerType.OLD_MARTHA,
+            killers = listOf(KillerType.OLD_MARTHA),
+            objectiveItemName = "CELLAR KEY",
+            difficultyLabel = "GRANNY HORROR",
+            briefing = "Old Martha stands motionless facing the dim farmhouse walls, humming softly beside hanging Cellar Keys. The instant you grab a key or turn your back, she snaps awake and sprints through the strobe-lit mannequin corridor!",
+            gridRows = listOf(
+                "#################",
+                "#P..L..H#I.L...Q#",
+                "#.#.###D#D###.#.#",
+                "#.#..C..L..N#.#.#",
+                "#.###D#####D###.#",
+                "#L..#..###..#..L#",
+                "#H.#.#D.Q.D#.#.U#",
+                "#..L....I....L..#",
+                "#D######D######D#",
+                "#L..I...K...I..L#",
+                "#.##.#D#.#D#.##.#",
+                "#..G#...E...#N.B#",
+                "#################"
+            ),
+            roomZones = listOf(
+                RoomZone("PARLOR & PORCH", 1, 7, 1, 4),
+                RoomZone("DINING ROOM", 8, 15, 1, 4),
+                RoomZone("MANNEQUIN HALLWAY", 1, 15, 5, 8),
+                RoomZone("CELLAR EXIT WING", 1, 15, 9, 11)
+            ),
+            documents = listOf(
+                LoreDocument(
+                    id = "doc_ch28_1",
+                    chapterNumber = 28,
+                    title = "Martha's Parlor Warning",
+                    location = "Dining Room",
+                    body = "If she stands facing the wall humming softly, grab the hanging key silently and sprint straight out — DO NOT look back down the purple strobe hall!"
+                ),
+                LoreDocument(
+                    id = "doc_ch28_2",
+                    chapterNumber = 28,
+                    title = "Farmhouse Cellar Note",
+                    location = "Cellar Exit Wing",
+                    body = "She only strikes once before retreating into the shadows to set another trap. Keep moving, slam doors behind you, and weave past the mannequins."
+                )
+            )
+        ),
+        // CHAPTER 29: BLACKWOOD GRAVEYARD & CRYPT — Midnight USA Cemetery with Halloween, IT, Harlequin & Granny horrors!
+        LevelConfig(
+            levelNumber = 29,
+            title = "CH. 29 • BLACKWOOD GRAVEYARD",
+            subtitle = "Ancient Crypt • Red Balloons, Storm Drains & Ambush",
+            locationBanner = "BLACKWOOD CEMETERY • MIDNIGHT, USA",
+            theme = CorridorTheme.CEMETERY,
+            primaryKiller = KillerType.SAW_MIME,
+            killers = listOf(KillerType.SAW_MIME, KillerType.RED_CLOWN, KillerType.HOLLOW_MASK, KillerType.OLD_MARTHA),
+            objectiveItemName = "CRYPT RELIC",
+            difficultyLabel = "USA CROSSOVER",
+            briefing = "Midnight fog blankets the ruined American graveyard. Red balloons drift beside cracked storm drains and broken ancient statues while Harlequin, Gutter Jester, The Pale Shape, and Old Martha lurk behind every crypt door. You start armed — shoot to survive or collect all 4 Crypt Relics!",
+            gridRows = listOf(
+                "#################",
+                "#P..L..H#I.B..Q.#",
+                "#.#.###D#D###.#.#",
+                "#.#.W..L...N#.#.#",
+                "#.###D#####D###.#",
+                "#L..#..Q.#..#..L#",
+                "#H.#.#D.I.D#.#.U#",
+                "#..B..#.K.#..Q..#",
+                "#D######D######D#",
+                "#L..I..K.K..I..L#",
+                "#.##.#D#.#D#.##.#",
+                "#..G#..W.E..#N.C#",
+                "#################"
+            ),
+            roomZones = listOf(
+                RoomZone("IRON CEMETERY GATE", 1, 7, 1, 4),
+                RoomZone("RED BALLOON LANE", 8, 15, 1, 4),
+                RoomZone("BROKEN STATUE CRYPT", 1, 15, 5, 8),
+                RoomZone("ANCIENT TOMB EXIT", 1, 15, 9, 11)
+            ),
+            documents = listOf(
+                LoreDocument(
+                    id = "doc_ch29_1",
+                    chapterNumber = 29,
+                    title = "Gravekeeper's Midnight Log",
+                    location = "Red Balloon Lane",
+                    body = "Never walk near the glowing storm drain when the fog turns violet. The statues move when your flashlight blinks off — keep your finger on the trigger."
+                ),
+                LoreDocument(
+                    id = "doc_ch29_2",
+                    chapterNumber = 29,
+                    title = "Cracked Headstone Inscription",
+                    location = "Ancient Tomb Exit",
+                    body = "Four relics seal the outer crypt gate. One blast of rock salt sends them staggering back into the graves — make every shell count."
+                )
+            )
         )
     ) + MasterEpisodesCatalog.episodes
 

@@ -46,12 +46,13 @@ object ProceduralRigFactory {
             KillerType.JASON_VOORHEES, KillerType.LEATHERFACE -> 1.07f
             KillerType.HOLLOW_MASK, KillerType.RED_CLOWN, KillerType.SAW_MIME, KillerType.SANTA_MIME -> 1.04f
             KillerType.VALAK -> 1.03f
+            KillerType.OLD_MARTHA -> 0.94f
             else -> 1.00f
         }
         val headScaleMult = if (isDoll) 1.32f else 1.0f
         val shoulderWidth = when (killer) {
             KillerType.JASON_VOORHEES, KillerType.LEATHERFACE, KillerType.HOLLOW_MASK -> 0.24f * scale
-            KillerType.VALAK, KillerType.ANNABELLE -> 0.18f * scale
+            KillerType.VALAK, KillerType.ANNABELLE, KillerType.OLD_MARTHA -> 0.18f * scale
             else -> 0.21f * scale
         }
 
@@ -145,6 +146,13 @@ object ProceduralRigFactory {
                 hairMat = PbrMaterialDef("annabelle_hair", PbrMaterialKind.CLOTH_DARK, 0.38f, 0.18f, 0.10f, 0.02f, 0.74f)
                 accentMat = PbrMaterialDef("annabelle_sash", PbrMaterialKind.CLOTH_CLOWN, 0.64f, 0.08f, 0.12f, 0.04f, 0.56f)
             }
+            KillerType.OLD_MARTHA -> {
+                skinMat = PbrMaterialDef("martha_face", PbrMaterialKind.SKIN_PALE, 0.80f, 0.74f, 0.68f, 0.02f, 0.62f)
+                coatMat = PbrMaterialDef("martha_nightgown", PbrMaterialKind.CLOTH_CLOWN, 0.74f, 0.70f, 0.62f, 0.02f, 0.86f)
+                pantsMat = coatMat
+                hairMat = PbrMaterialDef("martha_hair", PbrMaterialKind.CLOTH_DARK, 0.58f, 0.58f, 0.60f, 0.01f, 0.88f)
+                accentMat = PbrMaterialDef("martha_shawl", PbrMaterialKind.CLOTH_DARK, 0.20f, 0.20f, 0.22f, 0.02f, 0.90f)
+            }
         }
 
         // Build Body Volumes
@@ -160,8 +168,8 @@ object ProceduralRigFactory {
         val wy = layout.worldY
         val wx = layout.worldX
 
-        // Torso & Pelvis (smooth anatomical taper)
-        if (killer == KillerType.VALAK || killer == KillerType.THE_SHROUD || killer == KillerType.ANNABELLE) {
+        // Torso & Pelvis (smooth anatomical taper with rounded pelvis & shoulder caps)
+        if (killer == KillerType.VALAK || killer == KillerType.THE_SHROUD || killer == KillerType.ANNABELLE || killer == KillerType.OLD_MARTHA) {
             // Flowing 3D flared robe / gown from chest down near ankles
             addCylinderSegment(bodyMesh, 0f, wy[B_SHIN_L] + 0.08f * scale, 0f, 0.32f * scale, 0f, wy[B_PELVIS], 0f, 0.20f * scale, B_PELVIS, B_SPINE, 12)
             addCylinderSegment(bodyMesh, 0f, wy[B_PELVIS], 0f, 0.20f * scale, 0f, wy[B_CHEST], 0f, 0.18f * scale, B_SPINE, B_CHEST, 12)
@@ -169,6 +177,10 @@ object ProceduralRigFactory {
             addCylinderSegment(limbMesh, 0f, wy[B_PELVIS] - 0.05f * scale, 0f, 0.16f * scale, 0f, wy[B_SPINE], 0f, 0.15f * scale, B_PELVIS, B_SPINE, 10)
             addCylinderSegment(bodyMesh, 0f, wy[B_SPINE] - 0.02f * scale, 0f, 0.16f * scale, 0f, wy[B_CHEST] + 0.04f * scale, 0f, 0.21f * scale, B_SPINE, B_CHEST, 10)
         }
+        // Rounded shoulder caps so torso-to-arm joints look natural and volumetric
+        addEllipsoid(bodyMesh, 0f, wy[B_CHEST] + 0.03f * scale, 0f, shoulderWidth * 0.96f, 0.075f * scale, 0.135f * scale, B_CHEST, 10, 6)
+        addEllipsoid(bodyMesh, wx[B_ARM_L], wy[B_ARM_L], 0f, 0.074f * scale, 0.074f * scale, 0.074f * scale, B_ARM_L, 8, 6)
+        addEllipsoid(bodyMesh, wx[B_ARM_R], wy[B_ARM_R], 0f, 0.074f * scale, 0.074f * scale, 0.074f * scale, B_ARM_R, 8, 6)
 
         // Legs & Boots (even under robes so shadows/ground contact work cleanly)
         buildLeg(limbMesh, accentMesh, wx[B_THIGH_L], wy[B_THIGH_L], wy[B_SHIN_L], wy[B_FOOT_L], scale, B_THIGH_L, B_SHIN_L, B_FOOT_L)
@@ -198,8 +210,8 @@ object ProceduralRigFactory {
                     kind = PbrMaterialKind.MASK_LATEX,
                     baseColorR = 1f, baseColorG = 1f, baseColorB = 1f,
                     metallic = 0.03f,
-                    roughness = 0.56f,
-                    emissiveBoost = 0.10f,
+                    roughness = 0.50f,
+                    emissiveBoost = 0.24f,
                     embeddedAlbedoRes = killer.portraitRes,
                     clampTexture = true
                 )
@@ -207,15 +219,15 @@ object ProceduralRigFactory {
         } else null
 
         if (facePlateMesh != null) {
-            val plateZOffset = if (killer == KillerType.JASON_VOORHEES) headRz * 0.24f else headRz * 0.14f
+            val plateZOffset = if (killer == KillerType.JASON_VOORHEES) headRz * 0.22f else headRz * 0.16f
             addCurvedFacePlate(
                 out = facePlateMesh,
                 cx = 0f,
                 cy = hcY + headRy * 0.02f,
                 cz = plateZOffset,
-                rx = headRx * 1.04f,
-                ry = headRy * 1.08f,
-                rz = headRz * 1.04f,
+                rx = headRx * 1.07f,
+                ry = headRy * 1.12f,
+                rz = headRz * 1.06f,
                 bone = B_HEAD,
                 cols = 8,
                 rows = 8
@@ -245,10 +257,12 @@ object ProceduralRigFactory {
                 addBoxToBone(weaponMesh, handRx - 0.015f, handRy - 0.02f, 0.02f, handRx + 0.015f, handRy + 0.02f, 0.34f * scale, B_FORE_R)
             }
             KillerType.JASON_VOORHEES -> {
-                // Curved hockey mask plate + red chevrons + long heavy machete
-                addEllipsoid(faceMesh, 0f, hcY, headRz * 0.18f, headRx * 1.04f, headRy * 1.04f, headRz * 0.96f, B_HEAD, 10, 6)
+                // Curved hockey mask backing + red chevrons (keep photo face plate unoccluded!) + heavy machete
+                if (!hasPhotoFace) {
+                    addEllipsoid(faceMesh, 0f, hcY, headRz * 0.18f, headRx * 1.04f, headRy * 1.04f, headRz * 0.96f, B_HEAD, 10, 6)
+                    addBoxToBone(accentMesh, -0.022f, hcY + headRy * 0.36f, headRz * 0.98f, 0.022f, hcY + headRy * 0.56f, headRz * 1.04f, B_HEAD)
+                }
                 addEllipsoid(hairMesh, 0f, hcY + headRy * 0.12f, -headRz * 0.22f, headRx * 1.01f, headRy * 0.95f, headRz * 0.92f, B_HEAD, 8, 6)
-                addBoxToBone(accentMesh, -0.022f, hcY + headRy * 0.36f, headRz * 0.98f, 0.022f, hcY + headRy * 0.56f, headRz * 1.04f, B_HEAD)
                 addBoxToBone(weaponMesh, handRx - 0.014f, handRy - 0.03f, 0.02f, handRx + 0.014f, handRy + 0.04f, 0.62f * scale, B_FORE_R)
             }
             KillerType.FURNACE_CLAW -> {
@@ -304,9 +318,9 @@ object ProceduralRigFactory {
                 if (!hasPhotoFace) {
                     addEllipsoid(cavityMesh, 0f, hcY - headRy * 0.02f, headRz * 1.12f, headRx * 0.16f, headRx * 0.16f, headRx * 0.16f, B_HEAD, 6, 4)
                 }
-                addCylinderSegment(limbMesh, 0f, wy[B_NECK] - 0.02f, 0f, 0.21f * scale, 0f, wy[B_NECK] + 0.05f, 0f, 0.19f * scale, B_CHEST, B_NECK, 12)
+                addCylinderSegment(limbMesh, 0f, wy[B_NECK] - 0.02f, 0f, 0.155f * scale, 0f, wy[B_NECK] + 0.04f, 0f, 0.145f * scale, B_CHEST, B_NECK, 12)
                 for (pi in 0..2) {
-                    addEllipsoid(hairMesh, 0f, wy[B_CHEST] - (0.04f + pi * 0.10f) * scale, 0.19f * scale, 0.035f * scale, 0.035f * scale, 0.035f * scale, B_CHEST, 6, 4)
+                    addEllipsoid(hairMesh, 0f, wy[B_CHEST] - (0.04f + pi * 0.10f) * scale, 0.19f * scale, 0.032f * scale, 0.032f * scale, 0.032f * scale, B_CHEST, 6, 4)
                 }
                 // 3D Hacksaw bow + serrated steel blade
                 addBoxToBone(accentMesh, handRx - 0.015f, handRy + 0.04f, 0.02f, handRx + 0.015f, handRy + 0.07f, 0.46f * scale, B_FORE_R)
@@ -329,6 +343,14 @@ object ProceduralRigFactory {
                 addEllipsoid(hairMesh, -headRx * 1.04f, hcY - headRy * 0.15f, -0.02f, headRx * 0.34f, headRy * 0.92f, headRz * 0.42f, B_HEAD, 6, 5)
                 addEllipsoid(hairMesh, headRx * 1.04f, hcY - headRy * 0.15f, -0.02f, headRx * 0.34f, headRy * 0.92f, headRz * 0.42f, B_HEAD, 6, 5)
                 addCylinderSegment(accentMesh, 0f, wy[B_SPINE] - 0.04f * scale, 0f, 0.18f * scale, 0f, wy[B_SPINE] + 0.05f * scale, 0f, 0.17f * scale, B_SPINE, B_SPINE, 10)
+            }
+            KillerType.OLD_MARTHA -> {
+                // Wispy grey hair bun + frayed knit shawl across shoulders + rusted fireplace poker
+                addEllipsoid(hairMesh, 0f, hcY + headRy * 0.26f, -headRz * 0.22f, headRx * 1.12f, headRy * 0.86f, headRz * 1.05f, B_HEAD, 8, 6)
+                addEllipsoid(hairMesh, 0f, hcY + headRy * 0.06f, -headRz * 1.06f, headRx * 0.52f, headRx * 0.46f, headRx * 0.44f, B_HEAD, 6, 5)
+                addCylinderSegment(accentMesh, 0f, wy[B_SPINE] + 0.08f * scale, 0f, 0.26f * scale, 0f, wy[B_NECK] - 0.01f * scale, 0f, 0.22f * scale, B_CHEST, B_NECK, 12)
+                addCylinderSegment(weaponMesh, handRx, handRy, 0f, 0.014f * scale, handRx + 0.02f, handRy - 0.06f, 0.68f * scale, 0.012f * scale, B_FORE_R, B_FORE_R, 6)
+                addBoxToBone(weaponMesh, handRx - 0.025f, handRy - 0.07f, 0.62f * scale, handRx + 0.045f, handRy + 0.01f, 0.72f * scale, B_FORE_R)
             }
         }
 
@@ -371,6 +393,10 @@ object ProceduralRigFactory {
         addCylinderSegment(pantsMesh, 0f, wy[B_PELVIS] - 0.04f * scale, 0f, 0.15f * scale, 0f, wy[B_SPINE], 0f, 0.135f * scale, B_PELVIS, B_SPINE, 10)
         addCylinderSegment(beltMesh, 0f, wy[B_SPINE] - 0.04f * scale, 0f, 0.155f * scale, 0f, wy[B_SPINE] + 0.03f * scale, 0f, 0.155f * scale, B_PELVIS, B_SPINE, 10)
         addCylinderSegment(jacketMesh, 0f, wy[B_SPINE] + 0.01f * scale, 0f, 0.145f * scale, 0f, wy[B_CHEST] + 0.04f * scale, 0f, 0.185f * scale, B_SPINE, B_CHEST, 10)
+        // Smooth rounded shoulder caps for the 3rd-person survivor rig
+        addEllipsoid(jacketMesh, 0f, wy[B_CHEST] + 0.03f * scale, 0f, 0.185f * scale, 0.070f * scale, 0.125f * scale, B_CHEST, 10, 6)
+        addEllipsoid(jacketMesh, wx[B_ARM_L], wy[B_ARM_L], 0f, 0.068f * scale, 0.068f * scale, 0.068f * scale, B_ARM_L, 8, 6)
+        addEllipsoid(jacketMesh, wx[B_ARM_R], wy[B_ARM_R], 0f, 0.068f * scale, 0.068f * scale, 0.068f * scale, B_ARM_R, 8, 6)
 
         buildLeg(pantsMesh, beltMesh, wx[B_THIGH_L], wy[B_THIGH_L], wy[B_SHIN_L], wy[B_FOOT_L], scale, B_THIGH_L, B_SHIN_L, B_FOOT_L)
         buildLeg(pantsMesh, beltMesh, wx[B_THIGH_R], wy[B_THIGH_R], wy[B_SHIN_R], wy[B_FOOT_R], scale, B_THIGH_R, B_SHIN_R, B_FOOT_R)
@@ -382,10 +408,15 @@ object ProceduralRigFactory {
         addCylinderSegment(skinMesh, 0f, wy[B_NECK] - 0.02f * scale, 0f, 0.048f * scale, 0f, wy[B_HEAD] + 0.02f * scale, 0f, 0.046f * scale, B_NECK, B_HEAD, 8)
         val hcY = wy[B_HEAD] + 0.11f * scale
         addEllipsoid(skinMesh, 0f, hcY, 0f, 0.095f * scale, 0.118f * scale, 0.105f * scale, B_HEAD, 10, 7)
-        addEllipsoid(hairMesh, 0f, hcY + 0.03f * scale, -0.015f * scale, 0.103f * scale, 0.102f * scale, 0.110f * scale, B_HEAD, 10, 6)
+        // Richer layered hair wrapping crown & back of head + jacket collar so 3rd-person view looks lifelike
+        addEllipsoid(hairMesh, 0f, hcY + 0.035f * scale, -0.018f * scale, 0.106f * scale, 0.108f * scale, 0.114f * scale, B_HEAD, 10, 6)
+        addCylinderSegment(jacketMesh, 0f, wy[B_NECK] - 0.035f * scale, 0f, 0.088f * scale, 0f, wy[B_NECK] + 0.025f * scale, 0f, 0.072f * scale, B_CHEST, B_NECK, 10)
         if (gender == ProtagonistGender.FEMALE) {
+            addEllipsoid(hairMesh, 0f, hcY - 0.04f * scale, -0.068f * scale, 0.095f * scale, 0.135f * scale, 0.068f * scale, B_HEAD, 9, 6)
             addEllipsoid(hairMesh, -0.085f * scale, hcY + 0.10f * scale, -0.055f * scale, 0.052f * scale, 0.052f * scale, 0.052f * scale, B_HEAD, 7, 5)
             addEllipsoid(hairMesh, 0.085f * scale, hcY + 0.10f * scale, -0.055f * scale, 0.052f * scale, 0.052f * scale, 0.052f * scale, B_HEAD, 7, 5)
+        } else {
+            addEllipsoid(hairMesh, 0f, hcY + 0.01f * scale, -0.058f * scale, 0.092f * scale, 0.085f * scale, 0.062f * scale, B_HEAD, 8, 5)
         }
 
         // Tactical 3D flashlight gripped in right hand
@@ -420,6 +451,7 @@ object ProceduralRigFactory {
         KillerType.SANTA_MIME -> "bloody_santa_art.glb"
         KillerType.LEATHERFACE -> "leatherface.glb"
         KillerType.ANNABELLE -> "annabelle.glb"
+        KillerType.OLD_MARTHA -> "old_martha.glb"
     }
 
     private fun createHumanoidSkeleton(scale: Float, shoulderX: Float): SkeletonLayout {
@@ -611,8 +643,9 @@ object ProceduralRigFactory {
                 val b = grid[st + 1][sl]
                 val c = grid[st + 1][sl + 1]
                 val d = grid[st][sl + 1]
-                out.addTri(a, b, c)
-                out.addTri(a, c, d)
+                // Outward-facing CCW winding so back-face culling keeps outer surface solid
+                out.addTri(a, c, b)
+                out.addTri(a, d, c)
             }
         }
     }

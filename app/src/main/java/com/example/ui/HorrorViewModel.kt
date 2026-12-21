@@ -105,6 +105,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
         simulation.lookSensitivity = s.lookSensitivity
         simulation.brightnessBoost = s.brightnessBoost
         simulation.graphicsQuality = s.graphicsQuality
+        simulation.oneHitJumpscareEnabled = s.oneHitJumpscare
     }
 
     fun playUiClick() {
@@ -152,6 +153,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
         recordedCurrentEnd = false
         voiceEngine.stopSpeaking()
         val s = _uiState.value.settings
+        applySettingsToEngines(s)
         val lvl = LevelCatalog.getLevel(levelNumber)
         simulation.loadLevel(
             levelNumber = levelNumber,
@@ -230,6 +232,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
         recordedCurrentEnd = false
         voiceEngine.stopSpeaking()
         val s = _uiState.value.settings
+        applySettingsToEngines(s)
         val lvlNum = _uiState.value.activeLevelNumber
         val lvl = LevelCatalog.getLevel(lvlNum)
         simulation.loadLevel(
