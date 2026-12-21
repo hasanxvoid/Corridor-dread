@@ -111,7 +111,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.runtime.mutableStateOf
 import com.example.data.CameraMode
+import com.example.data.Difficulty
 import com.example.data.EquippedTool
 import com.example.data.GameMode
 import com.example.data.GameSettings
@@ -165,6 +167,7 @@ fun GamePlayScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val btnScale = state.settings.controlScale.coerceIn(0.85f, 1.15f)
+    var quickDrawerOpen by remember { mutableStateOf(false) }
 
     BackHandler {
         when {
@@ -802,33 +805,57 @@ fun GamePlayScreen(
                                 horizontalAlignment = Alignment.End,
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
+                                if (quickDrawerOpen) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        TactileCircleButton(
+                                            icon = Icons.Filled.Videocam,
+                                            label = hud.cameraMode.shortLabel,
+                                            active = hud.cameraMode == CameraMode.THIRD_PERSON,
+                                            accentColor = Color(0xFF5CE1E6),
+                                            sizeDp = 48,
+                                            onClick = { simulation.toggleCameraMode() },
+                                            tag = "camera_toggle_button"
+                                        )
+                                        TactileCircleButton(
+                                            icon = Icons.Filled.GridView,
+                                            label = "WHEEL",
+                                            active = hud.equipmentWheelOpen,
+                                            accentColor = Color(0xFF5CE1E6),
+                                            sizeDp = 48,
+                                            onClick = { simulation.toggleEquipmentWheel() },
+                                            tag = "equipment_wheel_button"
+                                        )
+                                        TactileCircleButton(
+                                            icon = Icons.Filled.NightlightRound,
+                                            label = "NV",
+                                            active = hud.nightVisionOn,
+                                            accentColor = SafeEmerald,
+                                            sizeDp = 48,
+                                            onClick = { simulation.toggleNightVision() },
+                                            tag = "night_vision_button"
+                                        )
+                                        if (!hud.oneHitJumpscareActive && hud.medkitsHeld > 0) {
+                                            InventorySlotButton(
+                                                icon = Icons.Filled.MedicalServices,
+                                                label = "HEAL",
+                                                count = hud.medkitsHeld,
+                                                accentColor = SafeEmerald,
+                                                enabled = hud.health < hud.maxHealth,
+                                                onClick = { simulation.useMedkit() },
+                                                tag = "use_medkit_button"
+                                            )
+                                        }
+                                    }
+                                }
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     TactileCircleButton(
-                                        icon = Icons.Filled.Videocam,
-                                        label = hud.cameraMode.shortLabel,
-                                        active = hud.cameraMode == CameraMode.THIRD_PERSON,
-                                        accentColor = Color(0xFF5CE1E6),
-                                        sizeDp = 48,
-                                        onClick = { simulation.toggleCameraMode() },
-                                        tag = "camera_toggle_button"
-                                    )
-                                    TactileCircleButton(
                                         icon = Icons.Filled.GridView,
-                                        label = "WHEEL",
-                                        active = hud.equipmentWheelOpen,
+                                        label = if (quickDrawerOpen) "HIDE" else "TOOLS",
+                                        active = quickDrawerOpen,
                                         accentColor = Color(0xFF5CE1E6),
                                         sizeDp = 48,
-                                        onClick = { simulation.toggleEquipmentWheel() },
-                                        tag = "equipment_wheel_button"
-                                    )
-                                    InventorySlotButton(
-                                        icon = Icons.Filled.MedicalServices,
-                                        label = "HEAL",
-                                        count = hud.medkitsHeld,
-                                        accentColor = SafeEmerald,
-                                        enabled = hud.medkitsHeld > 0 && hud.health < hud.maxHealth,
-                                        onClick = { simulation.useMedkit() },
-                                        tag = "use_medkit_button"
+                                        onClick = { quickDrawerOpen = !quickDrawerOpen },
+                                        tag = "quick_drawer_button"
                                     )
                                     InventorySlotButton(
                                         icon = Icons.Filled.LocalFireDepartment,
@@ -839,23 +866,13 @@ fun GamePlayScreen(
                                         onClick = { simulation.throwDecoyFlare() },
                                         tag = "throw_flare_button"
                                     )
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    TactileCircleButton(
-                                        icon = Icons.Filled.NightlightRound,
-                                        label = "NV",
-                                        active = hud.nightVisionOn,
-                                        accentColor = SafeEmerald,
-                                        sizeDp = 48,
-                                        onClick = { simulation.toggleNightVision() },
-                                        tag = "night_vision_button"
-                                    )
                                     val strobeReady = hud.strobeCooldown <= 0.05f && !hud.isHiding
+                                    val strobeUrgent = strobeReady && hud.nearestKillerDistance < 10.0f
                                     TactileCircleButton(
                                         icon = Icons.Filled.Bolt,
                                         label = if (hud.strobeCooldown > 0.1f) "${hud.strobeCooldown.toInt() + 1}s" else "STROBE",
                                         active = strobeReady,
-                                        accentColor = FlickerAmber,
+                                        accentColor = if (strobeUrgent) BrightScarlet else FlickerAmber,
                                         sizeDp = 48,
                                         onClick = { simulation.triggerStrobeBurst() },
                                         tag = "strobe_button"
@@ -891,15 +908,15 @@ fun GamePlayScreen(
                                     ) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Icon(
-                                                imageVector = Icons.Filled.GpsFixed,
-                                                contentDescription = "Fire Weapon",
+                                                imageVector = if (hud.shooterMode) Icons.Filled.GpsFixed else Icons.Filled.Bolt,
+                                                contentDescription = if (hud.shooterMode) "Fire Weapon" else "Fire Taser",
                                                 tint = BoneWhite,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                             Text(
-                                                text = "FIRE",
+                                                text = if (hud.shooterMode) "FIRE" else "TASER",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
-                                                color = FlickerAmber,
+                                                color = if (hud.shooterMode) FlickerAmber else Color(0xFF5CE1E6),
                                                 maxLines = 1
                                             )
                                         }
@@ -1069,30 +1086,73 @@ fun GamePlayScreen(
                             }
                         }
 
-                        // RIGHT THUMB ZONE: Camera + Equipment Wheel + Active Tool + Optics + Hold RUN
+                        // RIGHT THUMB ZONE (Decluttered Mobile Horror Cluster + Collapsible TOOLS Drawer)
                         Column(
                             horizontalAlignment = Alignment.End,
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            // Row 1: Camera Toggle (3RD/1ST), Equipment Wheel, and Active Tool Use Pill
+                            if (quickDrawerOpen) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    TactileCircleButton(
+                                        icon = Icons.Filled.Videocam,
+                                        label = hud.cameraMode.shortLabel,
+                                        active = hud.cameraMode == CameraMode.THIRD_PERSON,
+                                        accentColor = Color(0xFF5CE1E6),
+                                        sizeDp = (48 * btnScale).toInt(),
+                                        onClick = { simulation.toggleCameraMode() },
+                                        tag = "camera_toggle_button"
+                                    )
+                                    TactileCircleButton(
+                                        icon = Icons.Filled.GridView,
+                                        label = "WHEEL",
+                                        active = hud.equipmentWheelOpen,
+                                        accentColor = Color(0xFF5CE1E6),
+                                        sizeDp = (48 * btnScale).toInt(),
+                                        onClick = { simulation.toggleEquipmentWheel() },
+                                        tag = "equipment_wheel_button"
+                                    )
+                                    TactileCircleButton(
+                                        icon = Icons.Filled.NightlightRound,
+                                        label = "NV",
+                                        active = hud.nightVisionOn,
+                                        accentColor = SafeEmerald,
+                                        sizeDp = (48 * btnScale).toInt(),
+                                        onClick = { simulation.toggleNightVision() },
+                                        tag = "night_vision_button"
+                                    )
+                                    if (!hud.oneHitJumpscareActive && hud.medkitsHeld > 0) {
+                                        InventorySlotButton(
+                                            icon = Icons.Filled.MedicalServices,
+                                            label = "HEAL",
+                                            count = hud.medkitsHeld,
+                                            accentColor = SafeEmerald,
+                                            enabled = hud.health < hud.maxHealth,
+                                            onClick = { simulation.useMedkit() },
+                                            tag = "use_medkit_button"
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Row 1: Compact TOOLS drawer + Decoy + Active Tool
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 TactileCircleButton(
-                                    icon = Icons.Filled.Videocam,
-                                    label = hud.cameraMode.shortLabel,
-                                    active = hud.cameraMode == CameraMode.THIRD_PERSON,
-                                    accentColor = Color(0xFF5CE1E6),
-                                    sizeDp = (48 * btnScale).toInt(),
-                                    onClick = { simulation.toggleCameraMode() },
-                                    tag = "camera_toggle_button"
-                                )
-                                TactileCircleButton(
                                     icon = Icons.Filled.GridView,
-                                    label = "WHEEL",
-                                    active = hud.equipmentWheelOpen,
+                                    label = if (quickDrawerOpen) "HIDE" else "TOOLS",
+                                    active = quickDrawerOpen,
                                     accentColor = Color(0xFF5CE1E6),
                                     sizeDp = (48 * btnScale).toInt(),
-                                    onClick = { simulation.toggleEquipmentWheel() },
-                                    tag = "equipment_wheel_button"
+                                    onClick = { quickDrawerOpen = !quickDrawerOpen },
+                                    tag = "quick_drawer_button"
+                                )
+                                InventorySlotButton(
+                                    icon = Icons.Filled.LocalFireDepartment,
+                                    label = "DECOY",
+                                    count = hud.flaresHeld,
+                                    accentColor = FlickerAmber,
+                                    enabled = hud.flaresHeld > 0 && !hud.isHiding,
+                                    onClick = { simulation.throwDecoyFlare() },
+                                    tag = "throw_flare_button"
                                 )
                                 InventorySlotButton(
                                     icon = toolIcon,
@@ -1105,45 +1165,15 @@ fun GamePlayScreen(
                                 )
                             }
 
-                            // Row 2: Quick Heal + Quick Decoy Flare
+                            // Row 2: Strobe (pulses red inside 10m!) + Flashlight
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                InventorySlotButton(
-                                    icon = Icons.Filled.MedicalServices,
-                                    label = "HEAL",
-                                    count = hud.medkitsHeld,
-                                    accentColor = SafeEmerald,
-                                    enabled = hud.medkitsHeld > 0 && hud.health < hud.maxHealth,
-                                    onClick = { simulation.useMedkit() },
-                                    tag = "use_medkit_button"
-                                )
-                                InventorySlotButton(
-                                    icon = Icons.Filled.LocalFireDepartment,
-                                    label = "DECOY",
-                                    count = hud.flaresHeld,
-                                    accentColor = FlickerAmber,
-                                    enabled = hud.flaresHeld > 0 && !hud.isHiding,
-                                    onClick = { simulation.throwDecoyFlare() },
-                                    tag = "throw_flare_button"
-                                )
-                            }
-
-                            // Row 3: Optics (NV / Strobe / Flashlight)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                TactileCircleButton(
-                                    icon = Icons.Filled.NightlightRound,
-                                    label = "NV",
-                                    active = hud.nightVisionOn,
-                                    accentColor = SafeEmerald,
-                                    sizeDp = (48 * btnScale).toInt(),
-                                    onClick = { simulation.toggleNightVision() },
-                                    tag = "night_vision_button"
-                                )
                                 val strobeReady = hud.strobeCooldown <= 0.05f && !hud.isHiding
+                                val strobeUrgent = strobeReady && hud.nearestKillerDistance < 10.0f
                                 TactileCircleButton(
                                     icon = Icons.Filled.Bolt,
                                     label = if (hud.strobeCooldown > 0.1f) "${hud.strobeCooldown.toInt() + 1}s" else "STROBE",
                                     active = strobeReady,
-                                    accentColor = FlickerAmber,
+                                    accentColor = if (strobeUrgent) BrightScarlet else FlickerAmber,
                                     sizeDp = (48 * btnScale).toInt(),
                                     onClick = { simulation.triggerStrobeBurst() },
                                     tag = "strobe_button"
@@ -1171,22 +1201,22 @@ fun GamePlayScreen(
                                             modifier = Modifier
                                                 .size((58 * btnScale).toInt().coerceIn(52, 66).dp)
                                                 .clip(CircleShape)
-                                                .background(BloodCrimson.copy(alpha = 0.90f))
-                                                .border(2.2.dp, FlickerAmber, CircleShape)
+                                                .background(if (hud.shooterMode) BloodCrimson.copy(alpha = 0.90f) else Color(0xFF0E3A47).copy(alpha = 0.90f))
+                                                .border(2.2.dp, if (hud.shooterMode) FlickerAmber else Color(0xFF5CE1E6), CircleShape)
                                                 .clickable { simulation.fireActiveGun() }
                                                 .testTag("shooter_fire_button")
                                         ) {
                                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                                 Icon(
-                                                    imageVector = Icons.Filled.GpsFixed,
-                                                    contentDescription = "Fire Weapon",
+                                                    imageVector = if (hud.shooterMode) Icons.Filled.GpsFixed else Icons.Filled.Bolt,
+                                                    contentDescription = if (hud.shooterMode) "Fire Weapon" else "Fire Taser",
                                                     tint = BoneWhite,
                                                     modifier = Modifier.size(22.dp)
                                                 )
                                                 Text(
-                                                    text = "FIRE",
+                                                    text = if (hud.shooterMode) "FIRE" else "TASER",
                                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
-                                                    color = FlickerAmber,
+                                                    color = if (hud.shooterMode) FlickerAmber else Color(0xFF5CE1E6),
                                                     maxLines = 1
                                                 )
                                             }
@@ -2211,6 +2241,22 @@ private fun HorrorAtmosphericOverlays(hud: HudSnapshot) {
     if (hud.thunderFlashAlpha > 0.05f) {
         Box(modifier = Modifier.fillMaxSize().background(Color(0xFFBBD8FF).copy(alpha = hud.thunderFlashAlpha * 0.32f)))
     }
+    // Subtle diegetic VHS bodycam corner brackets (crisp low-cost Canvas lines)
+    if (!hud.died && !hud.escaped) {
+        Canvas(modifier = Modifier.fillMaxSize().padding(14.dp)) {
+            val len = 18.dp.toPx()
+            val stroke = 1.6.dp.toPx()
+            val c = Color(0xFFD6E2EA).copy(alpha = if (hud.isBeingChased) 0.45f else 0.24f)
+            drawLine(c, Offset(0f, 0f), Offset(len, 0f), stroke)
+            drawLine(c, Offset(0f, 0f), Offset(0f, len), stroke)
+            drawLine(c, Offset(size.width, 0f), Offset(size.width - len, 0f), stroke)
+            drawLine(c, Offset(size.width, 0f), Offset(size.width, len), stroke)
+            drawLine(c, Offset(0f, size.height), Offset(len, size.height), stroke)
+            drawLine(c, Offset(0f, size.height), Offset(0f, size.height - len), stroke)
+            drawLine(c, Offset(size.width, size.height), Offset(size.width - len, size.height), stroke)
+            drawLine(c, Offset(size.width, size.height), Offset(size.width, size.height - len), stroke)
+        }
+    }
 }
 
 /**
@@ -2257,7 +2303,8 @@ private fun FloatingWaypointPin(hud: HudSnapshot, isLandscape: Boolean, hasVhsSt
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (hasKillerArrow) {
+            val showExactDistance = hud.difficulty == Difficulty.EASY
+            if (hasKillerArrow && (showExactDistance || hud.nearestKillerDistanceMeters <= 16)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -2270,12 +2317,16 @@ private fun FloatingWaypointPin(hud: HudSnapshot, isLandscape: Boolean, hasVhsSt
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Navigation,
-                        contentDescription = "Killer direction",
+                        contentDescription = if (showExactDistance) "Killer direction" else "EMF signal",
                         tint = BrightScarlet,
-                        modifier = Modifier.size(13.dp).rotate(killerArrowDeg)
+                        modifier = Modifier.size(13.dp).rotate(if (showExactDistance) killerArrowDeg else 0f)
                     )
                     Text(
-                        text = "${hud.nearestKillerDistanceMeters}m ${hud.nearestKillerName}",
+                        text = if (showExactDistance) {
+                            "${hud.nearestKillerDistanceMeters}m ${hud.nearestKillerName}"
+                        } else {
+                            if (hud.nearestKillerDistanceMeters <= 8) "EMF CRITICAL!" else "EMF SPIKE"
+                        },
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                         color = FlickerAmber,
                         maxLines = 1,
@@ -2338,7 +2389,8 @@ private fun FloatingWaypointPin(hud: HudSnapshot, isLandscape: Boolean, hasVhsSt
                     )
                 }
             }
-            if (hasKillerArrow) {
+            val showExactDistance = hud.difficulty == Difficulty.EASY
+            if (hasKillerArrow && (showExactDistance || hud.nearestKillerDistanceMeters <= 16)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -2352,12 +2404,16 @@ private fun FloatingWaypointPin(hud: HudSnapshot, isLandscape: Boolean, hasVhsSt
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Navigation,
-                        contentDescription = "Killer direction",
+                        contentDescription = if (showExactDistance) "Killer direction" else "EMF signal",
                         tint = BrightScarlet,
-                        modifier = Modifier.size(12.dp).rotate(killerArrowDeg)
+                        modifier = Modifier.size(12.dp).rotate(if (showExactDistance) killerArrowDeg else 0f)
                     )
                     Text(
-                        text = "${hud.nearestKillerDistanceMeters}m ${hud.nearestKillerName}",
+                        text = if (showExactDistance) {
+                            "${hud.nearestKillerDistanceMeters}m ${hud.nearestKillerName}"
+                        } else {
+                            if (hud.nearestKillerDistanceMeters <= 8) "EMF CRITICAL!" else "EMF SPIKE"
+                        },
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
                         color = FlickerAmber,
                         maxLines = 1,

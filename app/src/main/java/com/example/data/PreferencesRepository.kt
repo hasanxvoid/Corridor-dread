@@ -83,7 +83,7 @@ class PreferencesRepository(private val context: Context) {
                 ?: ScreenOrientationMode.AUTO,
             showSubtitles = prefs[keySubtitles] ?: true,
             creatorMode = prefs[keyCreatorMode] ?: false,
-            oneHitJumpscare = prefs[keyOneHitJumpscare] ?: true
+            oneHitJumpscare = prefs[keyOneHitJumpscare] ?: false
         )
     }
 

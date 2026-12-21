@@ -291,7 +291,7 @@ fun MainMenuScreen(
                 horizontalAlignment = Alignment.Start
             ) {
                 Text(
-                    text = "BLACKWOOD COAST, USA • 3RD-PERSON SURVIVAL HORROR",
+                    text = "BLACKWOOD COAST, USA • 1ST & 3RD PERSON SURVIVAL HORROR",
                     style = MaterialTheme.typography.labelSmall.copy(fontStyle = FontStyle.Italic),
                     color = Color(0xFF5CE1E6),
                     letterSpacing = 1.4.sp
@@ -329,7 +329,7 @@ fun MainMenuScreen(
                     text = when (settings.selectedMode) {
                         GameMode.CUSTOM_NIGHTMARE -> "HUNT • ${settings.customKillerRoster.size} CUSTOM KILLERS"
                         GameMode.SURVIVAL -> "ENTER SURVIVAL NIGHT"
-                        else -> if (progress.levelRecords[18]?.completed == true) "CONTINUE 10-EPISODE CAMPAIGN" else "START EPISODE 1: SILENT STALKER"
+                        else -> if (progress.levelRecords[18]?.completed == true) "CONTINUE 10-EPISODE CAMPAIGN" else "START EPISODE 1: THE PALE SHAPE"
                     },
                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
                     letterSpacing = 1.2.sp,
@@ -380,12 +380,9 @@ fun MainMenuScreen(
                                 .background(CorridorCharcoal.copy(alpha = 0.94f))
                                 .border(1.1.dp, BloodCrimson.copy(alpha = 0.85f), RoundedCornerShape(8.dp))
                                 .clickable {
-                                    onUpdateSettings(
-                                        settings.copy(
-                                            oneHitJumpscare = true,
-                                            selectedMode = if (settings.selectedMode == GameMode.HORROR_SHOOTER) GameMode.STORY else settings.selectedMode
-                                        )
-                                    )
+                                    if (settings.selectedMode == GameMode.HORROR_SHOOTER) {
+                                        onUpdateSettings(settings.copy(selectedMode = GameMode.STORY))
+                                    }
                                     onSelectLevel(lvlNum)
                                 }
                                 .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -1043,7 +1040,7 @@ fun MainMenuScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = if (inRoster) "ROSTER #${k.id}" else "SUBJECT #${k.id}",
+                                        text = "SUBJECT #${k.id.toString().padStart(2, '0')}",
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
                                         color = FlickerAmber
                                     )
@@ -1784,8 +1781,8 @@ fun SettingsScreen(
             )
 
             SettingToggleRow(
-                title = "1-HIT JUMPSCARE (VIDEO STYLE)",
-                subtitle = "One sudden killer grab = instant scream & Game Over (disable for multi-hit)",
+                title = "FORCE 1-HIT DEATH (EASY / NORMAL)",
+                subtitle = "Hard & Nightmare are always 1-hit. Turn on to force 1-hit on Easy & Normal too.",
                 checked = settings.oneHitJumpscare,
                 onCheckedChange = { onUpdate(settings.copy(oneHitJumpscare = it)) },
                 tag = "toggle_one_hit"

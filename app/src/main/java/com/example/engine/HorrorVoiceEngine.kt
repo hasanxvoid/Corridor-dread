@@ -41,12 +41,13 @@ class HorrorVoiceEngine(context: Context) {
 
         try {
             val engine = tts ?: return
-            engine.setPitch(killer.voicePitch)
-            engine.setSpeechRate(killer.voiceRate)
-            val clean = text.replace("*", "")
+            // Drop pitch & cadence subtly for a darker, unsettling USA-horror radio delivery
+            engine.setPitch((killer.voicePitch * 0.86f).coerceIn(0.45f, 1.12f))
+            engine.setSpeechRate((killer.voiceRate * 0.88f).coerceIn(0.55f, 0.98f))
+            val clean = text.replace("*", "").replace("!", "...")
             val mode = if (urgent) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
             val params = Bundle().apply {
-                putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, vol)
+                putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, (vol * 0.85f).coerceIn(0.05f, 0.9f))
             }
             engine.speak(clean, mode, params, "killer_${killer.id}_$now")
         } catch (_: Throwable) {

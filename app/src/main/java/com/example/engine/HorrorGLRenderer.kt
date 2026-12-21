@@ -495,9 +495,9 @@ class HorrorGLRenderer(
         val nmPurp = snap.nightmarePurpleFactor
         val tealMist = snap.tealMistFactor
 
-        val fogR = if (snap.nightVisionOn) 0.04f else ((theme.fogR + dread * 0.07f + nmRed * 0.24f + nmPurp * 0.14f) * (1f - blackout * 0.45f) + thunder).coerceAtMost(0.95f)
-        val fogG = if (snap.nightVisionOn) 0.16f else ((theme.fogG + tealMist * 0.14f) * (1f - dread * 0.28f - nmRed * 0.65f - nmPurp * 0.55f).coerceAtLeast(0.08f) * (1f - blackout * 0.48f) + thunder).coerceAtMost(0.95f)
-        val fogB = if (snap.nightVisionOn) 0.05f else ((theme.fogB * (1f - nmRed * 0.60f) + nmPurp * 0.28f + tealMist * 0.18f) * (1f - blackout * 0.48f) + thunder * 1.15f).coerceAtMost(0.98f)
+        val fogR = if (snap.nightVisionOn) 0.03f else ((theme.fogR * 0.72f + dread * 0.035f + nmRed * 0.12f + nmPurp * 0.08f) * (1f - blackout * 0.50f) + thunder).coerceAtMost(0.88f)
+        val fogG = if (snap.nightVisionOn) 0.14f else ((theme.fogG * 0.78f + tealMist * 0.11f) * (1f - dread * 0.22f - nmRed * 0.45f - nmPurp * 0.38f).coerceAtLeast(0.10f) * (1f - blackout * 0.50f) + thunder).coerceAtMost(0.90f)
+        val fogB = if (snap.nightVisionOn) 0.05f else ((theme.fogB * 0.92f + 0.025f + nmPurp * 0.16f + tealMist * 0.14f) * (1f - blackout * 0.46f) + thunder * 1.15f).coerceAtMost(0.95f)
 
         GLES20.glClearColor(fogR, fogG, fogB, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)

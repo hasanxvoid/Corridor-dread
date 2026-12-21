@@ -324,7 +324,7 @@ class GameSimulation(
     private var hudPublishAccum = 0f
 
     // Nightmare Party: Blackwood Coast (3rd-Person, Equipment Wheel, Spectral Mist & Story Triggers)
-    private var cameraMode: CameraMode = CameraMode.THIRD_PERSON
+    private var cameraMode: CameraMode = CameraMode.FIRST_PERSON
     private var equippedTool: EquippedTool = EquippedTool.FLASHLIGHT
     private var flareAmmo: Int = 5
     private var decoyBottles: Int = 3
@@ -355,6 +355,12 @@ class GameSimulation(
     private var drainEyeDangerTimer: Float = 2.6f
     private var drainEyeDangerActive: Boolean = false
     private var drainSafeCooldown: Float = 0f
+    private var stitchedCueShown: Boolean = false
+    private var adrenalineBoostTimer: Float = 0f
+
+    private fun isOneHitActive(): Boolean {
+        return oneHitJumpscareEnabled || difficulty == Difficulty.HARD || difficulty == Difficulty.NIGHTMARE
+    }
     private var cctvOpen: Boolean = false
     private var cctvFeedIndex: Int = 0
     private var cctvAnomalyFeedIndex: Int = 2
@@ -513,7 +519,7 @@ class GameSimulation(
                         for (attempt in 0 until 12) {
                             val cx = (candidate.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
                             val cz = (candidate.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
-                            if (candidate.floorIndex != playerFloor || hypot(cx - playerX, cz - playerZ) > 7.5f) break
+                            if (candidate.floorIndex != playerFloor || hypot(cx - playerX, cz - playerZ) > 13.5f) break
                             candidate = CorridorNavigation.pickRandomWalkableMultiFloor(floors, rng)
                         }
                         candidate
@@ -554,6 +560,8 @@ class GameSimulation(
             drainEyeDangerTimer = 2.6f
             drainEyeDangerActive = false
             drainSafeCooldown = 0f
+            stitchedCueShown = false
+            adrenalineBoostTimer = 0f
             encounterDirector.reset()
             clueEmitCooldown = 0f
             ep1StarePromptShown = false
@@ -640,8 +648,8 @@ class GameSimulation(
             cctvAnomalyFeedIndex = 2
             cctvAnomalyMessage = "ANOMALY DETECTED: 2F SURGICAL MANNEQUIN MOVED!"
 
-            // Tight Zoomed Over-the-Shoulder Camera on Coastal chapters (9-11), Stairwell (12), and USA Episodes (13-17)!
-            cameraMode = if (level.theme.isCoastal || level.levelNumber >= 12) CameraMode.THIRD_PERSON else CameraMode.FIRST_PERSON
+            // Default to gritty 1st-Person VHS Bodycam (keep 1-tap toggle to 3rd-Person over-the-shoulder!)
+            cameraMode = CameraMode.FIRST_PERSON
             equippedTool = EquippedTool.FLASHLIGHT
             flareAmmo = when (difficulty) {
                 Difficulty.EASY -> 6
@@ -682,12 +690,12 @@ class GameSimulation(
             lastAnnouncedZone = 0
 
             val introMsg = when {
-                gameMode == GameMode.HORROR_SHOOTER -> if (oneHitJumpscareEnabled) {
+                gameMode == GameMode.HORROR_SHOOTER -> if (isOneHitActive()) {
                     "HORROR SHOOTER • $killsTarget KILLERS — SHOOT FIRST! 1 CATCH = GAME OVER!"
                 } else {
-                    "HORROR SHOOTER • $killsTarget KILLERS — AIM & FIRE GUN TO ELIMINATE!"
+                    "HORROR SHOOTER • $killsTarget KILLERS — 2-HIT GRACE ACTIVE"
                 }
-                level.levelNumber == 29 -> "BLACKWOOD GRAVEYARD • ARMED! 1 CATCH = GAME OVER!"
+                level.levelNumber == 29 -> "BLACKWOOD GRAVEYARD • ARMED! WATCH THE FOG!"
                 level.levelNumber == 28 -> "OLD MARTHA'S HOUSE • GRAB 4 CELLAR KEYS — WATCH THE STROBE HALL!"
                 level.levelNumber in 18..27 -> "${level.title} • FIND $totalItems ${level.objectiveItemName}S!"
                 level.levelNumber == 13 -> "EPISODE 1 • HALLOWEEN COSTUME SHOP • SILENT HARLEQUIN STALKS THESE AISLES!"
@@ -1977,14 +1985,18 @@ class GameSimulation(
                 else -> (if (flashlightOn) 5.4f else 2.5f) * stealthMult
             }
 
+            if (adrenalineBoostTimer > 0f) {
+                adrenalineBoostTimer = (adrenalineBoostTimer - dt).coerceAtLeast(0f)
+            }
             if (!isHiding) {
                 val inputMag = hypot(moveForwardInput, moveRightInput)
                 if (inputMag > 0.08f) {
                     val canSprint = sprintHeld && stamina > 0.06f && !isCrouching
+                    val adrenalineMult = if (adrenalineBoostTimer > 0f) 1.24f else 1.0f
                     val speed = when {
-                        canSprint -> 4.72f
-                        isCrouching -> 1.68f
-                        else -> 2.86f
+                        canSprint -> 4.72f * adrenalineMult
+                        isCrouching -> 1.68f * adrenalineMult
+                        else -> 2.86f * adrenalineMult
                     }
                     if (canSprint) {
                         stamina = (stamina - dt * 0.24f * staminaDrainMult).coerceAtLeast(0f)
@@ -2116,7 +2128,7 @@ class GameSimulation(
                 emitSpatialSound(GameSoundEvent.EERIE_WHISPER, dwx, dwz)
                 thunderFlashAlpha = thunderFlashAlpha.coerceAtLeast(0.55f)
                 subtitleSpeaker = "Gutter Jester"
-                subtitleText = "We all float down here... reach slowly for the paper boat!"
+                subtitleText = "The storm pulled it into the dark... reach slowly if you want it back."
                 subtitleTimer = 3.2f
             }
 
@@ -2523,7 +2535,7 @@ class GameSimulation(
                         k.phoneAmbushTimer = 14f
                         emitLocalSound(GameSoundEvent.KILLER_CUE_PHONE_RING)
                         subtitleSpeaker = k.type.displayName
-                        subtitleText = "*RING... RING...* What's your favorite scary movie?"
+                        subtitleText = "*RING... RING...* Did you check the porch lock before walking upstairs?"
                         subtitleTimer = 3.2f
                         k.state = if (encounterDirector.canEnterActiveChase(k, killers, difficulty)) {
                             KillerAiState.CHASE
@@ -2619,8 +2631,14 @@ class GameSimulation(
                 else -> baseSight * 0.70f
             }
 
-            val spottedPlayer = hasLos && dist3d <= effectiveSightRange
-            val heardPlayer = (!isHiding || (!activelyHoldingBreath && playerNoiseRadius > 0.1f)) &&
+            val inSpawnGrace = elapsedTime < 15.0f && gameMode != GameMode.HORROR_SHOOTER
+            if (k.type == KillerType.STITCHED_DOLL && dist3d < 9.5f && !stitchedCueShown && !isHiding) {
+                stitchedCueShown = true
+                showBanner("SMALL STALKER! AIM DOWN + STROBE!", 2.8f)
+            }
+            val spottedPlayer = (!inSpawnGrace || dist3d < 4.5f) && hasLos && dist3d <= effectiveSightRange
+            val heardPlayer = (!inSpawnGrace || dist3d < 5.5f) &&
+                (!isHiding || (!activelyHoldingBreath && playerNoiseRadius > 0.1f)) &&
                 dist3d <= (playerNoiseRadius * behavior.noiseSensitivityMult)
 
             if (k.avoidDoorTimer > 0f) {
@@ -2763,7 +2781,8 @@ class GameSimulation(
                                 k.lungeAmount = 0.95f
                                 door.shakeAmount = 1.0f
                                 door.siegeHitsTaken += 1
-                                val dmg = k.type.doorBreakPower * difficulty.doorDamageMult * (if (door.isBarricaded) 0.78f else 1.15f)
+                                // Meaningful breach pace: un-planked ~6–8s, barricaded/planked ~12–16s
+                                val dmg = k.type.doorBreakPower * difficulty.doorDamageMult * (if (door.isBarricaded) 0.34f else 0.62f)
                                 door.durability = (door.durability - dmg).coerceAtLeast(0f)
 
                                 emitSpatialSound(GameSoundEvent.DOOR_BANG, dwx, dwz)
@@ -2820,37 +2839,37 @@ class GameSimulation(
                                 playerGroundY = preHideGroundY
                                 hidingCellPos = null
                             }
-                            val instantFatal = oneHitJumpscareEnabled
-                            health = if (instantFatal) 0 else (health - 1)
-                            // Video-style 1-Hit Jumpscare Horror (no spam slapping!) or cooldown retreat if multi-hit enabled
+                            val instantFatal = isOneHitActive()
+                            health = if (instantFatal) 0 else (health.coerceAtMost(2) - 1).coerceAtLeast(0)
+                            // Hard/Nightmare (or forced 1-HIT) = instant 1.2s 3D lunge jumpscare; Easy/Normal = 2-hit grace + adrenaline burst!
                             k.attackCooldown = 9.0f
-                            invulnTimer = 5.5f
-                            ambushCooldownTimer = 5.5f
-                            hurtFlashAlpha = 1.0f
+                            invulnTimer = 2.8f
+                            ambushCooldownTimer = 4.5f
+                            hurtFlashAlpha = 0.88f
                             shakeTimer = 0.85f
                             jumpscareKiller = k.type
                             triggerKillerSpeechLocked(k, k.type.attackDialogues, urgent = true)
 
                             if (health <= 0) {
                                 died = true
-                                jumpscareTimer = 1.75f
-                                jumpscareDuration = 1.75f
+                                jumpscareTimer = 1.25f
+                                jumpscareDuration = 1.25f
                                 emitLocalSound(GameSoundEvent.JUMPSCARE_FATAL)
                             } else {
-                                jumpscareTimer = 0.78f
-                                jumpscareDuration = 0.78f
+                                jumpscareTimer = 0.65f
+                                jumpscareDuration = 0.65f
+                                adrenalineBoostTimer = 2.8f
                                 stamina = 1.0f
                                 k.state = KillerAiState.RETREAT
-                                k.retreatTimer = 4.5f
+                                k.retreatTimer = 5.0f
                                 k.behindTrapArmed = true
-                                // Relocate killer out of sight when fair so they vanish after the scare!
                                 val escapeSpot = PathfinderSteering.pickFairVantageCell(
                                     floors, playerFloor, playerCell, camFwdX, camFwdZ, 5, 9, rng
                                 )
                                 if (escapeSpot != null) {
                                     val wx = (escapeSpot.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
                                     val wz = (escapeSpot.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
-                                    if (encounterDirector.isFairRelocation(wx, wz, playerX, playerZ, camFwdX, camFwdZ, minSafeDist = 4.5f)) {
+                                    if (encounterDirector.isFairRelocation(wx, wz, playerX, playerZ, camFwdX, camFwdZ, minSafeDist = 5.0f)) {
                                         k.floorIndex = escapeSpot.floorIndex
                                         k.groundY = floorBaseY(escapeSpot.floorIndex)
                                         k.x = wx
@@ -2858,7 +2877,7 @@ class GameSimulation(
                                     }
                                 }
                                 emitLocalSound(GameSoundEvent.PLAYER_HIT)
-                                showBanner("IT VANISHED AFTER STRIKING! BREATHE & MOVE ($health/$maxHealth HP)", 3.2f)
+                                showBanner("INJURED! ADRENALINE SURGE — RUN! (1 HIT LEFT)", 2.8f)
                             }
                             publishHudLocked()
                         } else {
@@ -3370,7 +3389,8 @@ class GameSimulation(
             var finalCamYaw = playerYaw
             var finalCamPitch = playerPitch
             var finalRoll = totalRoll - moveRightInput * 0.045f
-            var finalFlashlightIntensity = (flicker + flareFlashAlpha * 1.9f)
+            val emfFlicker = if (emfGlitchLevel > 0.14f && rng.nextFloat() < emfGlitchLevel * 0.28f) 0.30f else 1.0f
+            var finalFlashlightIntensity = (flicker * emfFlicker + flareFlashAlpha * 1.9f)
 
             if (jumpscareActiveNow) {
                 val activeJumper = killers.firstOrNull { it.type == jumpscareKiller }
@@ -4151,8 +4171,8 @@ class GameSimulation(
                 itemsTotal = totalItems,
                 docsCollected = docsCollectedCount,
                 docsTotal = totalDocuments,
-                health = if (died || health <= 0) 0 else if (oneHitJumpscareEnabled) 1 else health,
-                maxHealth = if (oneHitJumpscareEnabled) 1 else maxHealth,
+                health = if (died || health <= 0) 0 else if (isOneHitActive()) 1 else health.coerceAtMost(2),
+                maxHealth = if (isOneHitActive()) 1 else 2,
                 stamina = stamina,
                 isCrouching = isCrouching,
                 isJumping = !isGrounded,
@@ -4268,7 +4288,7 @@ class GameSimulation(
                 drainBoatActive = stormDrainNearby && !isHiding && items.isNotEmpty() && gameMode != GameMode.FREE_EXPLORE && drainSafeCooldown <= 0f,
                 drainBoatProgress = drainPullProgress,
                 drainBoatDangerEyesRed = drainEyeDangerActive,
-                oneHitJumpscareActive = oneHitJumpscareEnabled,
+                oneHitJumpscareActive = isOneHitActive(),
                 waypointAngleDelta = wpAngleDelta
             )
         )

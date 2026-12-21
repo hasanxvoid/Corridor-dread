@@ -278,6 +278,17 @@ class HorrorAudioEngine(context: Context) {
                             sampleR += partyMix
                         }
 
+                        // 2c. Subtle 60Hz Fluorescent Hum + Deep Sub-Bass Dread Drone (USA indie horror atmosphere!)
+                        if (inGame) {
+                            val humGain = 0.018 * musVol * scareDuck
+                            val fluorHum = sin(2.0 * PI * 60.0 * globalTime) * humGain +
+                                sin(2.0 * PI * 120.0 * globalTime) * (humGain * 0.35)
+                            val droneAmp = (dread * dread * 0.16) * musVol
+                            val dreadDrone = (sin(2.0 * PI * 38.0 * globalTime) + 0.5 * sin(2.0 * PI * 57.0 * globalTime)) * droneAmp
+                            sampleL += fluorHum + dreadDrone
+                            sampleR += fluorHum * 0.92 + dreadDrone
+                        }
+
                         // 3. Proximity Heartbeat ("lub-dub", muffled while holding breath in hiding)
                         if (inGame && dread > 0.12f) {
                             heartbeatPhase += dt

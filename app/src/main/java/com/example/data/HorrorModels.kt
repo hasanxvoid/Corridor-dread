@@ -281,7 +281,7 @@ enum class KillerType(
         voiceRate = 0.82f,
         speakAloud = true,
         spotDialogues = listOf(
-            "Hehehe... want a balloon? We all float down here!",
+            "Hehehe... your boat drifted down into my cellar. Come get it!",
             "Look at the red balloon... right behind you!",
             "You should never have entered Blackwood Hollow!"
         ),
@@ -435,7 +435,7 @@ enum class KillerType(
         voiceRate = 0.80f,
         speakAloud = true,
         spotDialogues = listOf(
-            "Hello... what's your favorite scary movie?",
+            "Hello... I heard the latch click. Don't look back up the stairs.",
             "I'm calling from inside the house!",
             "Turn around... I'm right behind you."
         ),
@@ -916,7 +916,7 @@ data class GameSettings(
     val screenOrientation: ScreenOrientationMode = ScreenOrientationMode.AUTO,
     val showSubtitles: Boolean = true,
     val creatorMode: Boolean = false,
-    val oneHitJumpscare: Boolean = true
+    val oneHitJumpscare: Boolean = false
 )
 
 data class LevelRecord(

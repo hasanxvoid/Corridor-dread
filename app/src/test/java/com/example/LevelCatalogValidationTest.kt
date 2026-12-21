@@ -237,20 +237,20 @@ class LevelCatalogValidationTest {
             onHudUpdated = { hud -> lastHud = hud }
         )
 
-        // Level 9: The Crashed Party starts in 3rd-Person with all 10 killers in CREEPY_IDLE
+        // Level 9: The Crashed Party defaults to 1st-Person VHS Bodycam with toggle to 3rd-Person survivor rig
         sim.loadLevel(levelNumber = 9, mode = GameMode.STORY, diff = Difficulty.NORMAL, startImmediately = true)
-        assertEquals(com.example.data.CameraMode.THIRD_PERSON, lastHud?.cameraMode)
+        assertEquals(com.example.data.CameraMode.FIRST_PERSON, lastHud?.cameraMode)
         assertTrue(lastHud?.coastalMode == true)
         assertFalse(lastHud?.partyTriggered == true)
         assertEquals(10, lastHud?.activeKillerCount)
         assertTrue((lastHud?.waypointDistanceMeters ?: 0) > 0)
 
-        // Verify genuine 3D rigged survivor is emitted in characters3d (not flat billboard)
+        // Toggle camera to 3rd-Person and verify genuine 3D rigged survivor is emitted in characters3d
+        sim.toggleCameraMode()
+        assertEquals(com.example.data.CameraMode.THIRD_PERSON, lastHud?.cameraMode)
         val rfThird = sim.captureRenderState()
         assertTrue(rfThird.characters3d.any { it.isSurvivor })
         assertTrue(rfThird.billboards.none { it.kind == com.example.engine.BillboardKind.SURVIVOR })
-
-        // Toggle camera to 1st-Person and back
         sim.toggleCameraMode()
         assertEquals(com.example.data.CameraMode.FIRST_PERSON, lastHud?.cameraMode)
         sim.toggleCameraMode()
@@ -270,7 +270,7 @@ class LevelCatalogValidationTest {
 
         // Level 11: Final Gauntlet renders Rescue Speedboat billboard
         sim.loadLevel(levelNumber = 11, mode = GameMode.STORY, diff = Difficulty.NORMAL, startImmediately = true)
-        assertEquals(com.example.data.CameraMode.THIRD_PERSON, lastHud?.cameraMode)
+        assertEquals(com.example.data.CameraMode.FIRST_PERSON, lastHud?.cameraMode)
         val rfGauntlet = sim.captureRenderState()
         assertTrue(rfGauntlet.billboards.any { it.kind == com.example.engine.BillboardKind.BOAT })
     }
@@ -337,9 +337,11 @@ class LevelCatalogValidationTest {
             onHudUpdated = { hud -> lastHud = hud }
         )
 
-        // Ep 1 Costume Shop: isolated Art the Clown universe, defaults to 3rd-person OTS
+        // Ep 1 Costume Shop: isolated Art the Clown universe, defaults to 1st-person VHS bodycam
         sim.loadLevel(13, GameMode.STORY, Difficulty.NORMAL, startImmediately = true)
         assertEquals(1, lastHud?.activeKillerCount)
+        assertEquals(com.example.data.CameraMode.FIRST_PERSON, lastHud?.cameraMode)
+        sim.toggleCameraMode()
         assertEquals(com.example.data.CameraMode.THIRD_PERSON, lastHud?.cameraMode)
         val rf13 = sim.captureRenderState()
         assertTrue(rf13.characters3d.any { it.isSurvivor })
