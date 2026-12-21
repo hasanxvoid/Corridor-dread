@@ -64,9 +64,9 @@ object ProceduralRigFactory {
         val pantsMat: PbrMaterialDef
         val hairMat: PbrMaterialDef
         val accentMat: PbrMaterialDef
-        val metalMat = PbrMaterialDef("weapon_steel", PbrMaterialKind.STEEL_BLADE, 0.78f, 0.80f, 0.84f, metallic = 0.90f, roughness = 0.24f)
-        val darkVoidMat = PbrMaterialDef("eye_cavity", PbrMaterialKind.CLOTH_DARK, 0.04f, 0.04f, 0.05f, metallic = 0.0f, roughness = 0.92f)
-        val eyeGlintMat = PbrMaterialDef("eye_glint", PbrMaterialKind.MASK_PORCELAIN, 0.96f, 0.34f, 0.24f, metallic = 0.0f, roughness = 0.18f, emissiveBoost = 0.45f)
+        val metalMat = PbrMaterialDef("weapon_steel", PbrMaterialKind.STEEL_BLADE, 0.84f, 0.86f, 0.90f, metallic = 0.94f, roughness = 0.18f)
+        val darkVoidMat = PbrMaterialDef("eye_cavity", PbrMaterialKind.CLOTH_DARK, 0.03f, 0.03f, 0.04f, metallic = 0.0f, roughness = 0.94f)
+        val eyeGlintMat = PbrMaterialDef("eye_glint", PbrMaterialKind.MASK_PORCELAIN, 0.98f, 0.36f, 0.24f, metallic = 0.05f, roughness = 0.12f, emissiveBoost = 0.62f)
 
         when (killer) {
             KillerType.HOLLOW_MASK -> {

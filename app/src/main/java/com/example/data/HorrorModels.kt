@@ -933,6 +933,21 @@ data class PlayerProgressState(
     val bestSurvivalScore: Int = 0
 ) {
     val chaptersClearedCount: Int get() = levelRecords.values.count { it.completed }
+    val truthEndingsCount: Int get() = levelRecords.values.count { it.truthEndingUnlocked }
+    val totalXp: Int
+        get() = (chaptersClearedCount * 250) +
+            (truthEndingsCount * 150) +
+            (collectedDocIds.size * 40) +
+            (unlockedAchievements.size * 120) +
+            (bestSurvivalScore / 10)
+    val hunterRank: String
+        get() = when {
+            totalXp >= 4500 -> "LEGEND"
+            totalXp >= 2500 -> "HUNTER"
+            totalXp >= 1200 -> "SURVIVOR"
+            totalXp >= 400 -> "TRACKER"
+            else -> "ROOKIE"
+        }
 }
 
 enum class KillerAiState {

@@ -257,8 +257,8 @@ fun MainMenuScreen(
                     Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(BrightScarlet))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "USA-SECTOR 4 • $completedCount/${LevelCatalog.levels.size} ESCAPED",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = "${progress.hunterRank} • ${progress.totalXp} XP • $completedCount/${LevelCatalog.levels.size}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                         color = BoneWhite,
                         maxLines = 1
                     )

@@ -2180,31 +2180,71 @@ class GameSimulation(
         }
     }
 
+    private var lastAmbientEventId: Int = -1
+
     private fun triggerUnpredictableHorrorEventLocked() {
-        when {
-            level.theme.hasRain && rng.nextFloat() < 0.55f -> {
+        val candidates = ArrayList<Int>(6)
+        if (level.theme.hasRain) candidates.add(0) // Thunderclap
+        if (level.theme == com.example.data.CorridorTheme.ABANDONED_CHURCH || level.theme == com.example.data.CorridorTheme.CEMETERY) {
+            candidates.add(1) // Church bell
+        }
+        candidates.add(2) // Door creaks open or slams shut!
+        candidates.add(3) // Power flicker / brief blackout surge
+        candidates.add(4) // Footsteps upstairs / behind you
+        candidates.add(5) // Distant eerie scream / whisper
+        val pool = candidates.filter { it != lastAmbientEventId }.ifEmpty { candidates }
+        val eventId = pool[rng.nextInt(pool.size)]
+        lastAmbientEventId = eventId
+
+        when (eventId) {
+            0 -> {
                 thunderFlashAlpha = 0.95f
                 emitLocalSound(GameSoundEvent.THUNDER_CLAP)
                 shakeTimer = shakeTimer.coerceAtLeast(0.28f)
             }
-            (level.theme == com.example.data.CorridorTheme.ABANDONED_CHURCH || level.theme == com.example.data.CorridorTheme.CEMETERY) && rng.nextFloat() < 0.45f -> {
+            1 -> {
                 emitSpatialSound(GameSoundEvent.CHURCH_BELL, playerX + (rng.nextFloat() - 0.5f) * 12f, playerZ + 8f)
             }
-            rng.nextFloat() < 0.38f -> {
-                // Random nearby unlocked door on current floor slowly creaks open on its own!
-                val d = doors.values.filter { !it.isBroken && !it.isLocked && !it.isBarricaded && !it.isOpen && it.floorIndex == playerFloor }
-                    .minByOrNull { hypot((it.gridPos.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE - playerX, (it.gridPos.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE - playerZ) }
-                if (d != null) {
-                    val dwx = (d.gridPos.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
-                    val dwz = (d.gridPos.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
-                    if (hypot(dwx - playerX, dwz - playerZ) in 3.5f..11f) {
-                        d.isOpen = true
-                        emitSpatialSound(GameSoundEvent.DOOR_CREAK, dwx, dwz)
-                        showBanner("A DOOR JUST CREAKED OPEN IN THE DARK...", 2.2f)
+            2 -> {
+                val nearbyDoors = doors.values.filter { !it.isBroken && !it.isLocked && !it.isBarricaded && it.floorIndex == playerFloor }
+                val targetDoor = nearbyDoors.minByOrNull {
+                    hypot((it.gridPos.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE - playerX, (it.gridPos.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE - playerZ)
+                }
+                if (targetDoor != null) {
+                    val dwx = (targetDoor.gridPos.x + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                    val dwz = (targetDoor.gridPos.z + 0.5f) * CorridorMeshBuilder.CELL_SIZE
+                    if (hypot(dwx - playerX, dwz - playerZ) in 3.2f..12.0f) {
+                        if (targetDoor.isOpen) {
+                            targetDoor.isOpen = false
+                            targetDoor.shakeAmount = 0.72f
+                            emitSpatialSound(GameSoundEvent.DOOR_BANG, dwx, dwz)
+                            showBanner("A DOOR JUST SLAMMED SHUT BEHIND YOU!", 2.2f)
+                        } else {
+                            targetDoor.isOpen = true
+                            emitSpatialSound(GameSoundEvent.DOOR_CREAK, dwx, dwz)
+                            showBanner("A DOOR JUST CREAKED OPEN IN THE DARK...", 2.2f)
+                        }
                         return
                     }
                 }
                 emitSpatialSound(GameSoundEvent.FLOORBOARD_CREAK, playerX + (rng.nextFloat() - 0.5f) * 6f, playerZ + (rng.nextFloat() - 0.5f) * 6f)
+            }
+            3 -> {
+                if (blackoutTimer <= 0f) {
+                    blackoutTimer = 1.6f + rng.nextFloat() * 1.4f
+                    emitLocalSound(GameSoundEvent.FLASHLIGHT_CLICK)
+                    showBanner("THE HALLWAY LIGHTS FLICKERED OUT...", 2.0f)
+                } else {
+                    emitSpatialSound(GameSoundEvent.EERIE_WHISPER, playerX + (rng.nextFloat() - 0.5f) * 8f, playerZ + (rng.nextFloat() - 0.5f) * 8f)
+                }
+            }
+            4 -> {
+                val bx = playerX - sin(playerYaw) * 4.8f + (rng.nextFloat() - 0.5f) * 2.4f
+                val bz = playerZ - cos(playerYaw) * 4.8f + (rng.nextFloat() - 0.5f) * 2.4f
+                emitSpatialSound(GameSoundEvent.FLOORBOARD_CREAK, bx, bz)
+                if (level.isMultiFloor) {
+                    showBanner("HEAVY FOOTSTEPS ECHOING ABOVE...", 2.0f)
+                }
             }
             else -> {
                 emitSpatialSound(
