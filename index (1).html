@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#05070a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>NIGHTMARE PARTY — Blackwood Coast, USA (3D Survival Horror)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="assets/images/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/images/icon-192.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app-rotator">
+
+    <!-- ==================== 1. CINEMATIC HORROR INTRO ==================== -->
+    <div id="intro-overlay">
+      <div id="intro-bg" style="background-image: url('assets/images/scenes/intro_1.jpg');"></div>
+      <div class="vhs-grain"></div>
+      <div class="intro-top-bar">
+        <div class="rec-badge"><span class="rec-dot"></span> BODYCAM • OCT 31 • BLACKWOOD, ME, USA</div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-rotate-tagda" onclick="NP_GAME.cycleRotation()">🔄 <span class="rot-label">ROTATE</span></button>
+          <button class="btn-close" onclick="NP_GAME.finishIntro()">SKIP ▶</button>
+        </div>
+      </div>
+      <div class="intro-content">
+        <div class="intro-loc" id="intro-step-kicker">PROLOGUE • HIGHWAY 1, MAINE COAST</div>
+        <div class="intro-title">NIGHTMARE PARTY</div>
+        <div class="intro-caption" id="intro-caption-text">
+          Tap “START HORROR INTRO (VOICE + 3D SOUND)” to experience the full USA investigation prologue...
+        </div>
+        <div class="intro-actions">
+          <button class="btn-primary-red" id="btn-play-intro-vo" onclick="NP_GAME.playCinematicSequence()">
+            🔊 PLAY HORROR INTRO (USA VOICE)
+          </button>
+          <button class="btn-intro-replay" style="padding:14px 18px;" onclick="NP_GAME.finishIntro()">
+            ENTER MENU ▶
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 2. MAIN MENU DASHBOARD ==================== -->
+    <div id="menu-screen" class="hidden">
+      <div id="menu-bg-layer"></div>
+      <div class="menu-blood-mist"></div>
+
+      <div class="menu-scroll-inner">
+        <!-- Top Header: Rank + Rotate + Ethan -->
+        <div class="top-header-row">
+          <div class="pill-rank">
+            <span class="rec-dot"></span>
+            <span id="rank-xp-label">ROOKIE • 0 XP • 0/15</span>
+          </div>
+          <div class="header-right-group">
+            <button class="btn-rotate-tagda" onclick="NP_GAME.cycleRotation()" title="Rotate Landscape / Portrait">
+              🔄 <span class="rot-label">AUTO / LANDSCAPE</span>
+            </button>
+            <button class="btn-ethan-badge" onclick="NP_GAME.openModal('journalist')">
+              👤 <span id="ethan-qual-badge">ETHAN • HIGH</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Title Block -->
+        <div class="hero-title-block">
+          <div class="hero-kicker">BLACKWOOD COAST, USA • 1ST &amp; 3RD PERSON SURVIVAL HORROR</div>
+          <h1 class="hero-main-title">NIGHTMARE PARTY</h1>
+          <div class="hero-sub">COASTAL &amp; USA HORROR • 12 KILLERS • REAL VOICE &amp; CUSTOM HUD</div>
+        </div>
+
+        <!-- Primary Start CTA + Replay Intro -->
+        <div class="cta-row">
+          <button class="btn-primary-red" onclick="NP_GAME.launchMission('ep1')">
+            ▶ START EPISODE 1: THE PALE SHAPE
+          </button>
+          <button class="btn-intro-replay" onclick="NP_GAME.replayIntro()" title="Watch Horror Intro">
+            🎬 INTRO
+          </button>
+        </div>
+
+        <!-- Iconic Horror Scenes (1-Tap) -->
+        <div class="sec-head">
+          <span>ICONIC HORROR SCENES (1-TAP • SWIPE →)</span>
+          <span class="tag-right">1-HIT SCARE</span>
+        </div>
+        <div class="h-strip">
+          <div class="scene-card" onclick="NP_GAME.launchMission('scene_drain')">
+            <img src="assets/images/killers/k02_card.jpg" alt="Drain Boat" />
+            <div>
+              <div class="scene-card-title">DRAIN BOAT</div>
+              <div class="scene-card-sub">Red balloons • red eyes = lunge!</div>
+            </div>
+          </div>
+          <div class="scene-card" onclick="NP_GAME.launchMission('scene_granny')">
+            <img src="assets/images/killers/k10_card.jpg" alt="Granny Hook" />
+            <div>
+              <div class="scene-card-title">GRANNY HOOK</div>
+              <div class="scene-card-sub">Grab key • don't look back chase!</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Survival Horror Episodes -->
+        <div class="sec-head">
+          <span>SURVIVAL HORROR EPISODES (EP. 1–6)</span>
+          <span style="color:#9ca3af;">SWIPE →</span>
+        </div>
+        <div class="h-strip" id="episodes-strip"></div>
+
+        <!-- Nightmare Party Campaign (3 Coastal Levels) -->
+        <div class="sec-head">
+          <span style="color:#22d3ee;">NIGHTMARE PARTY CAMPAIGN (3 COASTAL LEVELS)</span>
+        </div>
+        <div class="lvl-grid-3">
+          <div class="lvl-btn" onclick="NP_GAME.launchMission('lvl1')">
+            <div class="l-num">LVL 1</div>
+            <div class="l-name">CRASHED PARTY</div>
+          </div>
+          <div class="lvl-btn" onclick="NP_GAME.launchMission('lvl2')">
+            <div class="l-num">LVL 2</div>
+            <div class="l-name">LIGHTHOUSE 3D</div>
+          </div>
+          <div class="lvl-btn" onclick="NP_GAME.launchMission('lvl3')">
+            <div class="l-num">LVL 3</div>
+            <div class="l-name">FINAL GAUNTLET</div>
+          </div>
+        </div>
+
+        <!-- Featured Chapters Stack (Ch 12, Ch 28, Ch 29, Gun Shooter) -->
+        <div class="featured-stack">
+          <div class="feat-banner feat-ch12" onclick="NP_GAME.launchMission('ch12')">
+            <img src="assets/images/killers/k01_card.jpg" alt="Silent Harlequin" />
+            <div class="feat-body">
+              <div class="feat-tags">
+                <span class="badge-pill">NEW • CH. 12</span>
+                <span class="feat-meta">B1 • 1F • 2F 3D STAIRS</span>
+              </div>
+              <div class="feat-title">CRIMSON BLOOD STAIRWELL</div>
+            </div>
+            <div class="feat-arrow">▶</div>
+          </div>
+
+          <div class="feat-banner feat-ch28" onclick="NP_GAME.launchMission('ch28')">
+            <img src="assets/images/killers/k10_card.jpg" alt="Old Martha" />
+            <div class="feat-body">
+              <div class="feat-tags">
+                <span class="badge-pill">NEW • CH. 28</span>
+                <span class="feat-meta">AMBUSH • MANNEQUIN HALL</span>
+              </div>
+              <div class="feat-title">OLD MARTHA'S HOUSE (GRANNY)</div>
+            </div>
+            <div class="feat-arrow">▶</div>
+          </div>
+
+          <div class="feat-banner feat-ch29" onclick="NP_GAME.launchMission('ch29')">
+            <img src="assets/images/killers/k02_card.jpg" alt="Gutter Jester" />
+            <div class="feat-body">
+              <div class="feat-tags">
+                <span class="badge-pill">NEW • CH. 29</span>
+                <span class="feat-meta">GRAVEYARD • BALLOON • CRYPT</span>
+              </div>
+              <div class="feat-title">BLACKWOOD GRAVEYARD (4 KILLERS)</div>
+            </div>
+            <div class="feat-arrow">▶</div>
+          </div>
+
+          <div class="feat-banner feat-shooter" onclick="NP_GAME.launchMission('shooter_arena')">
+            <div class="feat-shooter-icon">🔥</div>
+            <div class="feat-body">
+              <div class="feat-title" style="font-size:14px;">PLAY GUN SHOOTER • KILL ALL HORRORS</div>
+              <div style="font-size:11px; color:#fde68a; margin-top:2px;">Loaded 12G Shotgun + Flare + Taser • Graveyard Arena</div>
+            </div>
+            <div class="feat-arrow" style="color:#fde68a;">▶</div>
+          </div>
+        </div>
+
+        <!-- Game Mode Selector -->
+        <div class="sec-head"><span>GAME MODE</span></div>
+        <div class="mode-grid" id="mode-grid">
+          <button class="sel-btn active-amber" data-mode="STORY" onclick="NP_GAME.setMode('STORY')">STORY</button>
+          <button class="sel-btn" data-mode="SURVIVAL" onclick="NP_GAME.setMode('SURVIVAL')">SURVIVAL</button>
+          <button class="sel-btn" data-mode="CUSTOM" onclick="NP_GAME.setMode('CUSTOM')">CUSTOM (1-5)</button>
+          <button class="sel-btn" data-mode="NIGHTMARE" onclick="NP_GAME.setMode('NIGHTMARE')">NIGHTMARE</button>
+          <button class="sel-btn" data-mode="EXPLORE" onclick="NP_GAME.setMode('EXPLORE')">FREE EXPLORE</button>
+          <button class="sel-btn" data-mode="SHOOTER" onclick="NP_GAME.setMode('SHOOTER')">SHOOTER</button>
+        </div>
+
+        <!-- Difficulty Selector -->
+        <div class="sec-head"><span style="color:#9ca3af;">DIFFICULTY</span></div>
+        <div class="diff-grid" id="diff-grid">
+          <button class="sel-btn" data-diff="EASY" onclick="NP_GAME.setDifficulty('EASY')">EASY</button>
+          <button class="sel-btn active-red" data-diff="NORMAL" onclick="NP_GAME.setDifficulty('NORMAL')">NORMAL</button>
+          <button class="sel-btn" data-diff="HARD" onclick="NP_GAME.setDifficulty('HARD')">HARD</button>
+          <button class="sel-btn" data-diff="NIGHTMARE" onclick="NP_GAME.setDifficulty('NIGHTMARE')">NIGHTMARE</button>
+        </div>
+
+        <!-- 12 Nightmare Killers Realistic Portrait Cards -->
+        <div class="sec-head">
+          <span>12 NIGHTMARE KILLERS (TAP FOR VOICE &amp; LORE →)</span>
+          <span class="tag-cyan" id="clues-counter-label">0/60 CLUES</span>
+        </div>
+        <div class="h-strip" id="killers-strip"></div>
+
+        <!-- Bottom Sub-Menu Buttons -->
+        <div class="bottom-nav-grid">
+          <button class="nav-box-btn" onclick="NP_GAME.openModal('chapters')">☰ CHAPTERS</button>
+          <button class="nav-box-btn" onclick="NP_GAME.openModal('journalist')">👤 JOURNALIST (ETHAN)</button>
+          <button class="nav-box-btn" onclick="NP_GAME.openModal('stalkers')">📖 12 STALKERS &amp; VOICE</button>
+          <button class="nav-box-btn" onclick="NP_GAME.openModal('clues')">📄 USA CASE FILES</button>
+          <button class="nav-box-btn full-span" onclick="NP_GAME.openModal('settings')">
+            ⚙️ GRAPHICS, 3D AUDIO, ROTATE &amp; CUSTOM HUD
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 3. IN-GAME 3D SURVIVAL HORROR STAGE ==================== -->
+    <div id="game-screen" class="hidden">
+      <canvas id="gl-canvas"></canvas>
+      <div id="horror-vignette"></div>
+
+      <!-- Wardrobe Closet Slats Overlay when Hiding -->
+      <div id="closet-overlay" class="hidden">
+        <div class="closet-tag">🚪 HIDING IN WARDROBE — KILLERS CANNOT SEE YOU (TAP GRAB/EXIT TO STEP OUT)</div>
+      </div>
+
+      <!-- Fullscreen 360° Touch Camera Swipe Area -->
+      <div id="touch-look-zone"></div>
+
+      <!-- Voiceover & Laugh Cinema Subtitles -->
+      <div id="subtitle-box" class="hidden">
+        <div class="sub-speaker" id="sub-speaker">ETHAN COLE</div>
+        <div class="sub-line" id="sub-line">...</div>
+      </div>
+
+      <!-- Tactical Bodycam Custom HUD -->
+      <div id="hud-layer">
+        <div class="hud-top-bar">
+          <!-- Bodycam Status, Heartbeat BPM, Stamina, Battery & Floor -->
+          <div class="bodycam-box">
+            <div class="bc-header">
+              <span><span class="rec-dot" style="display:inline-block;margin-right:4px;"></span>REC • <span id="hud-floor-tag">1F</span></span>
+              <span id="hud-bpm">❤️ 70 BPM</span>
+            </div>
+            <div class="bars-stack">
+              <div class="stat-row">
+                <span style="width:28px;">HP</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-hp" style="width:100%; background:#ef4444;"></div></div>
+              </div>
+              <div class="stat-row">
+                <span style="width:28px;">STM</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-stm" style="width:100%; background:#38bdf8;"></div></div>
+              </div>
+              <div class="stat-row">
+                <span style="width:28px;">BAT</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-bat" style="width:100%; background:#facc15;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active USA Mission Objective -->
+          <div class="mission-hud-pill">
+            <div class="m-hud-title" id="hud-mission-name">EPISODE 1: THE PALE SHAPE</div>
+            <div class="m-hud-obj" id="hud-objective-text">🔑 FIND RUSTED KEYS: 0 / 3</div>
+          </div>
+
+          <!-- Quick Top-Right Controls: Rotate, 1st/3rd Person, Custom HUD, Pause -->
+          <div class="hud-quick-btns hud-interactive">
+            <button class="hud-mini-btn rot-accent" onclick="NP_GAME.cycleRotation()">🔄 ROTATE</button>
+            <button class="hud-mini-btn" id="btn-cam-view" onclick="NP_GAME.toggleThirdPerson()">🎥 1ST</button>
+            <button class="hud-mini-btn" onclick="NP_GAME.toggleHudEditor()">🎛️ HUD</button>
+            <button class="hud-mini-btn" onclick="NP_GAME.pauseGame()">⏸</button>
+          </div>
+        </div>
+
+        <!-- Center Crosshair -->
+        <div id="crosshair">
+          <div class="ch-ring"></div>
+          <div class="ch-dot"></div>
+        </div>
+
+        <!-- Context Interact Button -->
+        <button id="interact-prompt" class="hud-interactive hidden" onclick="NP_GAME.doInteract()">
+          ✋ GRAB RUSTED KEY
+        </button>
+
+        <!-- Custom HUD Edit Banner -->
+        <div id="hud-edit-banner" class="hud-interactive hidden">
+          <span style="font-size:12px; font-weight:900; color:#67e8f9;">🎛️ DRAG CONTROLS TO MOVE • SCALE:</span>
+          <input type="range" min="0.75" max="1.35" step="0.05" value="1" oninput="NP_GAME.setHudScale(this.value)" style="width:100px;" />
+          <button class="hud-mini-btn" onclick="NP_GAME.resetHudLayout()">RESET</button>
+          <button class="hud-mini-btn rot-accent" onclick="NP_GAME.toggleHudEditor()">SAVE ✓</button>
+        </div>
+
+        <!-- Left Movement Analog Thumbstick + Sprint -->
+        <div id="hud-left-pad" class="hud-interactive">
+          <div id="joystick-base">
+            <div id="joystick-knob"></div>
+          </div>
+          <div id="btn-sprint-toggle" onclick="NP_GAME.toggleSprintLock()">🏃 SPRINT</div>
+        </div>
+
+        <!-- Right Ergonomic Horror Action Cluster -->
+        <div id="hud-right-pad" class="hud-interactive">
+          <button class="act-btn" onclick="NP_GAME.toggleFlashlight()" id="btn-flashlight">
+            🔦<span>LIGHT</span>
+          </button>
+          <button class="act-btn turn-btn" onclick="NP_GAME.quickTurn180()" title="Instant 180° Look Behind!">
+            ↩<span>180°</span>
+          </button>
+          <button class="act-btn" onclick="NP_GAME.cycleWeapon()" id="btn-weapon-cycle">
+            ⚡<span id="lbl-weapon">TASER</span>
+          </button>
+          <button class="act-btn" onclick="NP_GAME.toggleCrouch()" id="btn-crouch">
+            🧎<span>CROUCH</span>
+          </button>
+          <button class="act-btn" onclick="NP_GAME.doInteract()">
+            ✋<span>GRAB</span>
+          </button>
+          <button class="act-btn fire-btn" onclick="NP_GAME.fireWeapon()">
+            🎯<span id="lbl-ammo">STUN</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 4. SUDDEN JUMP-SCARE AMBUSH LAYER ==================== -->
+    <div id="jumpscare-overlay" class="hidden">
+      <img id="jumpscare-img" src="assets/images/killers/k04.png" alt="Horror Ambush" />
+    </div>
+
+    <!-- ==================== 5. UNIVERSAL MODAL (STALKERS, ETHAN, SETTINGS, PAUSE, END) ==================== -->
+    <div id="modal-root" class="modal-backdrop hidden">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <div class="modal-title" id="modal-title">STALKER DOSSIER</div>
+          <button class="btn-close" id="modal-close-btn" onclick="NP_GAME.closeModal()">✕ CLOSE</button>
+        </div>
+        <div id="modal-body"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/webgl3d.js"></script>
+  <script src="js/game.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
