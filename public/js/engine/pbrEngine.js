@@ -32,10 +32,15 @@ class HorrorPBREngine {
     this.ambientLevel = 0.18;
     this.isOutdoor = false;
     this.hasRain = false;
+    this.waterMode = 0;      // 0 = none, 1 = Poolrooms crystal water, 2 = Dark Ocean Abyss waves
+    this.waterLevel = 0.0;
+    this.waterColor = [0.10, 0.56, 0.62];
+    this.waterCaustics = 0.0;
     this.colorGrade = [0.94, 0.98, 1.02]; // Cinematic cold tint per level
     this.mirrorFlash = 0;
 
     this._initGL();
+    this._initWaterGL();
   }
 
   _initGL() {
@@ -95,9 +100,22 @@ class HorrorPBREngine {
       uniform vec3 u_fogColor;
       uniform float u_fogDensity;
       uniform vec3 u_grade;
+      uniform float u_time;
+      uniform float u_waterCaustics;
+      uniform float u_waterY;
 
       uniform vec3 u_ptPos[8];
       uniform vec3 u_ptCol[8];
+
+      // Crisp procedural dual-layer animated water caustics
+      float causticPattern(vec2 p, float t) {
+        vec2 p1 = p * 1.45 + vec2(t * 0.42, -t * 0.31);
+        vec2 p2 = p * 2.10 + vec2(-t * 0.35, t * 0.48);
+        float w1 = sin(p1.x + sin(p1.y * 1.3 + t * 0.7)) * cos(p1.y + cos(p1.x * 1.1 - t * 0.6));
+        float w2 = sin(p2.x - cos(p2.y * 1.4 - t * 0.5)) * cos(p2.y + sin(p2.x * 1.2 + t * 0.8));
+        float c = pow(clamp(1.0 - abs(w1 + w2) * 0.85, 0.0, 1.0), 3.2);
+        return c;
+      }
 
       void main() {
         vec4 base = v_col;
@@ -146,7 +164,7 @@ class HorrorPBREngine {
           specAcc += beamCol * spec * beamPow;
         }
 
-        // 8 Dynamic Horror Point Lights (Fluorescent tubes, emergency red beacons, candles, car headlights!)
+        // 8 Dynamic Horror Point Lights
         for (int i = 0; i < 8; i++) {
           vec3 d = u_ptPos[i] - v_worldPos;
           float dist2 = dot(d, d);
@@ -160,20 +178,31 @@ class HorrorPBREngine {
           specAcc += u_ptCol[i] * spec * att;
         }
 
-        // Subtle horror rim backlight (makes monsters & human silhouettes pop eerily out of mist!)
-        vec3 rim = (u_fogColor * 3.8 + vec3(u_lightning * 0.45)) * fresnel * (1.0 - rough * 0.5);
-        vec3 lit = base.rgb * lightAcc + specAcc + rim + base.rgb * u_emissive;
+        // Live Dancing Water Caustics on submerged Poolrooms floors & lower wet walls!
+        vec3 causticAdd = vec3(0.0);
+        if (u_waterCaustics > 0.01 && v_worldPos.y < u_waterY + 1.85) {
+          float hFade = clamp(1.0 - max(0.0, v_worldPos.y - u_waterY) / 1.85, 0.0, 1.0);
+          float cVal = causticPattern(v_worldPos.xz + vec2(v_worldPos.y * 0.4), u_time);
+          causticAdd = vec3(0.32, 0.88, 0.96) * cVal * u_waterCaustics * hFade * 0.72;
+          if (v_worldPos.y < u_waterY) {
+            base.rgb = mix(base.rgb, base.rgb * vec3(0.55, 0.95, 1.05), 0.55);
+          }
+        }
 
-        // Exponential squared atmospheric fog (Blair Witch thick mist!)
+        // Subtle horror rim backlight (makes monsters & silhouettes pop out of mist!)
+        vec3 rim = (u_fogColor * 3.8 + vec3(u_lightning * 0.45)) * fresnel * (1.0 - rough * 0.5);
+        vec3 lit = base.rgb * lightAcc + specAcc + rim + causticAdd + base.rgb * u_emissive;
+
+        // Exponential squared atmospheric fog
         float camDist = length(v_worldPos - u_camPos);
         float fogF = clamp(1.0 - exp(-pow(camDist * u_fogDensity, 1.42)), 0.0, 1.0);
         vec3 fogTarget = u_fogColor + vec3(u_lightning * 0.32, u_lightning * 0.34, u_lightning * 0.40);
         vec3 finalCol = mix(lit, fogTarget, fogF);
 
-        // ACES-like filmic curve + cold desaturated horror grade
+        // ACES-like filmic curve + cinematic grade
         finalCol = (finalCol * (2.51 * finalCol + 0.03)) / (finalCol * (2.43 * finalCol + 0.59) + 0.14);
         float lum = dot(finalCol, vec3(0.299, 0.587, 0.114));
-        finalCol = mix(vec3(lum), finalCol, 0.88) * u_grade;
+        finalCol = mix(vec3(lum), finalCol, 0.92) * u_grade;
         gl_FragColor = vec4(clamp(finalCol, 0.0, 1.0), base.a);
       }
     `;
@@ -209,6 +238,9 @@ class HorrorPBREngine {
       u_fogColor: gl.getUniformLocation(prog, 'u_fogColor'),
       u_fogDensity: gl.getUniformLocation(prog, 'u_fogDensity'),
       u_grade: gl.getUniformLocation(prog, 'u_grade'),
+      u_time: gl.getUniformLocation(prog, 'u_time'),
+      u_waterCaustics: gl.getUniformLocation(prog, 'u_waterCaustics'),
+      u_waterY: gl.getUniformLocation(prog, 'u_waterY'),
       u_ptPos: gl.getUniformLocation(prog, 'u_ptPos[0]'),
       u_ptCol: gl.getUniformLocation(prog, 'u_ptCol[0]')
     };
@@ -239,6 +271,108 @@ class HorrorPBREngine {
       MB.taperedCylinder(0.06, 1.85, 2.8, 10, [0.05, 0.11, 0.06, 1], 0, 3.4, 0),
       MB.taperedCylinder(0.02, 1.30, 2.4, 10, [0.04, 0.10, 0.05, 1], 0, 5.0, 0)
     ));
+  }
+
+  // Dedicated Translucent Animated GLSL Water Wave Plane (Poolrooms Turquoise & Dark Ocean Abyss!)
+  _initWaterGL() {
+    const gl = this.gl;
+    if (!gl) return;
+    const vs = `
+      attribute vec3 a_pos;
+      uniform mat4 u_proj;
+      uniform mat4 u_view;
+      uniform float u_time;
+      uniform float u_waterY;
+      uniform float u_amp;
+      varying vec3 v_wp;
+      varying float v_h;
+      void main() {
+        vec3 p = a_pos;
+        float w1 = sin(p.x * 0.85 + u_time * 1.9) * cos(p.z * 0.72 - u_time * 1.4);
+        float w2 = sin(p.x * 1.75 - p.z * 1.35 + u_time * 2.8) * 0.45;
+        float w3 = cos(p.z * 2.6 + p.x * 1.1 - u_time * 3.1) * 0.25;
+        float dy = (w1 + w2 + w3) * u_amp;
+        p.y = u_waterY + dy;
+        v_wp = p;
+        v_h = dy;
+        gl_Position = u_proj * u_view * vec4(p, 1.0);
+      }
+    `;
+    const fs = `
+      precision mediump float;
+      varying vec3 v_wp;
+      varying float v_h;
+      uniform float u_time;
+      uniform vec3 u_camPos;
+      uniform vec3 u_waterCol;
+      uniform vec3 u_fogColor;
+      uniform float u_fogDensity;
+      uniform float u_lightning;
+      uniform float u_alpha;
+      uniform float u_mode; // 1.0 = Poolrooms, 2.0 = Deep Ocean Abyss
+      void main() {
+        vec3 V = normalize(u_camPos - v_wp);
+        // Animated high-frequency ripple normal
+        float nx = cos(v_wp.x * 1.9 + u_time * 2.3) * 0.16 + sin(v_wp.z * 3.4 - u_time * 3.2) * 0.08;
+        float nz = sin(v_wp.z * 2.1 - u_time * 2.0) * 0.16 + cos(v_wp.x * 3.1 + u_time * 2.7) * 0.08;
+        vec3 N = normalize(vec3(nx, 1.0, nz));
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
+
+        vec3 skyRef = u_mode > 1.5
+          ? mix(vec3(0.06, 0.10, 0.15), vec3(0.28, 0.34, 0.42), clamp(N.y * 0.6 + 0.4, 0.0, 1.0)) + vec3(u_lightning * 0.55)
+          : mix(vec3(0.28, 0.58, 0.66), vec3(0.82, 0.96, 1.0), fresnel);
+
+        // Specular wave glints from overhead panels / moon
+        vec3 L = normalize(vec3(0.25, 0.92, -0.25));
+        vec3 H = normalize(L + V);
+        float spec = pow(max(dot(N, H), 0.0), u_mode > 1.5 ? 54.0 : 38.0) * 0.85;
+        float foam = smoothstep(0.08, 0.22, v_h) * (u_mode > 1.5 ? 0.32 : 0.18);
+
+        vec3 col = mix(u_waterCol, skyRef, clamp(0.18 + fresnel * 0.68, 0.0, 0.92));
+        col += vec3(0.85, 0.96, 1.0) * (spec + foam);
+
+        float camDist = length(v_wp - u_camPos);
+        float fogF = clamp(1.0 - exp(-pow(camDist * u_fogDensity, 1.42)), 0.0, 1.0);
+        col = mix(col, u_fogColor + vec3(u_lightning * 0.30), fogF);
+        float a = clamp(u_alpha + fresnel * 0.28 + foam * 0.2, 0.30, 0.96);
+        gl_FragColor = vec4(col, a);
+      }
+    `;
+    const p = gl.createProgram();
+    gl.attachShader(p, this._compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, this._compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    this.waterProg = p;
+    this.wLocs = {
+      a_pos: gl.getAttribLocation(p, 'a_pos'),
+      u_proj: gl.getUniformLocation(p, 'u_proj'),
+      u_view: gl.getUniformLocation(p, 'u_view'),
+      u_time: gl.getUniformLocation(p, 'u_time'),
+      u_waterY: gl.getUniformLocation(p, 'u_waterY'),
+      u_amp: gl.getUniformLocation(p, 'u_amp'),
+      u_camPos: gl.getUniformLocation(p, 'u_camPos'),
+      u_waterCol: gl.getUniformLocation(p, 'u_waterCol'),
+      u_fogColor: gl.getUniformLocation(p, 'u_fogColor'),
+      u_fogDensity: gl.getUniformLocation(p, 'u_fogDensity'),
+      u_lightning: gl.getUniformLocation(p, 'u_lightning'),
+      u_alpha: gl.getUniformLocation(p, 'u_alpha'),
+      u_mode: gl.getUniformLocation(p, 'u_mode')
+    };
+
+    // Subdivided 40x40 wave plane covering [-38..38] meters
+    const verts = [];
+    const N = 40, half = 38, step = (half * 2) / N;
+    for (let z = 0; z < N; z++) {
+      for (let x = 0; x < N; x++) {
+        const x0 = -half + x * step, x1 = x0 + step;
+        const z0 = -half + z * step, z1 = z0 + step;
+        verts.push(x0,0,z1, x1,0,z1, x1,0,z0, x0,0,z1, x1,0,z0, x0,0,z0);
+      }
+    }
+    this.waterBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.waterBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    this.waterCount = verts.length / 3;
   }
 
   _compile(type, src) {
@@ -558,6 +692,172 @@ class HorrorPBREngine {
       for (let x = 14; x < S; x += 32) ctx.fillRect(x, 0, 8, S);
       ctx.fillRect(0, 48, S, 10); ctx.fillRect(0, S - 64, S, 10);
     });
+
+    // 13. Poolrooms Crisp White Glazed Ceramic Tiles (512x512 photoreal liminal look!)
+    this._regProcTex('pool_tile', 512, 0.14, true, (ctx, S) => {
+      const r = this._rand(1313);
+      ctx.fillStyle = '#dde5e8'; ctx.fillRect(0, 0, S, S);
+      const t = 32;
+      for (let y = 0; y < S; y += t) {
+        for (let x = 0; x < S; x += t) {
+          const v = 216 + Math.floor(r() * 20);
+          ctx.fillStyle = `rgb(${v - 4},${v + 2},${v + 5})`;
+          ctx.fillRect(x + 2, y + 2, t - 3, t - 3);
+        }
+      }
+      // Sharp dark wet grout lines
+      ctx.strokeStyle = 'rgba(42,58,64,0.85)'; ctx.lineWidth = 2.5;
+      for (let i = 0; i <= S; i += t) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+      }
+      // Subtle damp vertical mineral streaks
+      for (let i = 0; i < 24; i++) {
+        ctx.fillStyle = `rgba(92,126,136,${0.06 + r() * 0.10})`;
+        ctx.fillRect(r() * S, r() * S * 0.5, 4 + r() * 14, 40 + r() * 120);
+      }
+    });
+
+    // 14. Poolrooms Submerged Turquoise Floor Tiles (512x512)
+    this._regProcTex('pool_floor', 512, 0.10, true, (ctx, S) => {
+      const r = this._rand(1414);
+      ctx.fillStyle = '#7ec4ce'; ctx.fillRect(0, 0, S, S);
+      const t = 32;
+      for (let y = 0; y < S; y += t) {
+        for (let x = 0; x < S; x += t) {
+          const g = 185 + Math.floor(r() * 28);
+          ctx.fillStyle = `rgb(${Math.floor(g * 0.62)},${g},${Math.floor(g * 1.06)})`;
+          ctx.fillRect(x + 2, y + 2, t - 3, t - 3);
+        }
+      }
+      ctx.strokeStyle = 'rgba(22,62,74,0.85)'; ctx.lineWidth = 2.5;
+      for (let i = 0; i <= S; i += t) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+      }
+    });
+
+    // 15. Backrooms Level 0 Damp Mustard-Yellow Wallpaper (512x512!)
+    this._regProcTex('backrooms_wall', 512, 0.72, true, (ctx, S) => {
+      const r = this._rand(1515);
+      ctx.fillStyle = '#a89a4d'; ctx.fillRect(0, 0, S, S);
+      // Iconic subtle repeating vertical diamond/arrow motif
+      ctx.strokeStyle = 'rgba(116,102,42,0.52)'; ctx.lineWidth = 2;
+      for (let y = 0; y < S; y += 64) {
+        for (let x = 0; x < S; x += 64) {
+          ctx.beginPath();
+          ctx.moveTo(x + 32, y + 8); ctx.lineTo(x + 48, y + 32);
+          ctx.lineTo(x + 32, y + 56); ctx.lineTo(x + 16, y + 32); ctx.closePath(); ctx.stroke();
+          ctx.fillStyle = 'rgba(128,112,48,0.28)';
+          ctx.fillRect(x + 30, y + 22, 4, 20);
+        }
+      }
+      // Subtle vertical seam shading & damp lower grime
+      const grad = ctx.createLinearGradient(0, S * 0.65, 0, S);
+      grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(42,36,14,0.55)');
+      ctx.fillStyle = grad; ctx.fillRect(0, S * 0.65, S, S * 0.35);
+      ctx.fillStyle = '#38311b'; ctx.fillRect(0, S - 22, S, 22); // dark baseboard
+      for (let i = 0; i < 40; i++) {
+        ctx.fillStyle = `rgba(62,54,22,${0.08 + r() * 0.14})`;
+        ctx.beginPath(); ctx.arc(r() * S, r() * S, 10 + r() * 35, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // 16. Backrooms Soggy Speckled Mustard Carpet (512x512)
+    this._regProcTex('backrooms_carpet', 512, 0.90, true, (ctx, S) => {
+      const r = this._rand(1616);
+      ctx.fillStyle = '#7e703a'; ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 900; i++) {
+        const pick = r();
+        ctx.fillStyle = pick < 0.45 ? 'rgba(92,80,38,0.45)' : (pick < 0.85 ? 'rgba(154,138,76,0.35)' : 'rgba(54,46,20,0.45)');
+        ctx.fillRect(r() * S, r() * S, 3 + r() * 8, 3 + r() * 8);
+      }
+      for (let i = 0; i < 14; i++) {
+        ctx.fillStyle = `rgba(48,40,16,${0.12 + r() * 0.18})`;
+        ctx.beginPath(); ctx.ellipse(r() * S, r() * S, 18 + r() * 44, 14 + r() * 36, r(), 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // 17. Backrooms Stained Acoustic Drop Ceiling (512x512)
+    this._regProcTex('backrooms_ceil', 512, 0.86, true, (ctx, S) => {
+      const r = this._rand(1717);
+      ctx.fillStyle = '#8b8252'; ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = '#403a24'; ctx.lineWidth = 6;
+      for (let i = 0; i <= S; i += 128) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+      }
+      for (let i = 0; i < 160; i++) {
+        ctx.fillStyle = `rgba(60,52,26,${0.08 + r() * 0.18})`;
+        ctx.beginPath(); ctx.arc(r() * S, r() * S, 5 + r() * 20, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // 18. Granny RTX Gritty Peeling Blue-Grey Plaster Wall (512x512!)
+    this._regProcTex('granny_plaster', 512, 0.62, true, (ctx, S) => {
+      const r = this._rand(1818);
+      ctx.fillStyle = '#53626a'; ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 95; i++) {
+        ctx.fillStyle = r() < 0.55 ? `rgba(54,60,62,${0.25 + r() * 0.3})` : `rgba(116,126,128,${0.18 + r() * 0.25})`;
+        ctx.beginPath(); ctx.arc(r() * S, r() * S, 10 + r() * 38, 0, Math.PI * 2); ctx.fill();
+      }
+      // Peeling plaster revealing brown concrete beneath
+      for (let i = 0; i < 12; i++) {
+        ctx.fillStyle = `rgba(62,52,42,${0.72 + r() * 0.2})`;
+        ctx.beginPath(); ctx.ellipse(r() * S, r() * S, 12 + r() * 26, 10 + r() * 30, r(), 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = 0; i < 20; i++) {
+        ctx.fillStyle = 'rgba(24,22,18,0.28)';
+        ctx.fillRect(r() * S, r() * S * 0.4, 3 + r() * 10, 40 + r() * 140);
+      }
+    });
+
+    // 19. Granny RTX Glossy Wet Worn Dark Wood Floorboards (512x512!)
+    this._regProcTex('granny_wood', 512, 0.18, true, (ctx, S) => {
+      const r = this._rand(1919);
+      ctx.fillStyle = '#2d2219'; ctx.fillRect(0, 0, S, S);
+      for (let x = 0; x < S; x += 64) {
+        const shade = 36 + Math.floor(r() * 22);
+        ctx.fillStyle = `rgb(${shade + 14},${shade + 4},${shade - 4})`;
+        ctx.fillRect(x + 2, 0, 60, S);
+        // Wood grain streaks
+        for (let i = 0; i < 18; i++) {
+          ctx.fillStyle = `rgba(18,12,8,${0.16 + r() * 0.24})`;
+          ctx.fillRect(x + 4 + r() * 54, 0, 2 + r() * 3, S);
+        }
+        ctx.fillStyle = '#120d09'; ctx.fillRect(x, 0, 3, S);
+      }
+      // Subtle glossy wet patches
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = 'rgba(130,145,155,0.11)';
+        ctx.beginPath(); ctx.ellipse(r() * S, r() * S, 24 + r() * 48, 45 + r() * 70, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // 20. Deep Ocean Abyss Floor
+    this._regProcTex('ocean_floor', 256, 0.65, true, (ctx, S) => {
+      const r = this._rand(2020);
+      ctx.fillStyle = '#08121a'; ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 120; i++) {
+        ctx.fillStyle = `rgba(12,32,44,${0.25 + r() * 0.3})`;
+        ctx.beginPath(); ctx.arc(r() * S, r() * S, 6 + r() * 24, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // 21. Uncanny Liminal Poolrooms Rainbow Arch Wall Mural
+    this._regProcTex('rainbow_tile', 256, 0.18, false, (ctx, S) => {
+      ctx.fillStyle = '#dce6ea'; ctx.fillRect(0, 0, S, S);
+      const cols = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'];
+      cols.forEach((c, idx) => {
+        ctx.strokeStyle = c; ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.arc(S / 2, S * 0.92, 118 - idx * 14, Math.PI, 0); ctx.stroke();
+      });
+      ctx.strokeStyle = 'rgba(40,56,62,0.45)'; ctx.lineWidth = 1.5;
+      for (let i = 0; i <= S; i += 16) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+      }
+    });
   }
 
   _preloadTextures() {
@@ -823,12 +1123,16 @@ class HorrorPBREngine {
     const fMult = state.breakerOn === false ? 0.55 : 1.0;
     gl.uniform3f(this.locs.u_flashPos, p.x, p.y + eyeH - 0.14, p.z);
     gl.uniform3f(this.locs.u_flashDir, lookDir[0], lookDir[1], lookDir[2]);
-    gl.uniform1f(this.locs.u_flashOn, flashPow * (p.flashHigh ? 1.32 : 1.0));
+    const waterFlashScale = this.waterMode === 1 ? 0.48 : 1.0;
+    gl.uniform1f(this.locs.u_flashOn, flashPow * (p.flashHigh ? 1.32 : 1.0) * waterFlashScale);
     gl.uniform1f(this.locs.u_ambient, isBlackout ? 0.025 : (isStrobe ? 0.04 : this.ambientLevel * fMult));
     gl.uniform1f(this.locs.u_lightning, this.lightning);
     gl.uniform3fv(this.locs.u_fogColor, this.fogColor);
     gl.uniform1f(this.locs.u_fogDensity, isBlackout ? this.fogDensity * 1.48 : this.fogDensity);
     gl.uniform3fv(this.locs.u_grade, this.colorGrade);
+    gl.uniform1f(this.locs.u_time, nowSec);
+    gl.uniform1f(this.locs.u_waterCaustics, this.waterCaustics || 0.0);
+    gl.uniform1f(this.locs.u_waterY, this.waterLevel || 0.0);
 
     // Pack 8 dynamic point lights (nearest lights to player prioritized!)
     const ptPos = new Float32Array(24), ptCol = new Float32Array(24);
@@ -1079,6 +1383,63 @@ class HorrorPBREngine {
         if (Math.sin(nowSec * 19) > 0.72) {
           this.drawSolid(this.unitSphereBuf, this._scale(this._trans(m, 0, 1.56, -0.22), 0.42, 0.26, 0.42), [0.45, 0.82, 1.0], 0.1, 1.0);
         }
+
+      } else if (pr.type === 'plastic_chair') {
+        // Iconic white plastic lawn chair bobbing eerily on Poolrooms / dark ocean water!
+        const bobY = pr.floating ? Math.sin(nowSec * 1.8 + pr.x) * 0.14 : 0;
+        const tilt = pr.floating ? Math.sin(nowSec * 1.5 + pr.z) * 0.22 : 0;
+        const m = this._trsRoll(pr.x, pr.y + bobY, pr.z, pr.rot || 0, tilt, 1, 1, 1);
+        const wc = [0.88, 0.90, 0.92];
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0, 0.44, 0), 0.56, 0.06, 0.54), wc, 0.28, 0.05);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._rotX(this._trans(m, 0, 0.78, -0.24), -0.14), 0.56, 0.62, 0.05), wc, 0.28, 0.05);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, -0.28, 0.60, 0.02), 0.06, 0.04, 0.52), wc, 0.28, 0.04);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m,  0.28, 0.60, 0.02), 0.06, 0.04, 0.52), wc, 0.28, 0.04);
+        for (const [lx, lz] of [[-0.24,-0.22],[0.24,-0.22],[-0.24,0.22],[0.24,0.22]]) {
+          this.drawSolid(this.unitCylBuf, this._scale(this._trans(m, lx, 0.22, lz), 0.045, 0.44, 0.045), wc, 0.30, 0.03);
+        }
+
+      } else if (pr.type === 'pool_ball') {
+        const bobY = Math.sin(nowSec * 2.1 + pr.x * 1.3 + pr.z) * 0.06;
+        const dx = Math.sin(nowSec * 0.55 + pr.z) * 0.12;
+        const c = pr.col || [0.12, 0.85, 0.22];
+        this.drawSolid(this.unitSphereBuf, this._trs(pr.x + dx, pr.y + bobY, pr.z, 0, pr.size || 0.36, pr.size || 0.36, pr.size || 0.36), c, 0.14, 0.24);
+
+      } else if (pr.type === 'panel_light') {
+        // Recessed glowing ceiling panel for Poolrooms (cyan-white) & Backrooms (warm fluorescent yellow)
+        const flk = (pr.flicker && Math.sin(nowSec * 29 + pr.x * 2.1) * Math.cos(nowSec * 11.3 + pr.z) > 0.68) ? 0.28 : 1.0;
+        const em = (isBlackout ? 0.06 : flk * 0.96);
+        const c = pr.col || [0.92, 0.98, 1.0];
+        this.drawSolid(this.unitCubeBuf, this._trs(pr.x, pr.y, pr.z, 0, pr.w || 1.75, 0.05, pr.d || 1.75), c, 0.12, em);
+
+      } else if (pr.type === 'spiral_pillar') {
+        // Iconic Poolrooms white-tiled spiral staircase wrap around central column!
+        for (let i = 0; i < 12; i++) {
+          const ang = i * 0.44 + (pr.rot || 0);
+          const sy = pr.y + 0.18 + i * 0.28;
+          const sx = pr.x + Math.cos(ang) * 1.55;
+          const sz = pr.z + Math.sin(ang) * 1.55;
+          this.drawSolid(this.unitCubeBuf, this._trs(sx, sy, sz, -ang, 1.15, 0.18, 0.62), [0.84, 0.88, 0.90], 0.18, 0.06);
+        }
+
+      } else if (pr.type === 'buoy_beacon') {
+        const bobY = Math.sin(nowSec * 2.0 + pr.x) * 0.12;
+        const m = this._trsRoll(pr.x, pr.y + bobY, pr.z, 0, Math.sin(nowSec * 1.4 + pr.z) * 0.12, 1, 1, 1);
+        this.drawSolid(this.unitCylBuf, this._scale(this._trans(m, 0, 0.35, 0), 0.72, 0.7, 0.72), [0.76, 0.14, 0.10], 0.35, 0.08);
+        this.drawSolid(this.unitCylBuf, this._scale(this._trans(m, 0, 1.35, 0), 0.14, 1.5, 0.14), [0.32, 0.34, 0.36], 0.4, 0.05);
+        const blink = Math.sin(nowSec * 4.2 + pr.x) > 0.2 ? 1.0 : 0.12;
+        this.drawSolid(this.unitSphereBuf, this._scale(this._trans(m, 0, 2.2, 0), 0.24, 0.24, 0.24), [1.0, 0.24, 0.14], 0.1, blink);
+
+      } else if (pr.type === 'abyss_fin') {
+        // Creepy deep-water predator fin circling beneath dark ocean waves!
+        const ang = nowSec * (pr.spd || 0.45) + (pr.phase || 0);
+        const fx = pr.x + Math.cos(ang) * (pr.rad || 8.5);
+        const fz = pr.z + Math.sin(ang) * (pr.rad || 8.5);
+        const yaw = -ang;
+        const m = this._trs(fx, pr.y + Math.sin(nowSec * 2.5 + pr.phase) * 0.08, fz, yaw, 1, 1, 1);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._rotX(this._trans(m, 0, 0.28, 0), 0.45), 0.12, 0.92, 0.58), [0.04, 0.05, 0.06], 0.20, 0.0);
+        // Subtle glowing abyssal eyes just under surface
+        this.drawSolid(this.unitSphereBuf, this._scale(this._trans(m, -0.18, 0.08, 0.95), 0.08, 0.06, 0.08), [0.18, 0.95, 1.0], 0.1, 0.85);
+        this.drawSolid(this.unitSphereBuf, this._scale(this._trans(m,  0.18, 0.08, 0.95), 0.08, 0.06, 0.08), [0.18, 0.95, 1.0], 0.1, 0.85);
       }
     }
 
@@ -1094,6 +1455,30 @@ class HorrorPBREngine {
     if (this.thirdPerson && !p.hiding && !(state.killAnim && state.killAnim.active)) {
       this.drawUnlit(this.shadowBuf, this._trs(p.x, p.y, p.z, 0, 0.75, 1, 0.75));
       window.Characters3D.drawSurvivor3rd(this, p, state.survivorData, nowSec, state.danger01 || 0);
+    }
+
+    // 3c. Animated Translucent GLSL Water Wave Plane (Poolrooms Turquoise & Dark Ocean Abyss!)
+    if (this.waterMode > 0 && this.waterProg && this.waterBuf) {
+      gl.useProgram(this.waterProg);
+      gl.depthMask(false);
+      gl.uniformMatrix4fv(this.wLocs.u_proj, false, proj);
+      gl.uniformMatrix4fv(this.wLocs.u_view, false, view);
+      gl.uniform1f(this.wLocs.u_time, nowSec);
+      gl.uniform1f(this.wLocs.u_waterY, this.waterLevel);
+      gl.uniform1f(this.wLocs.u_amp, this.waterMode === 2 ? 0.22 : 0.065);
+      gl.uniform3f(this.wLocs.u_camPos, camX, camY, camZ);
+      gl.uniform3fv(this.wLocs.u_waterCol, this.waterColor);
+      gl.uniform3fv(this.wLocs.u_fogColor, this.fogColor);
+      gl.uniform1f(this.wLocs.u_fogDensity, this.fogDensity);
+      gl.uniform1f(this.wLocs.u_lightning, this.lightning);
+      gl.uniform1f(this.wLocs.u_alpha, this.waterMode === 2 ? 0.84 : 0.56);
+      gl.uniform1f(this.wLocs.u_mode, this.waterMode);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.waterBuf);
+      gl.enableVertexAttribArray(this.wLocs.a_pos);
+      gl.vertexAttribPointer(this.wLocs.a_pos, 3, gl.FLOAT, false, 12, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, this.waterCount);
+      gl.depthMask(true);
+      gl.useProgram(this.prog);
     }
 
     // 4. Particles (blood splatter, sparks)
@@ -1115,7 +1500,7 @@ class HorrorPBREngine {
           m.oy -= m.sp * dt;
           if (m.oy < 0) m.oy = 6.5;
           const rx = p.x + m.ox, rz = p.z + m.oz;
-          gl.uniformMatrix4fv(this.locs.u_model, false, this._trs(rx, p.y + m.oy, rz, 0, 0.018, 0.34, 0.018));
+          gl.uniformMatrix4fv(this.locs.u_model, false, this._trs(rx, p.y + m.oy, rz, 0, 0.008, 0.28, 0.008));
           gl.uniform3f(this.locs.u_tint, 0.55, 0.66, 0.78);
           this._draw(this.unitCubeBuf.buf, this.unitCubeBuf.count);
         } else {

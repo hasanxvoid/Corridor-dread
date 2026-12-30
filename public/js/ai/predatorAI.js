@@ -53,6 +53,27 @@ window.PredatorAI = {
         }
       }
 
+      // Live Teleport / Blink ("ghost jo achanak se idhar udhar"!)
+      if (k.data.canTeleport) {
+        k.blinkTimer = (k.blinkTimer || (3.2 + Math.random() * 2.5)) - dt;
+        if (k.blinkTimer <= 0 && !p.hiding) {
+          k.blinkTimer = allowDirectAttack ? (2.8 + Math.random() * 2.2) : (4.5 + Math.random() * 3.8);
+          const side = Math.random() < 0.5 ? -1 : 1;
+          const bDist = allowDirectAttack ? (4.8 + Math.random() * 3.2) : (7.8 + Math.random() * 4.5);
+          const ang = p.yaw + side * (0.75 + Math.random() * 0.95);
+          const rawX = p.x - Math.sin(ang) * bDist;
+          const rawZ = p.z - Math.cos(ang) * bDist;
+          const clamped = engine.resolveCollision(rawX, p.y, rawZ, 0.5);
+          k.x = clamped.x; k.z = clamped.z;
+          k.y = engine.getFloorHeight(k.x, k.z, p.y);
+          k.facingYaw = Math.atan2(p.x - k.x, p.z - k.z);
+          k.pathTimer = 0;
+          state.camShake = Math.max(state.camShake || 0, 0.16);
+          if (k.data.rigType === 'abyssal' || engine.waterMode > 0) audio.playWaterSplash(true);
+          else audio.playBlinkGlitch();
+        }
+      }
+
       // In Slow-Burn Suspense Phases (UNEASY / WATCHED), killer stalks at a chilling distance until FINAL_HUNT!
       if (!allowDirectAttack) {
         if (dist3D < 8.5 && !p.hiding) {

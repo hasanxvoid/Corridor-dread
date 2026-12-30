@@ -1,6 +1,51 @@
 // NIGHTMARE: THE FORGOTTEN PLACES (v6.0) — 5 New AAA Horror Monsters + 6 Classic Killers
 
 window.NP_KILLERS = [
+  // ==================== v7.0 VIRAL LIMINAL & WATER HORROR ENTITIES ====================
+  {
+    id: 'blinker',
+    subject: 'ENTITY #L-00',
+    name: 'THE BLINKER',
+    title: 'Backrooms Shadow Entity',
+    card: 'assets/images/killers/k01_card.jpg',
+    borderColor: '#facc15',
+    rigType: 'blinker',
+    weapon: 'Void Claws',
+    scale: 1.0,
+    height: 2.38,
+    speed: 4.05,
+    patrolSpeed: 2.3,
+    hp: 220,
+    eyeColor: [1.0, 1.0, 1.0],
+    voiceClip: 'taunt_stalker',
+    chaseSound: 'silence_breath',
+    talks: false,
+    flickersLights: true,
+    canTeleport: true,
+    lore: 'A pitch-black slender anomaly with a wide flat triangular head and pinpoint white eyes. It barely walks—instead it blinks suddenly from hall to hall and appears dead-still behind you the moment you turn around.'
+  },
+  {
+    id: 'abyssal',
+    subject: 'ENTITY #W-04',
+    name: 'THE ABYSSAL',
+    title: 'Deep Water Horror',
+    card: 'assets/images/killers/k04_card.jpg',
+    borderColor: '#06b6d4',
+    rigType: 'abyssal',
+    weapon: 'Wet Razor Claws',
+    scale: 1.0,
+    height: 2.25,
+    speed: 3.92,
+    patrolSpeed: 2.2,
+    hp: 240,
+    eyeColor: [0.22, 0.98, 1.0],
+    voiceClip: 'sfx_stalker_breath',
+    chaseSound: 'silence_breath',
+    talks: false,
+    flickersLights: true,
+    canTeleport: true,
+    lore: 'A slick dark humanoid lurking beneath the turquoise Poolrooms water and deep midnight ocean waves. Listen for sudden water splashes—its cyan eyes ignite just before it lunges.'
+  },
   // ==================== 5 NEW FORGOTTEN PLACES MONSTERS ====================
   {
     id: 'patient',

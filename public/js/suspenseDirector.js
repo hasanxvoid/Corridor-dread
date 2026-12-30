@@ -141,6 +141,8 @@ window.SuspenseDirector = {
     if (theme === 'forest') pool.push('branch_snap', 'branch_snap', 'shadow_peek');
     if (theme === 'bunker') pool.push('cctv_alarm', 'tube_strobe');
     if (theme === 'prison') pool.push('cell_rattle', 'cell_rattle', 'tube_strobe');
+    if (theme === 'backrooms') pool.push('blinker_teleport', 'blinker_teleport', 'tube_strobe', 'face_behind');
+    if (theme === 'poolrooms' || theme === 'ocean') pool.push('water_surge', 'water_surge', 'blinker_teleport');
 
     const last = this.eventHistory[this.eventHistory.length - 1];
     const choices = pool.filter(e => e !== last);
@@ -159,11 +161,29 @@ window.SuspenseDirector = {
       if (killer.data.rigType === 'jester') return Math.random() < 0.5 ? 'laugh_jester' : 'sfx_jester_laugh';
       if (killer.data.rigType === 'martha') return Math.random() < 0.5 ? 'laugh_martha' : 'sfx_martha_cackle';
       if (killer.data.rigType === 'poppet') return Math.random() < 0.5 ? 'taunt_doll' : 'sfx_poppet_giggle';
-      if (killer.data.rigType === 'stalker' || killer.data.rigType === 'patient' || killer.data.rigType === 'hollow') return Math.random() < 0.5 ? 'taunt_stalker' : 'sfx_stalker_breath';
+      if (killer.data.rigType === 'stalker' || killer.data.rigType === 'patient' || killer.data.rigType === 'hollow' || killer.data.rigType === 'blinker' || killer.data.rigType === 'abyssal') return Math.random() < 0.5 ? 'taunt_stalker' : 'sfx_stalker_breath';
       return killer.data.voiceClip;
     };
 
-    if (ev === 'wheelchair_roll') {
+    if (ev === 'blinker_teleport' && k) {
+      const target = engine.resolveCollision(p.x + fx * 6.8 + rx * 0.65, p.y, p.z + fz * 6.8 + rz * 0.65, 0.5);
+      k.x = target.x; k.z = target.z; k.y = engine.getFloorHeight(k.x, k.z, p.y);
+      k.aiState = 'WATCH';
+      k.peekMode = true;
+      k.facingYaw = Math.atan2(p.x - k.x, p.z - k.z);
+      this.peekActive = { killer: k, timer: 2.3 };
+      audio.playBlinkGlitch();
+      state.camShake = Math.max(state.camShake || 0, 0.34);
+      showAlert('⚡ IT BLINKED', 'Something just teleported straight across your corridor!');
+      this.addTension(12);
+
+    } else if (ev === 'water_surge') {
+      audio.playWaterSplash(true);
+      state.camShake = Math.max(state.camShake || 0, 0.25);
+      showAlert('🌊 SPLASH NEARBY', 'Something massive just broke the surface right behind the pillar!');
+      this.addTension(10);
+
+    } else if (ev === 'wheelchair_roll') {
       const wc = engine.props.find(pr => pr.type === 'wheelchair' && pr.isGhostWheelchair);
       if (wc) {
         const dir = p.z > wc.z ? 1 : -1;

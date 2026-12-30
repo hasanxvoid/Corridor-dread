@@ -46,6 +46,12 @@ window.Characters3D = {
       bodycam:   up(MB.box(-0.042, -0.032, -0.02, 0.042, 0.032, 0.02, 1, 1)),
       backpack:  up(MB.box(-0.14, -0.18, -0.11, 0.14, 0.18, 0.04, 1, 1)),
       twigBranch: up(MB.taperedCylinder(0.012, 0.028, 0.56, 8)),
+      anvilHead: up(MB.merge(
+        MB.ellipsoid(0.11, 0.13, 0.10, 12, 8),
+        MB.box(-0.46, 0.05, -0.05, 0.46, 0.13, 0.06, 1, 1),
+        MB.taperedCylinder(0.46, 0.10, 0.18, 4, [1,1,1,1], 0, 0.02, 0, 0.25)
+      )),
+      dorsalFin: up(MB.blade(0.09, 0.48, 0.04, [0.06, 0.12, 0.15, 1], false)),
 
       // Signature 3D Horror Weapons
       knife: up(MB.merge(
@@ -91,12 +97,14 @@ window.Characters3D = {
   drawKiller(engine, k, nowSec) {
     const M = this.ensure(engine);
     const rig = k.data.rigType;
-    const isHollow = rig === 'hollow';
+    const isBlinker = rig === 'blinker';
+    const isAbyssal = rig === 'abyssal';
+    const isHollow = rig === 'hollow' || isBlinker;
     const isPoppet = rig === 'poppet';
     const isBulk = rig === 'butcher' || rig === 'subjectx' || rig === 'warden';
     const isFloat = rig === 'sister' || rig === 'mourner';
 
-    const s = isPoppet ? 0.58 : (isHollow ? 1.32 : (rig === 'butcher' || rig === 'subjectx' || rig === 'warden' ? 1.14 : (rig === 'martha' ? 0.90 : 1.02)));
+    const s = isPoppet ? 0.58 : (isHollow ? (isBlinker ? 1.18 : 1.32) : (rig === 'butcher' || rig === 'subjectx' || rig === 'warden' || isAbyssal ? 1.14 : (rig === 'martha' ? 0.90 : 1.02)));
 
     const aiState = k.aiState || 'PATROL';
     const isChasing = aiState === 'CHASE';
@@ -112,7 +120,11 @@ window.Characters3D = {
 
     // Palettes per horror archetype
     let skin = [0.76, 0.72, 0.68], cloth = [0.12, 0.13, 0.16], accent = [0.35, 0.08, 0.08];
-    if (rig === 'patient') {
+    if (isBlinker) {
+      skin = [0.012, 0.012, 0.015]; cloth = [0.012, 0.012, 0.015]; accent = [0.01, 0.01, 0.012];
+    } else if (isAbyssal) {
+      skin = [0.08, 0.16, 0.18]; cloth = [0.04, 0.09, 0.12]; accent = [0.12, 0.72, 0.80];
+    } else if (rig === 'patient') {
       skin = [0.68, 0.72, 0.66]; cloth = [0.58, 0.62, 0.58]; accent = [0.56, 0.07, 0.07];
     } else if (rig === 'subjectx') {
       skin = [0.56, 0.40, 0.36]; cloth = [0.18, 0.17, 0.16]; accent = [0.72, 0.08, 0.08];
@@ -137,11 +149,12 @@ window.Characters3D = {
     }
 
     const hitTint = (v) => k.hitFlash > 0 ? [1.0, 0.25, 0.25] : (isStun ? [0.45, 0.82, 1.0] : v);
-    const leanX = isGrab ? 0.38 : (isChasing ? 0.25 : (isStalk ? 0.19 : (rig === 'martha' || rig === 'patient' ? 0.24 : 0.06)));
-    const em = k.hitFlash > 0 ? 0.65 : (isChasing ? 0.12 : (isCeiling ? 0.12 : 0.03));
-    const twitch = (rig === 'patient' || rig === 'subjectx' || rig === 'hollow') && Math.sin(nowSec * 17 + k.seed) > 0.72 ? (Math.sin(nowSec * 53) * 0.22) : 0;
+    const leanX = isGrab ? 0.38 : (isChasing ? 0.25 : (isStalk ? 0.19 : (rig === 'martha' || rig === 'patient' || isAbyssal ? 0.22 : 0.05)));
+    const em = k.hitFlash > 0 ? 0.65 : (isBlinker ? 0.0 : (isChasing ? 0.12 : (isCeiling ? 0.12 : 0.03)));
+    const twitch = (rig === 'patient' || rig === 'subjectx' || rig === 'hollow' || isBlinker) && Math.sin(nowSec * 19 + k.seed) > 0.74 ? (Math.sin(nowSec * 57) * 0.26) : 0;
     const headTilt = (isWatch ? Math.sin(nowSec * 1.4 + k.seed) * 0.32 : (isCeiling ? Math.sin(nowSec * 5) * 0.18 : 0.0)) + twitch;
     const disScale = aiState === 'DISAPPEAR' ? (0.86 + Math.sin(nowSec * 18) * 0.08) : 1.0;
+    const roughBody = isAbyssal ? 0.14 : (isBlinker ? 0.96 : 0.74);
 
     let root = isCeiling
       ? engine._trsRoll(k.x, k.y + 0.55, k.z, k.facingYaw || 0, Math.PI, s * disScale, s * disScale, s * disScale)
@@ -149,17 +162,17 @@ window.Characters3D = {
     if (isStun) root = engine._rotX(root, -0.18 + Math.sin(nowSec * 36) * 0.06);
     if (isStalk) root = engine._rotX(root, 0.18);
 
-    // Legs (Hollow Stalker has ultra-long twig legs, Mourner/Sister float in tattered gowns)
+    // Legs (Hollow Stalker & Blinker have ultra-long slender limbs)
     if (!isFloat) {
       const legM = isHollow ? M.thinLeg : M.legUpper;
       for (const side of [-1, 1]) {
         const legAng = Math.sin(phase) * stride * side;
         let hip = engine._rotX(engine._trans(root, side * (isHollow ? 0.09 : 0.105), isHollow ? 0.92 : 0.72, 0), legAng);
-        engine.drawSolid(legM, hip, hitTint(cloth), 0.78, em);
+        engine.drawSolid(legM, hip, hitTint(cloth), roughBody, em);
         const kneeAng = Math.max(0, -legAng * 0.85);
         let knee = engine._rotX(engine._trans(hip, 0, isHollow ? -0.45 : -0.34, 0), kneeAng);
-        engine.drawSolid(isHollow ? M.thinLeg : M.legLower, knee, hitTint(cloth), 0.78, em);
-        engine.drawSolid(M.boot, engine._trans(knee, 0, isHollow ? -0.42 : -0.36, 0), hitTint([0.07, 0.06, 0.06]), 0.45, em);
+        engine.drawSolid(isHollow ? M.thinLeg : M.legLower, knee, hitTint(cloth), roughBody, em);
+        engine.drawSolid(M.boot, engine._trans(knee, 0, isHollow ? -0.42 : -0.36, 0), hitTint(isBlinker ? cloth : [0.07, 0.06, 0.06]), roughBody, em);
       }
     } else {
       engine.drawSolid(M.nunHabit, engine._trans(root, 0, 0.56, 0), hitTint(cloth), 0.88, em);
@@ -167,13 +180,16 @@ window.Characters3D = {
 
     // Pelvis & Torso
     let spine = engine._rotX(engine._trans(root, 0, isHollow ? 1.02 : 0.76, 0), leanX);
-    engine.drawSolid(M.pelvis, spine, hitTint(cloth), 0.76, em);
-    engine.drawSolid(isHollow ? M.torsoThin : (isBulk ? M.torsoBulk : M.torsoSlim), engine._trans(spine, 0, 0.28, 0), hitTint(cloth), 0.72, em);
-    if (!isHollow) engine.drawSolid(M.shoulders, engine._trans(spine, 0, 0.48, 0), hitTint(cloth), 0.72, em);
+    engine.drawSolid(M.pelvis, spine, hitTint(cloth), roughBody, em);
+    engine.drawSolid(isHollow ? M.torsoThin : (isBulk ? M.torsoBulk : M.torsoSlim), engine._trans(spine, 0, 0.28, 0), hitTint(cloth), roughBody, em);
+    if (!isHollow) engine.drawSolid(M.shoulders, engine._trans(spine, 0, 0.48, 0), hitTint(cloth), roughBody, em);
 
-    if (rig === 'patient') {
+    if (isAbyssal) {
+      // Slick glossy dorsal spine fin rising behind shoulders
+      engine.drawSolid(M.dorsalFin, engine._rotX(engine._trans(spine, 0, 0.42, -0.16), -0.45), hitTint(cloth), 0.14, 0.04);
+    } else if (rig === 'patient') {
       engine.drawSolid(M.coatSkirt, engine._trans(spine, 0, 0.04, 0.01), hitTint([0.52, 0.50, 0.48]), 0.78, em);
-      engine.drawSolid(M.coatSkirt, engine._scale(engine._trans(spine, 0, 0.22, 0.14), 0.58, 0.42, 0.22), hitTint(accent), 0.30, em); // blood smear across gown
+      engine.drawSolid(M.coatSkirt, engine._scale(engine._trans(spine, 0, 0.22, 0.14), 0.58, 0.42, 0.22), hitTint(accent), 0.30, em);
     } else if (rig === 'subjectx') {
       engine.drawSolid(M.bodycam, engine._scale(engine._trans(spine, 0, 0.36, 0.16), 2.2, 1.4, 1.2), hitTint(accent), 0.35, 0.25);
     } else if (rig === 'warden') {
@@ -189,9 +205,14 @@ window.Characters3D = {
     // Neck & Layered Sculpted Head
     let headM = engine._rotX(engine._trans(spine, 0, isHollow ? 0.74 : 0.64, 0.02), -leanX * 0.4 + Math.sin(nowSec * 3.1 + k.seed) * 0.06);
     headM = engine._mul(headM, engine._trsRoll(0, 0, 0, 0, headTilt * 0.75, 1, 1, 1));
-    engine.drawSolid(M.neck, engine._trans(spine, 0, isHollow ? 0.60 : 0.53, 0), hitTint(skin), 0.7, em);
-    engine.drawSolid(M.head, headM, hitTint(skin), rig === 'poppet' ? 0.26 : 0.58, em);
-    if (!isHollow && rig !== 'warden') {
+    engine.drawSolid(M.neck, engine._trans(spine, 0, isHollow ? 0.60 : 0.53, 0), hitTint(skin), roughBody, em);
+    if (isBlinker) {
+      // Iconic viral "bro really turned around" wide flat triangular shadow head!
+      engine.drawSolid(M.anvilHead, headM, hitTint(skin), 0.96, 0.0);
+    } else {
+      engine.drawSolid(M.head, headM, hitTint(skin), rig === 'poppet' ? 0.26 : roughBody, em);
+    }
+    if (!isHollow && rig !== 'warden' && !isAbyssal) {
       engine.drawSolid(M.jaw, headM, hitTint(skin), 0.62, em);
       engine.drawSolid(M.nose, headM, hitTint(skin), 0.58, em);
       engine.drawSolid(M.brow, headM, hitTint(skin), 0.66, em);
@@ -199,11 +220,12 @@ window.Characters3D = {
 
     // Silhouettes / Antlers / Masks
     if (rig === 'hollow') {
-      // Blair Witch-inspired twig antler crown!
       engine.drawSolid(M.twigBranch, engine._mul(headM, engine._trsRoll(-0.10, 0.26, -0.02, 0,  0.48, 1, 1, 1)), hitTint(accent), 0.85, em);
       engine.drawSolid(M.twigBranch, engine._mul(headM, engine._trsRoll( 0.10, 0.26, -0.02, 0, -0.48, 1, 1, 1)), hitTint(accent), 0.85, em);
       engine.drawSolid(M.twigBranch, engine._mul(headM, engine._trsRoll(-0.22, 0.44, -0.04, 0,  0.15, 0.6, 0.7, 0.6)), hitTint(accent), 0.85, em);
       engine.drawSolid(M.twigBranch, engine._mul(headM, engine._trsRoll( 0.22, 0.44, -0.04, 0, -0.15, 0.6, 0.7, 0.6)), hitTint(accent), 0.85, em);
+    } else if (isAbyssal) {
+      engine.drawSolid(M.dorsalFin, engine._scale(engine._rotX(engine._trans(headM, 0, 0.12, -0.09), -0.7), 0.65, 0.65, 0.65), hitTint(cloth), 0.14, 0.05);
     } else if (rig === 'warden') {
       engine.drawSolid(M.riotHelm, headM, hitTint([0.16, 0.17, 0.19]), 0.30, em);
       engine.drawSolid(M.visor, headM, hitTint([0.08, 0.08, 0.10]), 0.12, 0.12);
@@ -226,12 +248,12 @@ window.Characters3D = {
       engine.drawSolid(M.hairCap, headM, hitTint([0.55, 0.54, 0.52]), 0.9, em);
     }
 
-    // Piercing Horror Eyes (tiny pinpoint bright eyes on Hollow Stalker!)
+    // Piercing Horror Eyes (tiny gleaming white pinpoint eyes on The Blinker!)
     const ec = k.data.eyeColor || [1, 0.2, 0.1];
-    const eyeEm = isChasing || isGrab ? 1.0 : 0.75;
-    const eScale = isHollow ? 0.65 : 1.0;
+    const eyeEm = isBlinker || isChasing || isGrab ? 1.0 : 0.80;
+    const eScale = isBlinker ? 0.52 : (isHollow ? 0.65 : 1.0);
     for (const side of [-1, 1]) {
-      engine.drawSolid(M.eye, engine._scale(engine._trans(headM, side * 0.042, 0.024, 0.125), eScale, eScale, eScale), ec, 0.12, eyeEm);
+      engine.drawSolid(M.eye, engine._scale(engine._trans(headM, side * (isBlinker ? 0.055 : 0.042), isBlinker ? 0.072 : 0.024, isBlinker ? 0.105 : 0.125), eScale, eScale, eScale), ec, 0.10, eyeEm);
     }
 
     // Articulated Arms + Weapons
@@ -265,7 +287,9 @@ window.Characters3D = {
         if (rig === 'patient')      engine.drawSolid(M.ivHook, wMat, [1,1,1], 0.25, 0.08);
         else if (rig === 'subjectx') engine.drawSolid(M.claws, wMat, [1,1,1], 0.22, 0.12);
         else if (rig === 'warden')  engine.drawSolid(M.baton, wMat, [1,1,1], 0.28, 0.08);
-        else if (rig === 'hollow')  engine.drawSolid(M.claws, engine._scale(wMat, 1.3, 1.5, 1.2), [0.18,0.14,0.10], 0.75, 0.04);
+        else if (rig === 'hollow')   engine.drawSolid(M.claws, engine._scale(wMat, 1.3, 1.5, 1.2), [0.18,0.14,0.10], 0.75, 0.04);
+        else if (rig === 'blinker')  engine.drawSolid(M.claws, engine._scale(wMat, 1.4, 1.65, 1.2), [0.02,0.02,0.025], 0.96, 0.0);
+        else if (rig === 'abyssal')  engine.drawSolid(M.claws, engine._scale(wMat, 1.25, 1.4, 1.15), [0.12,0.68,0.78], 0.14, 0.12);
         else if (rig === 'mourner') engine.drawSolid(M.claws, wMat, [0.85,0.86,0.90], 0.35, 0.08);
         else if (rig === 'poppet')  engine.drawSolid(M.knife, wMat, [1,1,1], 0.2, 0.08);
         else if (rig === 'jester')  engine.drawSolid(M.claws, wMat, [1,1,1], 0.2, 0.08);

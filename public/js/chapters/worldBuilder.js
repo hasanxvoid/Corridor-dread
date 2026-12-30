@@ -20,6 +20,10 @@ window.WorldBuilder = {
     engine.ambientLevel = chapter.ambient || 0.16;
     engine.isOutdoor = !!chapter.isOutdoor;
     engine.colorGrade = chapter.grade || [0.94, 0.98, 1.02];
+    engine.waterMode = chapter.waterMode || 0;
+    engine.waterLevel = chapter.waterLevel !== undefined ? chapter.waterLevel : 0.0;
+    engine.waterColor = chapter.waterColor || [0.10, 0.56, 0.62];
+    engine.waterCaustics = chapter.waterCaustics || 0.0;
     engine.initAtmosphere(!!chapter.hasRain);
 
     const MB = window.MeshBuilder;
@@ -89,7 +93,205 @@ window.WorldBuilder = {
     let waypoints = [];
     let bounds = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
 
-    if (t === 'hospital') {
+    if (t === 'poolrooms') {
+      // ==================== PART 1: POOLROOMS — LIMINAL WATER HORROR (46x46m) ====================
+      bounds = { minX: -23, maxX: 23, minZ: -23, maxZ: 23 };
+      addFloor(-23, -23, 23, 23, 0, 'pool_floor', 0.42);
+      addCeil(-23, -23, 23, 23, 4.4, 'pool_tile', 0.36);
+
+      // Perimeter crisp white glazed ceramic tile walls
+      addWall(-23.4, 0, -23.4, 23.4, 4.4, -23.0, 'pool_tile', 0.38);
+      addWall(-23.4, 0,  23.0, 23.4, 4.4,  23.4, 'pool_tile', 0.38);
+      addWall(-23.4, 0, -23.0, -23.0, 4.4, 23.0, 'pool_tile', 0.38);
+      addWall( 23.0, 0, -23.0,  23.4, 4.4, 23.0, 'pool_tile', 0.38);
+
+      // Iconic grid of massive white-tiled Poolrooms columns fading into mist!
+      const cols = [-14, -7, 0, 7, 14];
+      cols.forEach(cx => {
+        [-14, -6, 2, 10].forEach(cz => {
+          if (cx === 0 && cz === 2) return; // central spiral staircase pillar instead!
+          addWall(cx - 1.15, 0, cz - 1.15, cx + 1.15, 4.4, cz + 1.15, 'pool_tile', 0.42);
+        });
+      });
+      // Central iconic tiled column wrapped in spiral staircase!
+      addWall(-1.25, 0, 0.75, 1.25, 4.4, 3.25, 'pool_tile', 0.42);
+      engine.props.push({ type: 'spiral_pillar', x: 0, y: 0.35, z: 2.0, rot: 0.2 });
+
+      // Uncanny liminal rainbow mural on back wall!
+      addPanel(14, 2.2, -22.85, 6.2, 3.6, 0, 'rainbow_tile');
+
+      // Bright square recessed cyan-white skylight panels across the entire ceiling!
+      [-15, -7.5, 0, 7.5, 15].forEach(px => {
+        [-16, -8, 0, 8, 16].forEach(pz => {
+          engine.props.push({ type: 'panel_light', x: px, y: 4.35, z: pz, w: 1.85, d: 1.85, col: [0.88, 0.98, 1.0], flicker: (px === 0 && pz === -8) });
+        });
+      });
+
+      // Bobbing white plastic patio chairs & colorful glossy pool balls!
+      [[-4.2, 9.5, 0.6], [4.6, 5.2, -0.8], [-10.5, -2.5, 1.4], [11.2, -10.5, -0.4]].forEach(([x, z, r]) => {
+        engine.props.push({ type: 'plastic_chair', x, y: 0.22, z, rot: r, floating: true });
+      });
+      [
+        [-2.8, 12.2, [0.10, 0.88, 0.24], 0.38],
+        [ 3.4,  8.8, [0.14, 0.48, 0.95], 0.36],
+        [-9.2,  4.0, [0.95, 0.16, 0.18], 0.42],
+        [ 9.8, -4.5, [0.12, 0.90, 0.32], 0.34],
+        [ 2.2, -11.5, [0.96, 0.82, 0.12], 0.36]
+      ].forEach(([x, z, col, size]) => {
+        engine.props.push({ type: 'pool_ball', x, y: 0.44, z, col, size });
+      });
+
+      // Hiding alcoves/lockers along perimeter
+      addCloset(-21.6, 0, 4.0, 'pool_tile', [0.78, 0.88, 0.90, 1]);
+      addCloset( 21.6, 0, -4.0, 'pool_tile', [0.78, 0.88, 0.90, 1]);
+
+      engine.pointLights.push(
+        { x: 0, y: 3.8, z: 12, r: 0.72, g: 0.96, b: 1.0, flicker: false },
+        { x: 0, y: 3.8, z: 0,  r: 0.68, g: 0.95, b: 1.0, flicker: true },
+        { x: -12, y: 3.8, z: -12, r: 0.56, g: 0.88, b: 0.96, flicker: false },
+        { x:  12, y: 3.8, z: -12, r: 0.72, g: 0.92, b: 0.98, flicker: false },
+        { x: 0, y: 2.8, z: -21.2, r: 0.16, g: 0.98, b: 0.52, flicker: false }
+      );
+
+      spawn = { x: -3.4, y: 0, z: 16.8, yaw: -0.14 };
+      exitPos = { x: 0, y: 0, z: -22.2 };
+      keySpots = [
+        { x: -16.8, y: 0.65, z: -17.0, isCard: false, isTrap: true },
+        { x:  17.2, y: 0.65, z: -16.5 },
+        { x: -17.5, y: 0.65, z:  12.0 }
+      ];
+      noteSpots = [
+        { x: -3.2, y: 0.58, z: 13.5, idx: 0 },
+        { x: 10.5, y: 0.58, z: -8.5, idx: 1 },
+        { x: -10.5, y: 0.58, z: -10.0, idx: 2 }
+      ];
+      killerSpawns = [{ x: -14, y: 0, z: -18 }, { x: 14, y: 0, z: -18 }];
+      waypoints = [
+        { x: -10, z: 14 }, { x: 10, z: 14 }, { x: -10, z: -2 }, { x: 10, z: -2 }, { x: -10, z: -16 }, { x: 10, z: -16 }, { x: 0, z: -10 }
+      ];
+
+    } else if (t === 'backrooms') {
+      // ==================== PART 2: BACKROOMS LEVEL 0 — YELLOW LIMINAL MAZE (44x44m) ====================
+      bounds = { minX: -22, maxX: 22, minZ: -22, maxZ: 22 };
+      addFloor(-22, -22, 22, 22, 0, 'backrooms_carpet', 0.40);
+      addCeil(-22, -22, 22, 22, 3.6, 'backrooms_ceil', 0.34);
+
+      addWall(-22.4, 0, -22.4, 22.4, 3.6, -22.0, 'backrooms_wall', 0.32);
+      addWall(-22.4, 0,  22.0, 22.4, 3.6,  22.4, 'backrooms_wall', 0.32);
+      addWall(-22.4, 0, -22.0, -22.0, 3.6, 22.0, 'backrooms_wall', 0.32);
+      addWall( 22.0, 0, -22.0,  22.4, 3.6, 22.0, 'backrooms_wall', 0.32);
+
+      // Long dead-straight iconic Backrooms yellow hallway framing the teleporting Blinker!
+      addWall(-3.4, 0, -22, -2.9, 3.6, -10.5, 'backrooms_wall', 0.32);
+      addWall(-3.4, 0,  -6.5, -2.9, 3.6,  8.5, 'backrooms_wall', 0.32);
+      addWall(-3.4, 0,  12.5, -2.9, 3.6, 22.0, 'backrooms_wall', 0.32);
+
+      addWall( 2.9, 0, -22,  3.4, 3.6, -10.5, 'backrooms_wall', 0.32);
+      addWall( 2.9, 0,  -6.5,  3.4, 3.6,  8.5, 'backrooms_wall', 0.32);
+      addWall( 2.9, 0,  12.5,  3.4, 3.6, 22.0, 'backrooms_wall', 0.32);
+
+      // Asymmetric eerie liminal partition walls
+      addWall(-14.5, 0, -14.0, -8.5, 3.6, -13.5, 'backrooms_wall', 0.32);
+      addWall(-14.5, 0,   2.0, -7.8, 3.6,   2.5, 'backrooms_wall', 0.32);
+      addWall(  8.5, 0, -12.0, 15.0, 3.6, -11.5, 'backrooms_wall', 0.32);
+      addWall(  8.0, 0,   5.0, 15.5, 3.6,   5.5, 'backrooms_wall', 0.32);
+      addWall(-11.0, 0,  11.5, -10.5, 3.6, 17.5, 'backrooms_wall', 0.32);
+      addWall( 11.5, 0,  -6.5,  12.0, 3.6,  0.5, 'backrooms_wall', 0.32);
+
+      // Endless row of buzzing fluorescent recessed ceiling panels!
+      [0, -11, 11].forEach(px => {
+        [-17, -11, -5, 1, 7, 13, 18].forEach((pz, i) => {
+          engine.props.push({ type: 'panel_light', x: px, y: 3.56, z: pz, w: 1.5, d: 2.3, col: [1.0, 0.96, 0.72], flicker: (i % 3 === 1) });
+        });
+      });
+
+      addCloset(-20.6, 0, -1.5, 'backrooms_wall', [0.72, 0.65, 0.35, 1]);
+      addCloset( 20.6, 0,  1.5, 'backrooms_wall', [0.72, 0.65, 0.35, 1]);
+
+      engine.pointLights.push(
+        { x: 0, y: 3.1, z: 12, r: 0.98, g: 0.92, b: 0.56, flicker: true },
+        { x: 0, y: 3.1, z: -2, r: 0.98, g: 0.92, b: 0.54, flicker: true },
+        { x: 0, y: 3.1, z: -15, r: 0.96, g: 0.88, b: 0.48, flicker: true },
+        { x: -12, y: 3.1, z: -8, r: 0.92, g: 0.86, b: 0.48, flicker: false },
+        { x:  12, y: 3.1, z:  8, r: 0.92, g: 0.86, b: 0.48, flicker: false },
+        { x: 0, y: 2.8, z: -20.8, r: 0.16, g: 0.98, b: 0.52, flicker: false }
+      );
+
+      spawn = { x: 0, y: 0, z: 17.2, yaw: 0 };
+      exitPos = { x: 0, y: 0, z: -21.5 };
+      keySpots = [
+        { x: -16.8, y: 0.22, z: -17.5, isCard: true, isTrap: true },
+        { x:  16.8, y: 0.22, z: -17.0, isCard: true },
+        { x:  16.5, y: 0.22, z:  14.5, isCard: true }
+      ];
+      noteSpots = [
+        { x: 0.8, y: 0.20, z: 12.2, idx: 0 },
+        { x: -12.5, y: 0.20, z: -5.5, idx: 1 },
+        { x:  13.2, y: 0.20, z:  1.2, idx: 2 }
+      ];
+      killerSpawns = [{ x: 0, y: 0, z: -16 }];
+      waypoints = [
+        { x: 0, z: -12 }, { x: 0, z: 2 }, { x: -12, z: -16 }, { x: 12, z: -16 }, { x: -12, z: 8 }, { x: 12, z: 8 }, { x: -16, z: 15 }, { x: 16, z: -4 }
+      ];
+
+    } else if (t === 'ocean') {
+      // ==================== PART 3: DEEP OCEAN ABYSS — THALASSOPHOBIA (64x64m) ====================
+      bounds = { minX: -28, maxX: 28, minZ: -28, maxZ: 28 };
+      addFloor(-32, -32, 32, 32, -0.55, 'ocean_floor', 0.25, [0.45, 0.55, 0.65, 1]);
+
+      // Iconic half-submerged blue-tiled pool platform ledge meeting the dark choppy ocean!
+      addFloor(-6.5, 8.5, 6.5, 22.5, 0.05, 'pool_floor', 0.45, [0.95, 1.0, 1.02, 1]);
+      addWall(-6.5, -0.5, 8.0, 6.5, 0.14, 8.6, 'pool_tile', 0.45, [0.85, 0.96, 1.0, 1], false);
+      // Secondary submerged islands for keys
+      addFloor(-20.0, -18.0, -11.0, -9.0, 0.05, 'pool_floor', 0.45);
+      addFloor( 11.0, -18.0,  20.0, -9.0, 0.05, 'pool_floor', 0.45);
+      addFloor( -5.0, -24.0,   5.0, -15.0, 0.05, 'pool_floor', 0.45);
+
+      // Subtle outer boundary walls (invisible low collision keeps player inside ocean arena)
+      engine.walls.push(
+        { minX: -29, maxX: 29, minY: -2, maxY: 4, minZ: -29, maxZ: -28 },
+        { minX: -29, maxX: 29, minY: -2, maxY: 4, minZ:  28, maxZ:  29 },
+        { minX: -29, maxX: -28, minY: -2, maxY: 4, minZ: -28, maxZ: 28 },
+        { minX:  28, maxX:  29, minY: -2, maxY: 4, minZ: -28, maxZ: 28 }
+      );
+
+      // Bobbing white plastic lawn chairs drifting in dark storm waves!
+      [[-3.2, 5.2, 0.4], [5.8, -1.5, -1.1], [-12.5, 2.0, 2.2], [9.5, 6.2, 0.8]].forEach(([x, z, r]) => {
+        engine.props.push({ type: 'plastic_chair', x, y: 0.12, z, rot: r, floating: true });
+      });
+      // Flashing red ocean warning buoys marking deep abyss!
+      [[-14, -7], [14, -7], [0, -13], [-8, 12], [8, 12]].forEach(([bx, bz]) => {
+        engine.props.push({ type: 'buoy_beacon', x: bx, y: 0.18, z: bz });
+      });
+      // Circling dark sea predator fins + glowing cyan eyes just beneath the waves!
+      engine.props.push({ type: 'abyss_fin', x: 0, y: 0.18, z: -2, rad: 9.5, spd: 0.42, phase: 0.0 });
+      engine.props.push({ type: 'abyss_fin', x: 0, y: 0.18, z: -4, rad: 14.5, spd: -0.34, phase: 2.2 });
+
+      engine.pointLights.push(
+        { x: -14, y: 2.5, z: -7, r: 1.0, g: 0.24, b: 0.14, beacon: true },
+        { x:  14, y: 2.5, z: -7, r: 1.0, g: 0.24, b: 0.14, beacon: true },
+        { x: 0, y: 2.6, z: 21.0, r: 0.16, g: 0.98, b: 0.52, flicker: false },
+        { x: 0, y: 3.5, z: -18,  r: 0.22, g: 0.78, b: 0.95, flicker: true }
+      );
+
+      spawn = { x: 0, y: 0.05, z: 16.5, yaw: 0 };
+      exitPos = { x: 0, y: 0.05, z: 21.5 };
+      keySpots = [
+        { x: -15.5, y: 0.45, z: -13.5, isTrap: true },
+        { x:  15.5, y: 0.45, z: -13.5 },
+        { x:   0.0, y: 0.45, z: -19.5 }
+      ];
+      noteSpots = [
+        { x: -3.2, y: 0.35, z: 12.2, idx: 0 },
+        { x: 14.0, y: 0.35, z: -11.5, idx: 1 },
+        { x: -14.0, y: 0.35, z: -11.5, idx: 2 }
+      ];
+      killerSpawns = [{ x: -12, y: 0, z: -20 }, { x: 12, y: 0, z: -20 }];
+      waypoints = [
+        { x: 0, z: 0 }, { x: -15, z: -13 }, { x: 15, z: -13 }, { x: 0, z: -19 }, { x: -10, z: 4 }, { x: 10, z: 4 }
+      ];
+
+    } else if (t === 'hospital') {
       // ==================== LEVEL 1: ST. MERCY ABANDONED HOSPITAL (HUGE 40x40m) ====================
       bounds = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
       addFloor(-20, -20, 20, 20, 0, 'floor_hospital', 0.36);
@@ -273,29 +475,29 @@ window.WorldBuilder = {
       ];
 
     } else if (t === 'house') {
-      // ==================== LEVEL 3: HAUNTED AMERICAN MANSION (38x38m) ====================
+      // ==================== PART 5: GRITTY DARK HOUSE (GRANNY RTX STYLE, 38x38m) ====================
       bounds = { minX: -19, maxX: 19, minZ: -19, maxZ: 19 };
-      addFloor(-19, -19, 19, 19, 0, 'floor_wood', 0.38);
+      addFloor(-19, -19, 19, 19, 0, 'granny_wood', 0.42);
       addCeil(-19, -19, 19, 19, 3.6, 'ceiling_dark', 0.34);
 
-      addWall(-19.4, 0, -19.4, 19.4, 3.6, -19.0, 'wall_mansion');
-      addWall(-19.4, 0,  19.0, 19.4, 3.6,  19.4, 'wall_mansion');
-      addWall(-19.4, 0, -19.0, -19.0, 3.6, 19.0, 'wall_mansion');
-      addWall( 19.0, 0, -19.0,  19.4, 3.6, 19.0, 'wall_mansion');
+      addWall(-19.4, 0, -19.4, 19.4, 3.6, -19.0, 'granny_plaster');
+      addWall(-19.4, 0,  19.0, 19.4, 3.6,  19.4, 'granny_plaster');
+      addWall(-19.4, 0, -19.0, -19.0, 3.6, 19.0, 'granny_plaster');
+      addWall( 19.0, 0, -19.0,  19.4, 3.6, 19.0, 'granny_plaster');
 
       // Bedrooms, Kitchen, Bloody Bathroom & Dark Basement Wing
-      addWall(-5.5, 0, -19, -5.0, 3.6, -10.0, 'wall_mansion');
-      addWall(-5.5, 0, -7.2, -5.0, 3.6,  1.2, 'wall_mansion');
-      addWall(-5.5, 0,  4.0, -5.0, 3.6, 12.2, 'wall_mansion');
-      addWall(-5.5, 0, 15.0, -5.0, 3.6, 19.0, 'wall_mansion');
+      addWall(-5.5, 0, -19, -5.0, 3.6, -10.0, 'granny_plaster');
+      addWall(-5.5, 0, -7.2, -5.0, 3.6,  1.2, 'granny_plaster');
+      addWall(-5.5, 0,  4.0, -5.0, 3.6, 12.2, 'granny_plaster');
+      addWall(-5.5, 0, 15.0, -5.0, 3.6, 19.0, 'granny_plaster');
       addDoor(-5.25, 0, -8.6, 2.8, 2.65, 'z', 'door_horror', false);
       addDoor(-5.25, 0,  2.6, 2.8, 2.65, 'z', 'door_horror', false);
       addDoor(-5.25, 0, 13.6, 2.8, 2.65, 'z', 'door_horror', true);
 
-      addWall( 5.0, 0, -19,  5.5, 3.6, -10.0, 'wall_suburban');
-      addWall( 5.0, 0, -7.2,  5.5, 3.6,  1.2, 'wall_suburban');
-      addWall( 5.0, 0,  4.0,  5.5, 3.6, 12.2, 'wall_suburban');
-      addWall( 5.0, 0, 15.0,  5.5, 3.6, 19.0, 'wall_suburban');
+      addWall( 5.0, 0, -19,  5.5, 3.6, -10.0, 'granny_plaster');
+      addWall( 5.0, 0, -7.2,  5.5, 3.6,  1.2, 'granny_plaster');
+      addWall( 5.0, 0,  4.0,  5.5, 3.6, 12.2, 'granny_plaster');
+      addWall( 5.0, 0, 15.0,  5.5, 3.6, 19.0, 'granny_plaster');
       addDoor( 5.25, 0, -8.6, 2.8, 2.65, 'z', 'door_horror', false);
       addDoor( 5.25, 0,  2.6, 2.8, 2.65, 'z', 'door_horror', false);
 

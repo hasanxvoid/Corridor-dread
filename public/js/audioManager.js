@@ -912,6 +912,59 @@ class HorrorAudioManager {
     g.gain.setValueAtTime(0.20, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
     o.connect(g); g.connect(this.masterGain); o.start(t); o.stop(t + 0.18);
   }
+
+  // ==================== v7.0 WATER & TELEPORT HORROR AUDIO ====================
+  playWaterSplash(big = false) {
+    this.init();
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const dur = big ? 0.55 : 0.22;
+    const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const env = Math.sin((i / d.length) * Math.PI) * Math.exp(-i / (d.length * (big ? 0.55 : 0.35)));
+      d[i] = (Math.random() * 2 - 1) * env;
+    }
+    const s = this.ctx.createBufferSource(); s.buffer = b;
+    const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(big ? 420 : 820, t);
+    bp.frequency.exponentialRampToValueAtTime(big ? 160 : 320, t + dur);
+    bp.Q.value = big ? 1.0 : 1.8;
+    const g = this.ctx.createGain(); g.gain.value = big ? 0.52 : 0.22;
+    s.connect(bp); bp.connect(g); g.connect(this.masterGain); s.start(t);
+  }
+
+  playBlinkGlitch() {
+    this.init();
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    // Sudden sub-bass punch
+    const o = this.ctx.createOscillator(); const og = this.ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.24);
+    og.gain.setValueAtTime(0.42, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    o.connect(og); og.connect(this.masterGain); o.start(t); o.stop(t + 0.3);
+    // High VHS static teleport tear
+    const dur = 0.16;
+    const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const s = this.ctx.createBufferSource(); s.buffer = b;
+    const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
+    const sg = this.ctx.createGain(); sg.gain.value = 0.24;
+    s.connect(hp); hp.connect(sg); sg.connect(this.masterGain); s.start(t);
+  }
+
+  playEmfBeep(level01 = 0.5) {
+    this.init();
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(680 + level01 * 920, t);
+    g.gain.setValueAtTime(0.04 + level01 * 0.06, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+    o.connect(g); g.connect(this.masterGain); o.start(t); o.stop(t + 0.06);
+  }
 }
 
 window.NP_AUDIO = new HorrorAudioManager();

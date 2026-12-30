@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#05070b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>NIGHTMARE: THE FORGOTTEN PLACES — 3D Survival Horror (v6.0)</title>
+  <title>NIGHTMARE: LIMINAL &amp; ABYSS — 3D Survival Horror (v7.0)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/images/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/images/icon-192.png" />
@@ -20,17 +20,17 @@
       <div id="intro-bg"></div>
       <div class="vhs-grain"></div>
       <div class="intro-top">
-        <div class="rec-badge"><span class="rec-dot"></span> BODYCAM • v6.0 FORGOTTEN PLACES</div>
+        <div class="rec-badge"><span class="rec-dot"></span> BODYCAM • v7.0 LIMINAL &amp; WATER HORROR</div>
         <div style="display:flex; gap:6px;">
           <button class="btn-rot" onclick="NP_GAME.cycleRotation()">🔄 <span class="rot-label">AUTO</span></button>
           <button class="btn-dark" onclick="NP_GAME.finishIntro()">SKIP ▶</button>
         </div>
       </div>
       <div class="intro-body">
-        <div class="hero-kicker" id="intro-kicker">PROJECT: NIGHTMARE • 5 FORGOTTEN PLACES</div>
-        <div class="intro-title">NIGHTMARE: THE FORGOTTEN PLACES</div>
+        <div class="hero-kicker" id="intro-kicker">POOLROOMS • BACKROOMS • DEEP OCEAN • FORGOTTEN PLACES</div>
+        <div class="intro-title">NIGHTMARE: LIMINAL &amp; ABYSS</div>
         <div class="intro-cap" id="intro-cap">
-          Pure survival horror — NO GUNS. Survive St. Mercy Hospital, Sector-4 Bunker, Blackwood Manor, Blackwood Woods, and Ironhold Penitentiary.
+          Pure survival horror — NO GUNS. Animated turquoise Poolrooms water, Backrooms teleporting shadow entity, Deep Ocean Abyss, Hospital, Gritty Manor, Forest, Bunker &amp; Prison.
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn-red" onclick="NP_GAME.playIntro()">🔊 PLAY PROLOGUE (VOICE)</button>
@@ -44,20 +44,20 @@
       <div id="menu-bg"></div>
       <div class="menu-inner">
         <div class="top-row">
-          <div class="pill-rank"><span class="rec-dot"></span> <span id="rank-label">ROOKIE • 0 XP • v6.0.0-forgotten</span></div>
+          <div class="pill-rank"><span class="rec-dot"></span> <span id="rank-label">ROOKIE • 0 XP • v7.0.0-liminal</span></div>
           <div style="display:flex; gap:6px; align-items:center;">
             <button class="btn-rot" onclick="NP_GAME.cycleRotation()">🔄 <span class="rot-label">AUTO</span></button>
             <button class="btn-dark" onclick="NP_GAME.openModal('settings')">⚙️ SETTINGS</button>
           </div>
         </div>
 
-        <div class="hero-kicker">FIRST &amp; THIRD PERSON • VOLUMETRIC FOG • 3D HORROR AUDIO • NO GUNS</div>
-        <h1 class="hero-title">NIGHTMARE: THE FORGOTTEN PLACES</h1>
-        <div class="hero-sub">ABANDONED HOSPITAL • BUNKER • HAUNTED HOUSE • FOREST • PRISON</div>
+        <div class="hero-kicker">POOLROOMS WATER • BACKROOMS TELEPORT GHOST • DEEP OCEAN • 1P &amp; 3P</div>
+        <h1 class="hero-title">NIGHTMARE: LIMINAL &amp; ABYSS</h1>
+        <div class="hero-sub">8 DISTINCT 3D HORROR PARTS • LIVE EMF RADAR • ANIMATED WATER &amp; CAUSTICS</div>
 
-        <!-- Primary AAA Menu Actions: NEW GAME / CONTINUE / SETTINGS / EXIT -->
+        <!-- Primary AAA Menu Actions -->
         <div class="main-actions">
-          <button class="btn-red" onclick="NP_GAME.newGame()">▶ NEW GAME (LEVEL 1)</button>
+          <button class="btn-red" onclick="NP_GAME.newGame()">▶ PLAY POOLROOMS</button>
           <button class="btn-amber" id="btn-continue" onclick="NP_GAME.continueGame()">⏭ CONTINUE</button>
           <button class="btn-dark" onclick="NP_GAME.openModal('settings')">⚙️ SETTINGS</button>
           <button class="btn-dark" onclick="NP_GAME.exitGame()">✕ EXIT</button>
@@ -70,9 +70,9 @@
         </div>
         <div class="survivor-strip" id="survivor-strip"></div>
 
-        <!-- Pack Tabs: Campaign vs Classic Bonus -->
+        <!-- Pack Tabs -->
         <div class="pack-tabs">
-          <button class="tab-btn active" id="tab-campaign" onclick="NP_GAME.setPack('CAMPAIGN')">🏚️ FORGOTTEN PLACES (5 LEVELS)</button>
+          <button class="tab-btn active" id="tab-campaign" onclick="NP_GAME.setPack('CAMPAIGN')">🌊 LIMINAL, WATER &amp; HORROR (8 PARTS)</button>
           <button class="tab-btn" id="tab-classic" onclick="NP_GAME.setPack('CLASSIC')">🩸 CLASSIC BONUS PACK (5)</button>
         </div>
         <div class="chapter-grid" id="chapter-grid"></div>
@@ -108,7 +108,7 @@
       <div id="touch-look-zone"></div>
 
       <div id="hud-grid">
-        <!-- Row 1: Bodycam Stats + Mission + Top Action Buttons -->
+        <!-- Row 1: Bodycam Stats + EMF Radar + Mission + Top Action Buttons -->
         <div class="hud-top-row">
           <div class="bodycam-box">
             <div class="bc-top">
@@ -118,6 +118,7 @@
             <div class="stat-row"><span style="width:26px;">HP</span><div class="bar-t"><div class="bar-f" id="bar-hp" style="width:100%;background:#ef4444;"></div></div></div>
             <div class="stat-row"><span style="width:26px;">STM</span><div class="bar-t"><div class="bar-f" id="bar-stm" style="width:100%;background:#38bdf8;"></div></div></div>
             <div class="stat-row"><span style="width:26px;">BAT</span><div class="bar-t"><div class="bar-f" id="bar-bat" style="width:100%;background:#facc15;"></div></div></div>
+            <div class="stat-row"><span style="width:26px;color:#34d399;">EMF</span><div class="bar-t"><div class="bar-f" id="bar-emf" style="width:12%;background:#10b981;"></div></div></div>
           </div>
 
           <div class="mission-pill">

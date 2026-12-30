@@ -168,7 +168,7 @@ class NightmarePartyGame {
   newGame() {
     this.checkpoint = null;
     localStorage.removeItem('np_checkpoint');
-    this.launchChapter('lvl_hospital');
+    this.launchChapter('lvl_poolrooms');
   }
 
   continueGame() {
@@ -294,7 +294,7 @@ class NightmarePartyGame {
   _updateRankUI() {
     const r = this.xp >= 1500 ? 'NIGHTMARE HUNTER' : (this.xp >= 600 ? 'INVESTIGATOR' : 'ROOKIE');
     const campCleared = window.NP_CHAPTERS.filter(c => c.pack === 'CAMPAIGN' && this.cleared.includes(c.id)).length;
-    document.getElementById('rank-label').textContent = `${r} • ${this.xp} XP • ${campCleared}/5 • v${window.NP_VERSION}`;
+    document.getElementById('rank-label').textContent = `${r} • ${this.xp} XP • ${campCleared}/8 • v${window.NP_VERSION}`;
   }
 
   setMode(m) {
@@ -507,10 +507,38 @@ class NightmarePartyGame {
       p.x = res.x; p.z = res.z;
       p.y = this.engine.getFloorHeight(p.x, p.z, p.y);
       if (p.jumpY <= 0.01) {
-        const surf = this.engine.isOutdoor ? 'grave' : (this.currentChapter.theme === 'sewer' ? 'sewer' : 'wood');
-        window.NP_AUDIO.playFootstep(surf, p.sprinting);
+        if (this.engine.waterMode > 0) {
+          if (!this._lastSplash || nowSec - this._lastSplash > (p.sprinting ? 0.30 : 0.48)) {
+            this._lastSplash = nowSec;
+            window.NP_AUDIO.playWaterSplash(p.sprinting);
+          }
+        } else {
+          const surf = this.engine.isOutdoor ? 'grave' : (this.currentChapter.theme === 'sewer' ? 'sewer' : 'wood');
+          window.NP_AUDIO.playFootstep(surf, p.sprinting);
+        }
       }
       if (p.sprinting) window.PredatorAI.alertAllBySound(this.state.killers, p.x, p.y, p.z, 16.5);
+    }
+
+    // Live Handheld EMF Ghost Proximity Radar!
+    let minEntDist = 999;
+    for (const k of this.state.killers) {
+      if (k.dead) continue;
+      const dk = Math.hypot(k.x - p.x, k.z - p.z);
+      if (dk < minEntDist) minEntDist = dk;
+    }
+    const emf01 = Math.max(0.08, Math.min(1.0, 1.0 - (minEntDist - 2.0) / 22.0));
+    const emfEl = document.getElementById('bar-emf');
+    if (emfEl) {
+      emfEl.style.width = `${Math.round(emf01 * 100)}%`;
+      emfEl.style.background = emf01 > 0.72 ? '#ef4444' : (emf01 > 0.42 ? '#facc15' : '#10b981');
+    }
+    if (emf01 > 0.38 && !p.hiding && this.state.effectiveMode !== 'EXPLORE') {
+      const interval = Math.max(0.24, 1.35 - emf01 * 1.05);
+      if (!this._lastEmf || nowSec - this._lastEmf > interval) {
+        this._lastEmf = nowSec;
+        window.NP_AUDIO.playEmfBeep(emf01);
+      }
     }
 
     window.NP_AUDIO.updateListener(p.x, p.y + 1.6, p.z, p.yaw);
