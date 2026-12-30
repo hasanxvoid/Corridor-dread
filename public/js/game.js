@@ -1,0 +1,1008 @@
+// NIGHTMARE: THE FORGOTTEN PLACES (v6.0) — Main Game Director
+// Full 5-level campaign progression, checkpoints, multiple endings, 1P/3P camera toggle,
+// Walk/Run/Crouch/Crawl/Jump, Interactive Swinging Doors, Power Breakers, Fear FX & Settings.
+
+class NightmarePartyGame {
+  constructor() {
+    this.mode = 'STORY';
+    this.pack = 'CAMPAIGN'; // CAMPAIGN | CLASSIC
+    this.difficulty = 'NORMAL';
+    this.selectedSurvivorId = localStorage.getItem('np_survivor') || 'ethan';
+    this.rotMode = localStorage.getItem('np_rot_mode') || 'AUTO';
+    this.activeRotDeg = 0;
+    this.lookSens = parseFloat(localStorage.getItem('np_sens') || '1.0');
+    this.invertY = localStorage.getItem('np_inverty') === '1';
+    this.defaultThirdPerson = localStorage.getItem('np_tp') === '1';
+    this.ambVolume = parseFloat(localStorage.getItem('np_amb_vol') || '0.75');
+    this.xp = parseInt(localStorage.getItem('np_xp') || '0', 10);
+    this.cleared = JSON.parse(localStorage.getItem('np_cleared') || '[]');
+    this.checkpoint = JSON.parse(localStorage.getItem('np_checkpoint') || 'null');
+
+    this.isTouchDevice = ('ontouchstart' in window) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+    this.engine = null;
+    this.running = false;
+    this.paused = false;
+    this.currentChapter = null;
+    this.sessionTime = 0;
+    this.lastPantTime = 0;
+
+    this.state = {
+      survivorData: window.NP_getSurvivor(this.selectedSurvivorId),
+      effectiveMode: 'STORY',
+      player: {
+        x: 0, y: 0, z: 16.5, yaw: 0, pitch: 0,
+        hp: 100, stamina: 100, battery: 100,
+        flashlightOn: true, sprinting: false, sprintLocked: false,
+        crouching: false, crawling: false, hiding: false, moving: false,
+        breathHeld: false, jumpY: 0, jumpVel: 0,
+        weapon: 'none', ammo: { shotgun: 0, flare: 0, taserCd: 0 }
+      },
+      killers: [],
+      keysCollected: 0, keysNeeded: 3,
+      notesFound: 0, totalNotes: 3,
+      breakerOn: false,
+      danger01: 0, flickerBoost: 0,
+      muzzleFlash: 0, recoil: 0,
+      camShake: 0, turnAnim: 0,
+      killAnim: null,
+      stormTimer: 9,
+      blackoutActive: false
+    };
+
+    this.keysDown = {};
+    this.joy = { x: 0, y: 0 };
+    this.joyTouchId = null;
+    this.lookTouchId = null;
+    this.lastLook = { x: 0, y: 0 };
+    this._subTimer = null;
+    this._introTimer = null;
+  }
+
+  init() {
+    window.NP_showSubtitle = (s, t) => this.showSubtitle(s, t);
+    this.engine = new window.HorrorPBREngine(document.getElementById('gl-canvas'));
+    this.engine.thirdPerson = this.defaultThirdPerson;
+    this.engine.quality = localStorage.getItem('np_quality') || 'HIGH';
+
+    this._applyRotation();
+    window.addEventListener('resize', () => this._applyRotation());
+
+    this._renderSurvivors();
+    this._renderChapters();
+    this._updateRankUI();
+    this._updateContinueBtn();
+    this._bindControls();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('survivor')) this.selectSurvivor(params.get('survivor'));
+    if (params.get('rot')) this.setRotationMode(params.get('rot'));
+    if (params.get('tp') === '1') { this.engine.thirdPerson = true; this._updateCamBtn(); }
+    if (params.get('skipIntro') === '1') this.finishIntro();
+    if (params.get('chapter')) {
+      setTimeout(() => this.launchChapter(params.get('chapter'), true), 180);
+    }
+
+    this._lastNow = performance.now();
+    const loop = (now) => {
+      const dt = Math.min(0.05, (now - this._lastNow) / 1000);
+      this._lastNow = now;
+      if (this.running && !this.paused) {
+        this.update(dt, now / 1000);
+        this.engine.render(this.state, now / 1000, dt);
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+
+  // ==================== SCREEN ROTATOR ====================
+  cycleRotation() {
+    window.NP_AUDIO.playClick();
+    const order = ['AUTO', 'LANDSCAPE_R', 'PORTRAIT', 'LANDSCAPE_L'];
+    this.setRotationMode(order[(order.indexOf(this.rotMode) + 1) % order.length]);
+  }
+
+  setRotationMode(mode) {
+    this.rotMode = mode;
+    localStorage.setItem('np_rot_mode', mode);
+    if (mode === 'LANDSCAPE_R' || mode === 'LANDSCAPE_L') {
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock(mode === 'LANDSCAPE_R' ? 'landscape-primary' : 'landscape-secondary').catch(() => {});
+      }
+    } else if (mode === 'PORTRAIT' && screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock('portrait-primary').catch(() => {});
+    } else if (screen.orientation && screen.orientation.unlock) {
+      try { screen.orientation.unlock(); } catch (e) {}
+    }
+    this._applyRotation();
+  }
+
+  _applyRotation() {
+    document.body.classList.remove('rot-90', 'rot-270');
+    this.activeRotDeg = 0;
+    const isPort = window.innerHeight > window.innerWidth;
+    if (this.rotMode === 'LANDSCAPE_R' && isPort) { document.body.classList.add('rot-90'); this.activeRotDeg = 90; }
+    else if (this.rotMode === 'LANDSCAPE_L' && isPort) { document.body.classList.add('rot-270'); this.activeRotDeg = 270; }
+    const lbl = { AUTO: 'AUTO', LANDSCAPE_R: 'LAND ↻', PORTRAIT: 'PORT ▯', LANDSCAPE_L: 'LAND ↺' }[this.rotMode] || 'ROT';
+    document.querySelectorAll('.rot-label').forEach(el => { el.textContent = lbl; });
+    if (this.engine) setTimeout(() => this.engine.resize(this.engine.canvas.clientWidth, this.engine.canvas.clientHeight), 60);
+  }
+
+  mapPt(cx, cy) {
+    const W = window.innerWidth, H = window.innerHeight;
+    if (this.activeRotDeg === 90) return { x: cy, y: W - cx };
+    if (this.activeRotDeg === 270) return { x: H - cy, y: cx };
+    return { x: cx, y: cy };
+  }
+
+  // ==================== PROLOGUE INTRO ====================
+  playIntro() {
+    window.NP_AUDIO.init();
+    window.NP_AUDIO.playThunder();
+    window.NP_AUDIO.playVoice('intro_vo', { priority: 2, cooldown: 1.0, showSub: false });
+    document.getElementById('intro-cap').textContent = '“Midnight. Five forgotten places locked off from the map... keep your flashlight low, stay quiet, and don’t look back.”';
+    clearTimeout(this._introTimer);
+    this._introTimer = setTimeout(() => this.finishIntro(), 11000);
+  }
+
+  replayIntro() {
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('intro-overlay').classList.remove('hidden');
+    this.playIntro();
+  }
+
+  finishIntro() {
+    clearTimeout(this._introTimer);
+    window.NP_AUDIO.stopAllVoices();
+    document.getElementById('intro-overlay').classList.add('hidden');
+    document.getElementById('menu-screen').classList.remove('hidden');
+    this._renderChapters();
+    this._updateContinueBtn();
+  }
+
+  // ==================== MAIN MENU: NEW GAME / CONTINUE / PACKS / EXIT ====================
+  newGame() {
+    this.checkpoint = null;
+    localStorage.removeItem('np_checkpoint');
+    this.launchChapter('lvl_hospital');
+  }
+
+  continueGame() {
+    if (this.checkpoint && this.checkpoint.chapterId) {
+      this.launchChapter(this.checkpoint.chapterId, false, this.checkpoint);
+      return;
+    }
+    // Otherwise launch the furthest unlocked campaign level
+    const camp = window.NP_CHAPTERS.filter(c => c.pack === 'CAMPAIGN');
+    let target = camp[0];
+    for (const c of camp) {
+      if (this._isUnlocked(c)) target = c;
+    }
+    this.launchChapter(target.id);
+  }
+
+  exitGame() {
+    window.NP_AUDIO.playClick();
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    this.replayIntro();
+    this.showSubtitle('EXIT', 'Session saved. Close tab or app to leave.');
+  }
+
+  setPack(pack) {
+    window.NP_AUDIO.playClick();
+    this.pack = pack;
+    document.getElementById('tab-campaign').classList.toggle('active', pack === 'CAMPAIGN');
+    document.getElementById('tab-classic').classList.toggle('active', pack === 'CLASSIC');
+    this._renderChapters();
+  }
+
+  _isUnlocked(ch) {
+    if (!ch.unlockReq) return true;
+    return this.cleared.includes(ch.unlockReq);
+  }
+
+  _updateContinueBtn() {
+    const btn = document.getElementById('btn-continue');
+    if (!btn) return;
+    if (this.checkpoint && this.checkpoint.chapterId) {
+      const ch = window.NP_getChapter(this.checkpoint.chapterId);
+      btn.textContent = `⏭ CONTINUE (${ch.title.split(' ')[0]})`;
+    } else {
+      btn.textContent = `⏭ CONTINUE`;
+    }
+  }
+
+  _renderSurvivors() {
+    const strip = document.getElementById('survivor-strip');
+    strip.innerHTML = window.NP_SURVIVORS.map(sv => `
+      <div class="sv-card ${sv.id === this.selectedSurvivorId ? 'selected' : ''}" onclick="NP_GAME.selectSurvivor('${sv.id}')">
+        <img src="${sv.portrait}" alt="${sv.name}" />
+        <div>
+          <div class="sv-name">${sv.name}</div>
+          <div class="sv-role">${sv.role}</div>
+          <div class="sv-perk">${sv.perk}</div>
+        </div>
+      </div>
+    `).join('');
+    document.getElementById('sv-selected-label').textContent = window.NP_getSurvivor(this.selectedSurvivorId).name;
+  }
+
+  selectSurvivor(id) {
+    window.NP_AUDIO.playClick();
+    this.selectedSurvivorId = id;
+    localStorage.setItem('np_survivor', id);
+    this.state.survivorData = window.NP_getSurvivor(id);
+    this._renderSurvivors();
+  }
+
+  _renderChapters() {
+    const grid = document.getElementById('chapter-grid');
+    const list = window.NP_CHAPTERS.filter(c => (c.pack || 'CLASSIC') === this.pack);
+    grid.innerHTML = list.map(ch => {
+      const unlocked = this._isUnlocked(ch);
+      const isCleared = this.cleared.includes(ch.id);
+      const tag = isCleared
+        ? `<div class="ch-clear-tag">✓ CLEARED</div>`
+        : (!unlocked ? `<div class="ch-lock-tag">🔒 CLEAR LEVEL ${(ch.levelNum || 2) - 1} FIRST</div>` : '');
+      return `
+        <div class="ch-card ${!unlocked ? 'locked' : ''} ${isCleared ? 'cleared' : ''}" style="border-color:${ch.accent}" onclick="NP_GAME.tryLaunchChapter('${ch.id}')">
+          <img src="${ch.card}" alt="${ch.title}" />
+          <div style="flex:1;">
+            <div class="ch-badge">${ch.badge}</div>
+            <div class="ch-title">${ch.title}</div>
+            <div class="ch-sub">${ch.subtitle}</div>
+            ${tag}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  tryLaunchChapter(chapterId) {
+    const ch = window.NP_getChapter(chapterId);
+    if (!this._isUnlocked(ch)) {
+      window.NP_AUDIO.playClick();
+      this.openLockedModal(ch);
+      return;
+    }
+    this.launchChapter(chapterId);
+  }
+
+  openLockedModal(ch) {
+    const req = window.NP_getChapter(ch.unlockReq);
+    document.getElementById('modal-title').textContent = '🔒 LEVEL LOCKED';
+    document.getElementById('modal-close').classList.remove('hidden');
+    document.getElementById('modal-close').onclick = () => this.closeModal();
+    document.getElementById('modal-body').innerHTML = `
+      <div style="text-align:center;padding:12px;">
+        <p style="font-size:14px;color:#e5e7eb;margin-bottom:14px;">Complete <b>${req.badge} — ${req.title}</b> first to unlock <b>${ch.title}</b>.</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn-red" onclick="NP_GAME.launchChapter('${req.id}')">▶ PLAY ${req.title}</button>
+          <button class="btn-dark" onclick="NP_GAME.closeModal()">OK</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('modal-root').classList.remove('hidden');
+  }
+
+  _updateRankUI() {
+    const r = this.xp >= 1500 ? 'NIGHTMARE HUNTER' : (this.xp >= 600 ? 'INVESTIGATOR' : 'ROOKIE');
+    const campCleared = window.NP_CHAPTERS.filter(c => c.pack === 'CAMPAIGN' && this.cleared.includes(c.id)).length;
+    document.getElementById('rank-label').textContent = `${r} • ${this.xp} XP • ${campCleared}/5 • v${window.NP_VERSION}`;
+  }
+
+  setMode(m) {
+    window.NP_AUDIO.playClick();
+    this.mode = m;
+    document.querySelectorAll('#mode-grid .sel-btn').forEach(b => b.classList.toggle('active-amber', b.dataset.mode === m));
+  }
+
+  setDifficulty(d) {
+    window.NP_AUDIO.playClick();
+    this.difficulty = d;
+    document.querySelectorAll('#diff-grid .sel-btn').forEach(b => b.classList.toggle('active-red', b.dataset.diff === d));
+  }
+
+  // ==================== LAUNCH 3D CHAPTER ====================
+  launchChapter(chapterId, bypassLock = false, restoreCheckpoint = null) {
+    const ch = window.NP_getChapter(chapterId);
+    if (!bypassLock && !this._isUnlocked(ch)) {
+      this.openLockedModal(ch);
+      return;
+    }
+
+    window.NP_AUDIO.init();
+    window.NP_AUDIO.setAmbienceVolume(this.ambVolume);
+    window.NP_AUDIO.stopAllVoices();
+    window.NP_AUDIO.playClick();
+    this.closeModal();
+
+    this.currentChapter = ch;
+    this.state.effectiveMode = this.mode;
+    this.state.survivorData = window.NP_getSurvivor(this.selectedSurvivorId);
+    this.sessionTime = 0;
+
+    document.getElementById('intro-overlay').classList.add('hidden');
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    document.getElementById('closet-overlay').classList.add('hidden');
+
+    const keysNeeded = ch.keysNeeded || 3;
+    const info = window.WorldBuilder.build(this.engine, ch, keysNeeded);
+
+    const sv = this.state.survivorData.stats;
+    const p = this.state.player;
+    p.x = restoreCheckpoint ? restoreCheckpoint.x : info.spawn.x;
+    p.y = restoreCheckpoint ? restoreCheckpoint.y : info.spawn.y;
+    p.z = restoreCheckpoint ? restoreCheckpoint.z : info.spawn.z;
+    p.yaw = info.spawn.yaw || 0; p.pitch = 0;
+    p.hp = restoreCheckpoint ? (restoreCheckpoint.hp || 100) : 100;
+    p.stamina = sv.maxStamina; p.battery = 100;
+    p.flashlightOn = true; p.sprinting = false; p.sprintLocked = false;
+    p.crouching = false; p.crawling = false; p.hiding = false; p.breathHeld = false;
+    p.jumpY = 0; p.jumpVel = 0;
+    document.getElementById('btn-sprint').classList.remove('on');
+    this._updateStanceUI();
+    this._updateCamBtn();
+
+    let killerIds = this.mode === 'EXPLORE' ? [] : [...ch.killers];
+    if (this.mode === 'NIGHTMARE' && killerIds.length < 2) killerIds.push('stalker');
+
+    const diffMult = { EASY: 0.78, NORMAL: 0.96, HARD: 1.14, NIGHTMARE: 1.28 }[this.difficulty] || 1.0;
+    this.state.killers = killerIds.map((kid, idx) => {
+      const kData = window.NP_getKiller(kid);
+      const sp = info.killerSpawns[idx % info.killerSpawns.length];
+      return {
+        data: kData, x: sp.x, y: sp.y, z: sp.z, facingYaw: 0,
+        hp: kData.hp, speed: kData.speed * diffMult,
+        aiState: 'PATROL', stunTimer: 0, hitFlash: 0, dead: false, sawPlayerHide: false,
+        patrolTarget: { x: sp.x, z: sp.z }, waypoints: info.waypoints,
+        path: [], pathTimer: 0, voiceCooldown: 6 + idx * 5, seed: idx * 1.9
+      };
+    });
+
+    this.state.keysCollected = restoreCheckpoint ? (restoreCheckpoint.keysCollected || 0) : 0;
+    this.state.keysNeeded = keysNeeded;
+    this.state.notesFound = 0;
+    this.state.totalNotes = this.engine.props.filter(pr => pr.type === 'note').length;
+    this.state.breakerOn = restoreCheckpoint ? !!restoreCheckpoint.breakerOn : !ch.hasBreaker;
+    this.state.killAnim = null;
+    this.state.camShake = 0;
+    this.state.danger01 = 0;
+    this.state.blackoutActive = false;
+
+    // If restoring checkpoint, hide already collected keys
+    if (restoreCheckpoint && this.state.keysCollected > 0) {
+      let rem = this.state.keysCollected;
+      for (const pr of this.engine.props) {
+        if (pr.type === 'key' && rem > 0) { pr.collected = true; rem--; }
+      }
+    }
+
+    if (window.SuspenseDirector) window.SuspenseDirector.reset();
+
+    document.getElementById('hud-ch-title').textContent = `${ch.badge} • 🟡 UNEASY`;
+    this._updateObjectiveHUD();
+
+    window.NP_AUDIO.startChapterAmbience(ch.ambience);
+    window.NP_AUDIO.playVoice(ch.introVo, { priority: 1, cooldown: 2.0, gain: 0.92 });
+    if (ch.hasBreaker && !this.state.breakerOn) {
+      this.showSubtitle(ch.title, 'Power is OUT. Flip the wall Breaker Switch, grab the keys, and survive.');
+    }
+
+    this.running = true;
+    this.paused = false;
+  }
+
+  _saveCheckpoint() {
+    if (!this.currentChapter) return;
+    const p = this.state.player;
+    this.checkpoint = {
+      chapterId: this.currentChapter.id,
+      x: p.x, y: p.y, z: p.z, hp: p.hp,
+      keysCollected: this.state.keysCollected,
+      breakerOn: this.state.breakerOn
+    };
+    localStorage.setItem('np_checkpoint', JSON.stringify(this.checkpoint));
+    this._updateContinueBtn();
+  }
+
+  // ==================== MAIN UPDATE LOOP ====================
+  update(dt, nowSec) {
+    const p = this.state.player;
+    const sv = this.state.survivorData.stats;
+    this.sessionTime += dt;
+
+    // REC timer
+    const mm = String(Math.floor(this.sessionTime / 60)).padStart(2, '0');
+    const ss = String(Math.floor(this.sessionTime % 60)).padStart(2, '0');
+    const recEl = document.getElementById('hud-rec-time');
+    if (recEl) recEl.textContent = `${mm}:${ss}`;
+
+    if (this.state.camShake > 0) this.state.camShake = Math.max(0, this.state.camShake - dt * 2.5);
+
+    // Jump physics
+    if (p.jumpY > 0 || p.jumpVel > 0) {
+      p.jumpY += p.jumpVel * dt;
+      p.jumpVel -= 14.5 * dt;
+      if (p.jumpY <= 0) { p.jumpY = 0; p.jumpVel = 0; }
+    }
+
+    // Active 3D Kill / Jumpscare Camera-Lock
+    if (this.state.killAnim && this.state.killAnim.active) {
+      const ka = this.state.killAnim;
+      ka.timer += dt;
+      ka.progress = Math.min(1, ka.timer / ka.duration);
+      this.state.camShake = 1.4;
+      const k = ka.killer;
+      const dist = k.data.rigType === 'poppet' ? 0.72 : (k.data.rigType === 'hollow' ? 1.05 : 0.88);
+      k.x = p.x - Math.sin(p.yaw) * dist;
+      k.z = p.z - Math.cos(p.yaw) * dist;
+      k.y = k.data.rigType === 'poppet' ? p.y + 0.55 : p.y;
+      k.facingYaw = Math.atan2(p.x - k.x, p.z - k.z);
+      k.aiState = 'GRAB_KILL';
+
+      document.getElementById('horror-vignette').style.boxShadow = `inset 0 0 135px rgba(200, 12, 12, ${(0.55 + ka.progress * 0.42).toFixed(2)})`;
+      if (ka.timer >= ka.duration) {
+        this.state.killAnim = null;
+        this.running = false;
+        this.openDeathScreen(k);
+      }
+      return;
+    }
+
+    if (this.state.turnAnim > 0) {
+      const st = Math.min(this.state.turnAnim, dt * Math.PI * 5.0);
+      p.yaw += st; this.state.turnAnim -= st;
+    }
+
+    if (this.currentChapter.hasStorm) {
+      this.state.stormTimer -= dt;
+      if (this.state.stormTimer <= 0) {
+        this.state.stormTimer = 10 + Math.random() * 14;
+        this.engine.lightning = 1.0;
+        window.NP_AUDIO.playThunder();
+      }
+    }
+
+    // Movement (Walk / Sprint / Crouch / Crawl)
+    let fwd = -this.joy.y, strafe = this.joy.x;
+    if (this.keysDown['KeyW'] || this.keysDown['ArrowUp']) fwd += 1;
+    if (this.keysDown['KeyS'] || this.keysDown['ArrowDown']) fwd -= 1;
+    if (this.keysDown['KeyD'] || this.keysDown['ArrowRight']) strafe += 1;
+    if (this.keysDown['KeyA'] || this.keysDown['ArrowLeft']) strafe -= 1;
+    const mag = Math.hypot(fwd, strafe);
+    if (mag > 1) { fwd /= mag; strafe /= mag; }
+
+    p.moving = !p.hiding && mag > 0.08;
+    p.sprinting = (this.keysDown['ShiftLeft'] || this.keysDown['ShiftRight'] || p.sprintLocked) && p.moving && !p.crouching && !p.crawling && p.stamina > 3;
+
+    if (p.sprinting) {
+      p.stamina = Math.max(0, p.stamina - dt * 19);
+      if (p.stamina <= 1) { p.sprintLocked = false; document.getElementById('btn-sprint').classList.remove('on'); }
+    } else {
+      p.stamina = Math.min(sv.maxStamina, p.stamina + dt * sv.staminaRegen);
+    }
+
+    // Realistic exhausted / scared panting
+    if ((p.stamina < sv.maxStamina * 0.28 || this.state.danger01 > 0.62) && !p.breathHeld && (nowSec - this.lastPantTime > 1.35)) {
+      this.lastPantTime = nowSec;
+      window.NP_AUDIO.playPant(this.state.danger01);
+    }
+
+    p.battery = p.flashlightOn ? Math.max(0, p.battery - dt * sv.batteryDrain) : Math.min(100, p.battery + dt * 2.8);
+    if (p.hp < 100 && this.state.danger01 < 0.25) p.hp = Math.min(100, p.hp + dt * 1.8);
+
+    if (p.moving) {
+      const spd = p.crawling ? 1.55 : (p.crouching ? 2.5 : (p.sprinting ? sv.sprint : sv.speed));
+      const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+      const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+      const res = this.engine.resolveCollision(p.x + (fx * fwd + rx * strafe) * spd * dt, p.y, p.z + (fz * fwd + rz * strafe) * spd * dt, 0.42);
+      p.x = res.x; p.z = res.z;
+      p.y = this.engine.getFloorHeight(p.x, p.z, p.y);
+      if (p.jumpY <= 0.01) {
+        const surf = this.engine.isOutdoor ? 'grave' : (this.currentChapter.theme === 'sewer' ? 'sewer' : 'wood');
+        window.NP_AUDIO.playFootstep(surf, p.sprinting);
+      }
+      if (p.sprinting) window.PredatorAI.alertAllBySound(this.state.killers, p.x, p.y, p.z, 16.5);
+    }
+
+    window.NP_AUDIO.updateListener(p.x, p.y + 1.6, p.z, p.yaw);
+
+    if (p.breathHeld) {
+      p.stamina = Math.max(0, p.stamina - dt * 11.5);
+      if (p.stamina <= 1) {
+        p.breathHeld = false;
+        window.NP_AUDIO.playHoldBreath(false);
+        const bb = document.getElementById('btn-breath');
+        if (bb) bb.style.borderColor = '';
+      }
+    }
+
+    // Dead Tide Island live feeding horrors
+    for (const pr of this.engine.props) {
+      if (pr.type !== 'feeding_pair') continue;
+      const dF = Math.hypot(p.x - pr.x, p.z - pr.z);
+      pr.nextFeedSfx = (pr.nextFeedSfx || 0) - dt;
+      if (dF < 16 && pr.nextFeedSfx <= 0) {
+        pr.nextFeedSfx = 1.6 + Math.random() * 1.4;
+        this.engine.spawnParticles(pr.x, pr.y + 0.35, pr.z, [0.72, 0.04, 0.04], 7);
+        window.NP_AUDIO.playCannibalFeed({ x: pr.x, y: pr.y + 0.5, z: pr.z }, Math.max(0.22, 1 - dF / 17));
+      }
+    }
+
+    this._updateInteractables();
+
+    if (window.SuspenseDirector && this.state.effectiveMode !== 'EXPLORE') {
+      const sInfo = window.SuspenseDirector.update(
+        this.state, this.engine, window.NP_AUDIO, dt, nowSec,
+        (spk, txt) => this.showSubtitle(spk, txt)
+      );
+      const badge = sInfo.phase === 'FINAL_HUNT' ? '🔴 FINAL HUNT' : (sInfo.phase === 'WATCHED' ? '🟠 WATCHED' : '🟡 UNEASY');
+      const titleEl = document.getElementById('hud-ch-title');
+      if (titleEl && this.currentChapter) {
+        titleEl.textContent = `${this.currentChapter.badge} • ${badge}`;
+      }
+    }
+
+    const aiInfo = window.PredatorAI.updateAll(this.state, this.engine, window.NP_AUDIO, dt, nowSec, (killer) => this._onKillerGrab(killer), {
+      onSpotted: (k) => {
+        if (k.data.rigType !== 'stalker') window.NP_AUDIO.triggerSilenceDrop(0.75);
+      }
+    });
+    this.state.danger01 = aiInfo.maxDanger;
+    this.state.flickerBoost = aiInfo.flickerBoost;
+
+    document.getElementById('bar-hp').style.width = `${Math.round(p.hp)}%`;
+    document.getElementById('bar-stm').style.width = `${Math.round((p.stamina / sv.maxStamina) * 100)}%`;
+    document.getElementById('bar-bat').style.width = `${Math.round(p.battery)}%`;
+
+    const bpm = window.NP_AUDIO.updateTension(aiInfo.maxDanger, aiInfo.anyChasing, nowSec);
+    document.getElementById('hud-bpm').textContent = `❤️ ${bpm} BPM`;
+
+    const redA = Math.max((100 - p.hp) / 140, aiInfo.maxDanger * 0.46);
+    document.getElementById('horror-vignette').style.boxShadow = `inset 0 0 ${40 + redA * 95}px rgba(200, 14, 14, ${redA.toFixed(2)})`;
+    const fg = document.getElementById('fear-glitch');
+    if (fg) fg.style.opacity = aiInfo.maxDanger > 0.55 ? String(((aiInfo.maxDanger - 0.55) * 1.4).toFixed(2)) : (this.state.blackoutActive ? '0.28' : '0');
+  }
+
+  _updateInteractables() {
+    const p = this.state.player;
+    let best = null, bestD = 2.65;
+
+    // 1. Swinging interactive doors
+    for (const dr of this.engine.doors) {
+      const d = Math.hypot(dr.x - p.x, dr.z - p.z);
+      if (d < bestD && Math.abs(dr.y - p.y) < 1.8) {
+        bestD = d;
+        best = { door: dr, label: dr.open ? '🚪 CLOSE DOOR' : '🚪 OPEN DOOR' };
+      }
+    }
+
+    // 2. Props (Keys, Cards, Notes, Supplies, Breaker, Lockers, Exit)
+    for (const pr of this.engine.props) {
+      if (pr.collected) continue;
+      const d = Math.hypot(pr.x - p.x, pr.z - p.z);
+      if (Math.abs(pr.y - p.y) > 1.8) continue;
+      if (pr.type === 'supply' && d < 1.35) {
+        pr.collected = true; window.NP_AUDIO.playPickup();
+        p.battery = 100; p.hp = Math.min(100, p.hp + 30);
+        this.showSubtitle(pr.kind === 'medkit' ? 'MEDKIT' : 'BATTERY PACK', 'Battery 100% • +30 HP');
+        continue;
+      }
+      if (d < bestD) {
+        if (pr.type === 'key') { bestD = d; best = { pr, label: pr.isCard ? '💳 GRAB KEYCARD' : '🔑 GRAB KEY' }; }
+        else if (pr.type === 'note') { bestD = d; best = { pr, label: '📜 READ EVIDENCE' }; }
+        else if (pr.type === 'breaker') { bestD = d; best = { pr, label: this.state.breakerOn ? '⚡ POWER OFF' : '⚡ RESTORE POWER' }; }
+        else if (pr.type === 'closet') { bestD = d; best = { pr, label: p.hiding ? '🚪 STEP OUT' : '🚪 HIDE IN LOCKER' }; }
+        else if (pr.type === 'exit') {
+          bestD = d;
+          const open = this.state.keysCollected >= this.state.keysNeeded || this.state.effectiveMode === 'EXPLORE';
+          best = { pr, label: open ? '🔓 ESCAPE NOW!' : `🔒 LOCKED (${this.state.keysCollected}/${this.state.keysNeeded})` };
+        }
+      }
+    }
+
+    this.nearest = best;
+    const btn = document.getElementById('interact-btn');
+    if (p.hiding) { btn.textContent = '🚪 STEP OUT'; btn.classList.remove('hidden'); }
+    else if (best) { btn.textContent = best.label; btn.classList.remove('hidden'); }
+    else btn.classList.add('hidden');
+  }
+
+  doInteract() {
+    if (!this.running || this.paused) return;
+    const p = this.state.player;
+    if (p.hiding) {
+      p.hiding = false; window.NP_AUDIO.playDoorCreak();
+      document.getElementById('closet-overlay').classList.add('hidden');
+      window.PredatorAI.alertAllBySound(this.state.killers, p.x, p.y, p.z, 9.5);
+      return;
+    }
+    if (!this.nearest) return;
+
+    // Interactive swinging door
+    if (this.nearest.door) {
+      const dr = this.nearest.door;
+      dr.open = !dr.open;
+      window.NP_AUDIO.playDoorCreak();
+      window.PredatorAI.alertAllBySound(this.state.killers, dr.x, dr.y, dr.z, 10.0);
+      return;
+    }
+
+    const pr = this.nearest.pr;
+    if (pr.type === 'key') {
+      pr.collected = true; this.state.keysCollected++; window.NP_AUDIO.playPickup();
+      this._updateObjectiveHUD();
+      this._saveCheckpoint();
+      if (window.SuspenseDirector && this.state.effectiveMode !== 'EXPLORE') {
+        if (this.state.keysCollected >= this.state.keysNeeded) {
+          window.SuspenseDirector.triggerFinalHunt(this.state, this.engine, window.NP_AUDIO, (s, t) => this.showSubtitle(s, t));
+        } else {
+          window.SuspenseDirector.addTension(26);
+          window.NP_AUDIO.playVoice('key_whisper', { priority: 2, cooldown: 5.5, gain: 0.9 });
+          window.NP_AUDIO.playDoorKnock({ x: p.x + Math.sin(p.yaw) * 4, y: p.y + 1.4, z: p.z + Math.cos(p.yaw) * 4 });
+          this.showSubtitle('CHECKPOINT SAVED', 'Key secured... something just moved down the hall.');
+        }
+      }
+    } else if (pr.type === 'breaker') {
+      this.state.breakerOn = !this.state.breakerOn;
+      window.NP_AUDIO.playSwitchClick(this.state.breakerOn);
+      this._saveCheckpoint();
+      this._updateObjectiveHUD();
+      this.showSubtitle('POWER BREAKER', this.state.breakerOn ? 'Emergency lights restored! Stay alert.' : 'Lights cut — you are harder to spot.');
+      if (this.state.breakerOn) window.PredatorAI.alertAllBySound(this.state.killers, pr.x, pr.y, pr.z, 14);
+    } else if (pr.type === 'note') {
+      pr.collected = true; this.state.notesFound++; window.NP_AUDIO.playPickup();
+      if (window.SuspenseDirector) window.SuspenseDirector.addTension(14);
+      this.xp += 50; localStorage.setItem('np_xp', String(this.xp));
+      this._updateObjectiveHUD();
+      this.openNoteModal(pr.noteData);
+    } else if (pr.type === 'closet') {
+      p.hiding = true; p.moving = false; window.NP_AUDIO.playDoorCreak();
+      document.getElementById('closet-overlay').classList.remove('hidden');
+      for (const k of this.state.killers) {
+        k.sawPlayerHide = !k.dead && k.aiState === 'CHASE' && this.engine.hasLineOfSight(k.x, k.y + 1.2, k.z, p.x, p.y + 1.2, p.z) && Math.hypot(k.x - p.x, k.z - p.z) < 12;
+      }
+    } else if (pr.type === 'exit') {
+      if (this.state.keysCollected >= this.state.keysNeeded || this.state.effectiveMode === 'EXPLORE') {
+        this.completeChapter();
+      } else {
+        window.NP_AUDIO.playClick();
+        this.showSubtitle('EXIT LOCKED', `Collect ${this.state.keysNeeded - this.state.keysCollected} more key(s) first.`);
+      }
+    }
+  }
+
+  _onKillerGrab(k) {
+    const p = this.state.player;
+    const sv = this.state.survivorData.stats;
+    const dmg = Math.round((this.difficulty === 'NIGHTMARE' ? 100 : (this.difficulty === 'HARD' ? 68 : 52)) * (sv.damageMult || 1.0));
+    p.hp -= dmg;
+    const isFemale = ['sister', 'martha', 'poppet', 'mourner'].includes(k.data.rigType);
+    window.NP_AUDIO.playJumpScareStinger(isFemale);
+    if (navigator.vibrate) navigator.vibrate([220, 60, 260]);
+
+    if (p.hp <= 0) {
+      p.hiding = false;
+      document.getElementById('closet-overlay').classList.add('hidden');
+      this.state.killAnim = { active: true, killer: k, timer: 0, duration: 1.55, progress: 0 };
+    } else {
+      k.stunTimer = 2.6;
+      p.stamina = sv.maxStamina;
+      this.state.camShake = 0.92;
+      p.yaw = Math.atan2(p.x - k.x, p.z - k.z);
+      this.showSubtitle('⚠️ HIT!', 'RUN! Break line of sight or hide inside a locker!');
+    }
+  }
+
+  // ==================== PLAYER ACTIONS ====================
+  toggleCamera() {
+    if (!this.engine) return;
+    window.NP_AUDIO.playClick();
+    this.engine.thirdPerson = !this.engine.thirdPerson;
+    localStorage.setItem('np_tp', this.engine.thirdPerson ? '1' : '0');
+    this._updateCamBtn();
+    this.showSubtitle('CAMERA', this.engine.thirdPerson ? 'Third-Person Over-the-Shoulder View' : 'First-Person Bodycam View');
+  }
+
+  _updateCamBtn() {
+    const b = document.getElementById('btn-cam');
+    if (b && this.engine) b.textContent = this.engine.thirdPerson ? '👁 3P' : '👁 1P';
+  }
+
+  doJump() {
+    if (!this.running || this.paused || this.state.player.hiding) return;
+    const p = this.state.player;
+    if (p.jumpY <= 0.01 && p.stamina >= 10) {
+      p.crawling = false; p.crouching = false;
+      p.jumpVel = 5.4;
+      p.stamina = Math.max(0, p.stamina - 8);
+      window.NP_AUDIO.playJump();
+      this._updateStanceUI();
+      window.PredatorAI.alertAllBySound(this.state.killers, p.x, p.y, p.z, 11);
+    }
+  }
+
+  cycleStance() {
+    if (!this.running || this.paused) return;
+    window.NP_AUDIO.playClick();
+    const p = this.state.player;
+    if (!p.crouching && !p.crawling) { p.crouching = true; p.crawling = false; }
+    else if (p.crouching) { p.crouching = false; p.crawling = true; }
+    else { p.crouching = false; p.crawling = false; }
+    this._updateStanceUI();
+  }
+
+  _updateStanceUI() {
+    const p = this.state.player;
+    const lbl = document.getElementById('stance-lbl');
+    const btn = document.getElementById('btn-crouch');
+    if (lbl) lbl.textContent = p.crawling ? 'CRAWL' : (p.crouching ? 'STAND' : 'CROUCH');
+    if (btn) btn.style.borderColor = (p.crouching || p.crawling) ? '#22d3ee' : '';
+  }
+
+  toggleBreath() {
+    if (!this.running || this.paused) return;
+    const p = this.state.player;
+    if (!p.breathHeld && p.stamina < 10) return;
+    p.breathHeld = !p.breathHeld;
+    window.NP_AUDIO.playHoldBreath(p.breathHeld);
+    const bb = document.getElementById('btn-breath');
+    if (bb) bb.style.borderColor = p.breathHeld ? '#22d3ee' : '';
+    if (p.breathHeld) this.showSubtitle('🤫 HOLDING BREATH', 'Quiet... stay still until it passes.');
+  }
+
+  _updateObjectiveHUD() {
+    const el = document.getElementById('hud-obj');
+    if (!el) return;
+    if (this.state.effectiveMode === 'EXPLORE') el.textContent = `🔦 EXPLORE • 📜 ${this.state.notesFound}/${this.state.totalNotes}`;
+    else if (this.state.keysCollected >= this.state.keysNeeded) el.textContent = '🔓 RUN TO GREEN EXIT GATE!';
+    else el.textContent = `🔑 ${this.state.keysCollected}/${this.state.keysNeeded} • 📜 ${this.state.notesFound}/${this.state.totalNotes}`;
+  }
+
+  toggleFlash() { window.NP_AUDIO.playClick(); this.state.player.flashlightOn = !this.state.player.flashlightOn; }
+  quickTurn180() { window.NP_AUDIO.playClick(); this.state.turnAnim = Math.PI; }
+  toggleSprint() { window.NP_AUDIO.playClick(); this.state.player.sprintLocked = !this.state.player.sprintLocked; document.getElementById('btn-sprint').classList.toggle('on', this.state.player.sprintLocked); }
+
+  showSubtitle(spk, txt) {
+    document.getElementById('sub-spk').textContent = spk;
+    document.getElementById('sub-txt').textContent = txt;
+    document.getElementById('subtitle-box').classList.remove('hidden');
+    clearTimeout(this._subTimer);
+    this._subTimer = setTimeout(() => document.getElementById('subtitle-box').classList.add('hidden'), 5200);
+  }
+
+  // ==================== CONTROLS ====================
+  _bindControls() {
+    window.addEventListener('keydown', e => {
+      this.keysDown[e.code] = true;
+      if (!this.running || this.paused) return;
+      if (e.code === 'KeyF') this.toggleFlash();
+      if (e.code === 'KeyE') this.doInteract();
+      if (e.code === 'KeyQ') this.quickTurn180();
+      if (e.code === 'KeyC') this.cycleStance();
+      if (e.code === 'KeyB') this.toggleBreath();
+      if (e.code === 'KeyV') this.toggleCamera();
+      if (e.code === 'Space') { e.preventDefault(); this.doJump(); }
+      if (e.code === 'Escape') this.pauseGame();
+    });
+    window.addEventListener('keyup', e => { this.keysDown[e.code] = false; });
+
+    const base = document.getElementById('joystick-base');
+    const knob = document.getElementById('joystick-knob');
+    const updJoy = (cx, cy) => {
+      const r = base.getBoundingClientRect();
+      const pt = this.mapPt(cx, cy);
+      const ct = this.mapPt(r.left + r.width/2, r.top + r.height/2);
+      let dx = pt.x - ct.x, dy = pt.y - ct.y;
+      const d = Math.hypot(dx, dy); if (d > 40) { dx = dx/d*40; dy = dy/d*40; }
+      knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      this.joy.x = dx / 40; this.joy.y = dy / 40;
+    };
+    const rstJoy = () => { this.joyTouchId = null; this.joy.x = 0; this.joy.y = 0; knob.style.transform = 'translate(-50%,-50%)'; };
+    base.addEventListener('touchstart', e => { e.preventDefault(); this.joyTouchId = e.changedTouches[0].identifier; updJoy(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: false });
+    base.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === this.joyTouchId) updJoy(t.clientX, t.clientY); }, { passive: false });
+    base.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === this.joyTouchId) rstJoy(); });
+    base.addEventListener('touchcancel', rstJoy);
+
+    const lz = document.getElementById('touch-look-zone');
+    const ySign = () => this.invertY ? -1 : 1;
+    lz.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      if (this.lookTouchId === null) { this.lookTouchId = t.identifier; this.lastLook = this.mapPt(t.clientX, t.clientY); }
+    }, { passive: false });
+    lz.addEventListener('touchmove', e => {
+      if (this.lookTouchId === null) return;
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.lookTouchId) {
+          const pt = this.mapPt(t.clientX, t.clientY);
+          this.state.player.yaw -= (pt.x - this.lastLook.x) * 0.0052 * this.lookSens;
+          this.state.player.pitch = Math.max(-1.1, Math.min(1.1, this.state.player.pitch - (pt.y - this.lastLook.y) * 0.0044 * this.lookSens * ySign()));
+          this.lastLook = pt;
+        }
+      }
+    }, { passive: false });
+    const endL = e => { for (const t of e.changedTouches) if (t.identifier === this.lookTouchId) this.lookTouchId = null; };
+    lz.addEventListener('touchend', endL); lz.addEventListener('touchcancel', endL);
+
+    if (!this.isTouchDevice) {
+      let drag = false;
+      lz.addEventListener('mousedown', e => {
+        drag = true; this.lastLook = this.mapPt(e.clientX, e.clientY);
+        if (this.activeRotDeg === 0 && lz.requestPointerLock) lz.requestPointerLock();
+      });
+      window.addEventListener('mouseup', () => { drag = false; });
+      window.addEventListener('mousemove', e => {
+        if (!this.running || this.paused) return;
+        if (document.pointerLockElement === lz) {
+          this.state.player.yaw -= e.movementX * 0.0028 * this.lookSens;
+          this.state.player.pitch = Math.max(-1.1, Math.min(1.1, this.state.player.pitch - e.movementY * 0.0025 * this.lookSens * ySign()));
+        } else if (drag) {
+          const pt = this.mapPt(e.clientX, e.clientY);
+          this.state.player.yaw -= (pt.x - this.lastLook.x) * 0.0045 * this.lookSens;
+          this.state.player.pitch = Math.max(-1.1, Math.min(1.1, this.state.player.pitch - (pt.y - this.lastLook.y) * 0.0038 * this.lookSens * ySign()));
+          this.lastLook = pt;
+        }
+      });
+    }
+  }
+
+  // ==================== MODALS: EVIDENCE, PAUSE, SETTINGS, DEATH, ENDINGS ====================
+  openNoteModal(note) {
+    this.paused = true;
+    document.getElementById('modal-title').textContent = '📜 EVIDENCE FOUND';
+    document.getElementById('modal-close').classList.remove('hidden');
+    document.getElementById('modal-close').onclick = () => { this.paused = false; this.closeModal(); };
+    document.getElementById('modal-body').innerHTML = `
+      <div class="paper-note">
+        <h3>${note.title}</h3>
+        <p>“${note.text}”</p>
+        <button class="btn-red" onclick="NP_GAME.paused=false;NP_GAME.closeModal()">PUT AWAY &amp; RESUME</button>
+      </div>
+    `;
+    document.getElementById('modal-root').classList.remove('hidden');
+  }
+
+  pauseGame() {
+    if (!this.running) return;
+    this.paused = true;
+    if (document.exitPointerLock) try { document.exitPointerLock(); } catch (e) {}
+    this.openModal('pause');
+  }
+
+  resumeGame() { this.paused = false; this.closeModal(); }
+
+  returnToMenu() {
+    this.running = false; this.paused = false; this.state.killAnim = null;
+    window.NP_AUDIO.stopAmbience(); window.NP_AUDIO.stopAllVoices();
+    this.closeModal();
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('menu-screen').classList.remove('hidden');
+    this._renderChapters();
+    this._updateRankUI();
+    this._updateContinueBtn();
+  }
+
+  completeChapter() {
+    this.running = false;
+    this.checkpoint = null;
+    localStorage.removeItem('np_checkpoint');
+    this.xp += 350 + this.state.notesFound * 60;
+    if (!this.cleared.includes(this.currentChapter.id)) {
+      this.cleared.push(this.currentChapter.id);
+      localStorage.setItem('np_cleared', JSON.stringify(this.cleared));
+    }
+    localStorage.setItem('np_xp', String(this.xp));
+    window.NP_AUDIO.playPickup();
+    window.GameHooks.onChapterComplete(this.currentChapter.id, { xp: this.xp, survivor: this.selectedSurvivorId });
+
+    // Multiple Endings based on evidence & breaker!
+    const allNotes = this.state.notesFound >= this.state.totalNotes;
+    const endingTitle = allNotes && this.state.breakerOn
+      ? '🏆 TRUE ENDING — THE TRUTH REVEALED'
+      : (this.state.notesFound > 0 ? '🔓 SURVIVOR ENDING — ESCAPED ALIVE' : '🌑 DARK ESCAPE — EMPTY-HANDED');
+    const endingDesc = allNotes && this.state.breakerOn
+      ? `${this.state.survivorData.name} restored the power and uncovered every secret file inside ${this.currentChapter.title}.`
+      : (this.state.notesFound > 0
+        ? `${this.state.survivorData.name} survived with ${this.state.notesFound}/${this.state.totalNotes} evidence pages.`
+        : `You escaped ${this.currentChapter.title}, but the truth remains buried in the dark.`);
+
+    // Check next unlocked campaign level
+    const nextLvl = window.NP_CHAPTERS.find(c => c.unlockReq === this.currentChapter.id);
+    const nextBtn = nextLvl
+      ? `<button class="btn-red" onclick="NP_GAME.launchChapter('${nextLvl.id}')">▶ NEXT: ${nextLvl.title}</button>`
+      : `<button class="btn-red" onclick="NP_GAME.returnToMenu()">🏠 MAIN MENU</button>`;
+
+    document.getElementById('modal-title').textContent = endingTitle;
+    document.getElementById('modal-close').classList.add('hidden');
+    document.getElementById('modal-body').innerHTML = `
+      <div style="text-align:center;padding:12px;">
+        <div style="color:#22d3ee;font-size:12px;font-weight:900;">${this.currentChapter.badge} CLEARED</div>
+        <h2 style="margin:8px 0;">${this.currentChapter.title}</h2>
+        <p style="color:#d1d5db;font-size:13px;margin-bottom:16px;">${endingDesc}</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          ${nextBtn}
+          <button class="btn-dark" onclick="NP_GAME.returnToMenu()">🏠 MENU</button>
+          <button class="btn-dark" onclick="NP_GAME.launchChapter('${this.currentChapter.id}')">🔄 REPLAY</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('modal-root').classList.remove('hidden');
+  }
+
+  openDeathScreen(killer) {
+    window.GameHooks.onDeathScreen(killer.data.id, this.currentChapter.id);
+    document.getElementById('modal-title').textContent = '🩸 YOU DIED';
+    document.getElementById('modal-close').classList.add('hidden');
+    document.getElementById('modal-body').innerHTML = `
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;">
+        <img src="${killer.data.card}" style="width:108px;height:136px;object-fit:cover;border-radius:10px;border:2px solid #ef4444;" />
+        <div>
+          <div style="color:#f87171;font-size:11px;font-weight:900;">KILLED BY ${killer.data.name}</div>
+          <p style="font-size:12px;color:#9ca3af;margin-top:6px;">Tip: Hide inside a <b>Locker</b> before it sees you, <b>Crouch/Crawl</b> to stay silent, and use <b>180° Quick Turn + Hold Breath</b>!</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          ${this.checkpoint && this.checkpoint.chapterId === this.currentChapter.id ? `<button class="btn-amber" onclick="NP_GAME.continueGame()">⏭ CHECKPOINT</button>` : ''}
+          <button class="btn-rot" onclick="NP_GAME.revivePlayer()">▶ REVIVE</button>
+          <button class="btn-red" onclick="NP_GAME.launchChapter('${this.currentChapter.id}')">🔄 RETRY</button>
+          <button class="btn-dark" onclick="NP_GAME.returnToMenu()">🏠 MENU</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('modal-root').classList.remove('hidden');
+  }
+
+  revivePlayer() {
+    window.GameHooks.onPlayerRevive((ok) => {
+      if (!ok) return;
+      this.closeModal();
+      this.state.player.hp = 100;
+      this.state.player.stamina = this.state.survivorData.stats.maxStamina;
+      this.state.killers.forEach(k => { if (!k.dead) k.stunTimer = 4.5; });
+      this.running = true;
+      this.showSubtitle('REVIVED', 'Run while the entity is stunned!');
+    });
+  }
+
+  openModal(type) {
+    window.NP_AUDIO.playClick();
+    document.getElementById('modal-title').textContent = type === 'pause' ? '⏸ PAUSED' : '⚙️ SETTINGS & GRAPHICS';
+    document.getElementById('modal-close').classList.remove('hidden');
+    document.getElementById('modal-close').onclick = () => type === 'pause' ? this.resumeGame() : this.closeModal();
+    document.getElementById('modal-body').innerHTML = `
+      ${type === 'pause' ? `<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;"><button class="btn-red" onclick="NP_GAME.resumeGame()">▶ RESUME</button><button class="btn-dark" onclick="NP_GAME.returnToMenu()">🏠 MENU</button></div>` : ''}
+      <div class="setting-row"><label>👁 Default Camera</label><div style="display:flex;gap:6px;">
+        <button class="h-btn ${!this.engine.thirdPerson?'accent':''}" onclick="NP_GAME.engine.thirdPerson=false;NP_GAME.defaultThirdPerson=false;localStorage.setItem('np_tp','0');NP_GAME._updateCamBtn();NP_GAME.openModal('${type}')">1ST PERSON</button>
+        <button class="h-btn ${this.engine.thirdPerson?'accent':''}" onclick="NP_GAME.engine.thirdPerson=true;NP_GAME.defaultThirdPerson=true;localStorage.setItem('np_tp','1');NP_GAME._updateCamBtn();NP_GAME.openModal('${type}')">3RD PERSON</button>
+      </div></div>
+      <div class="setting-row"><label>🖥️ Graphics Quality</label><div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${['LOW','MED','HIGH','ULTRA'].map(q => `<button class="h-btn ${this.engine.quality===q?'accent':''}" onclick="NP_GAME.engine.quality='${q}';localStorage.setItem('np_quality','${q}');if(NP_GAME.currentChapter)NP_GAME.engine.initAtmosphere(!!NP_GAME.currentChapter.hasRain);NP_GAME.openModal('${type}')">${q}</button>`).join('')}
+      </div></div>
+      <div class="setting-row"><label>🔊 Master Audio</label><input type="range" min="0" max="1" step="0.05" value="${window.NP_AUDIO.volume}" oninput="NP_AUDIO.setVolume(parseFloat(this.value))" /></div>
+      <div class="setting-row"><label>🌧 Ambience Volume</label><input type="range" min="0" max="1" step="0.05" value="${this.ambVolume}" oninput="NP_GAME.ambVolume=parseFloat(this.value);localStorage.setItem('np_amb_vol',this.value);NP_AUDIO.setAmbienceVolume(parseFloat(this.value))" /></div>
+      <div class="setting-row"><label>📱 Look Sensitivity</label><input type="range" min="0.4" max="2.2" step="0.1" value="${this.lookSens}" oninput="NP_GAME.lookSens=parseFloat(this.value);localStorage.setItem('np_sens',this.value)" /></div>
+      <div class="setting-row"><label>↕ Invert Look Y</label><button class="h-btn ${this.invertY?'accent':''}" onclick="NP_GAME.invertY=!NP_GAME.invertY;localStorage.setItem('np_inverty',NP_GAME.invertY?'1':'0');NP_GAME.openModal('${type}')">${this.invertY?'ON':'OFF'}</button></div>
+      <div class="setting-row"><label>🔄 Screen Rotation</label><div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${['AUTO','LANDSCAPE_R','LANDSCAPE_L','PORTRAIT'].map(m => `<button class="h-btn ${this.rotMode===m?'accent':''}" onclick="NP_GAME.setRotationMode('${m}');NP_GAME.openModal('${type}')">${m.replace('_',' ')}</button>`).join('')}
+      </div></div>
+      <div class="setting-row"><label>🗑️ Reset Progress</label><button class="h-btn" onclick="localStorage.removeItem('np_cleared');localStorage.removeItem('np_checkpoint');NP_GAME.cleared=[];NP_GAME.checkpoint=null;NP_GAME._renderChapters();NP_GAME._updateRankUI();NP_GAME._updateContinueBtn();NP_GAME.openModal('${type}')">RESET</button></div>
+    `;
+    document.getElementById('modal-root').classList.remove('hidden');
+  }
+
+  closeModal() { document.getElementById('modal-root').classList.add('hidden'); }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  window.NP_GAME = new NightmarePartyGame();
+  window.NP_GAME.init();
+});
