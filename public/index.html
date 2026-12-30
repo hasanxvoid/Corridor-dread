@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#05070b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>SCARE HOUSE: Ticket to Hell — 3D Attraction Horror (v9.0)</title>
+  <title>NEXTBOT CHASE: Sandbox 3D Horror (v10.0)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/images/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/images/icon-192.png" />
@@ -20,20 +20,20 @@
       <div id="intro-bg"></div>
       <div class="vhs-grain"></div>
       <div class="intro-top">
-        <div class="rec-badge"><span class="rec-dot"></span> BODYCAM • v9.0 SCARE HOUSE</div>
+        <div class="rec-badge"><span class="rec-dot"></span> SANDBOX • v10.0 NEXTBOT CHASE</div>
         <div style="display:flex; gap:6px;">
           <button class="btn-rot" onclick="NP_GAME.cycleRotation()">🔄 <span class="rot-label">AUTO</span></button>
           <button class="btn-dark" onclick="NP_GAME.finishIntro()">SKIP ▶</button>
         </div>
       </div>
       <div class="intro-body">
-        <div class="hero-kicker" id="intro-kicker">USA MALL ATTRACTION • ADMIT ONE • NO REFUNDS</div>
-        <div class="intro-title">SCARE HOUSE</div>
+        <div class="hero-kicker" id="intro-kicker">PHOTOREALISTIC CHASE SANDBOX • PALE • RED • BLUE • YELLOW • GOLD</div>
+        <div class="intro-title">NEXTBOT CHASE</div>
         <div class="intro-cap" id="intro-cap">
-          Buy your ticket at the glowing booth, walk through the pitch-black curtain — instant side-wall jumpscares, chainsaw roars, screaming crowd &amp; flashing strobes!
+          Don’t look at the Pale Watcher’s face. Sprint, dash around brutalist concrete alleys, spawn Red / Blue / Yellow / Gold chasers LIVE, and beat your longest survival time!
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn-red" onclick="NP_GAME.newGame()">🎟 BUY TICKET &amp; ENTER</button>
+          <button class="btn-red" onclick="NP_GAME.newGame()">▶ START CHASE</button>
           <button class="btn-dark" style="padding:13px 18px;" onclick="NP_GAME.finishIntro()">MENU</button>
         </div>
       </div>
@@ -44,21 +44,21 @@
       <div id="menu-bg"></div>
       <div class="menu-inner">
         <div class="top-row">
-          <div class="pill-rank"><span class="rec-dot"></span> <span id="rank-label">ROOKIE • 0 XP • v9.0.0-scarehouse</span></div>
+          <div class="pill-rank"><span class="rec-dot"></span> <span id="rank-label">ROOKIE • 0 XP • v10.0.0-nextbot</span></div>
           <div style="display:flex; gap:6px; align-items:center;">
             <button class="btn-rot" onclick="NP_GAME.cycleRotation()">🔄 <span class="rot-label">AUTO</span></button>
             <button class="btn-dark" onclick="NP_GAME.openModal('settings')">⚙️ SETTINGS</button>
           </div>
         </div>
 
-        <div class="hero-kicker">HEADPHONES ON • WALK-THROUGH HAUNTED HOUSE • PURE 1P HORROR</div>
-        <h1 class="hero-title">SCARE HOUSE</h1>
-        <div class="hero-sub">TICKET BOOTH → BLACKOUT CURTAINS → 6 SIDE-WALL JUMPSCARES → SCREAMING CROWD</div>
+        <div class="hero-kicker">GMOD-STYLE REALISTIC HORROR CHASE • LIVE SPAWNER • SHORTS REC MODE</div>
+        <h1 class="hero-title">NEXTBOT CHASE</h1>
+        <div class="hero-sub">PALE • RED • BLUE • YELLOW • GOLD — DON'T LOOK, JUST RUN!</div>
 
         <!-- Primary Menu Actions -->
         <div class="main-actions">
-          <button class="btn-red" onclick="NP_GAME.newGame()">🎟 BUY TICKET &amp; ENTER</button>
-          <button class="btn-amber" id="btn-continue" onclick="NP_GAME.continueGame()">⏭ CONTINUE</button>
+          <button class="btn-red" onclick="NP_GAME.newGame()">▶ START CHASE</button>
+          <button class="btn-amber" onclick="NP_GAME.launchChapter('nextbot_all5', true)">🔥 ALL 5 CHAOS</button>
           <button class="btn-dark" onclick="NP_GAME.openModal('settings')">⚙️ SETTINGS</button>
           <button class="btn-dark" onclick="NP_GAME.exitGame()">✕ EXIT</button>
         </div>
@@ -72,18 +72,18 @@
 
         <!-- Pack Tabs -->
         <div class="pack-tabs">
-          <button class="tab-btn active" id="tab-campaign" onclick="NP_GAME.setPack('CAMPAIGN')">🎟 SCARE HOUSE &amp; MANOR</button>
+          <button class="tab-btn active" id="tab-campaign" onclick="NP_GAME.setPack('CAMPAIGN')">🏃 NEXTBOT &amp; SCARE HOUSE</button>
           <button class="tab-btn" id="tab-classic" onclick="NP_GAME.setPack('CLASSIC')">🩸 MORE HORROR MAPS</button>
         </div>
         <div class="chapter-grid" id="chapter-grid"></div>
 
         <!-- Mode & Difficulty -->
-        <div class="sec-head"><span>INTENSITY</span></div>
+        <div class="sec-head"><span>CHASE SPEED / INTENSITY</span></div>
         <div class="mode-grid" id="diff-grid">
-          <button class="sel-btn" data-diff="EASY" onclick="NP_GAME.setDifficulty('EASY')">EASY</button>
+          <button class="sel-btn" data-diff="EASY" onclick="NP_GAME.setDifficulty('EASY')">SLOW</button>
           <button class="sel-btn active-red" data-diff="NORMAL" onclick="NP_GAME.setDifficulty('NORMAL')">NORMAL</button>
-          <button class="sel-btn" data-diff="HARD" onclick="NP_GAME.setDifficulty('HARD')">HARD</button>
-          <button class="sel-btn" data-diff="NIGHTMARE" onclick="NP_GAME.setDifficulty('NIGHTMARE')">EXTREME</button>
+          <button class="sel-btn" data-diff="HARD" onclick="NP_GAME.setDifficulty('HARD')">FAST</button>
+          <button class="sel-btn" data-diff="NIGHTMARE" onclick="NP_GAME.setDifficulty('NIGHTMARE')">INSANE</button>
         </div>
       </div>
     </div>
@@ -99,8 +99,11 @@
       </div>
       <div id="touch-look-zone"></div>
 
+      <!-- Floating Unhide Button for Clean Shorts REC Mode -->
+      <button id="rec-exit-btn" class="h-btn hidden" onclick="NP_GAME.toggleShortsMode()">👁 HUD</button>
+
       <div id="hud-grid">
-        <!-- Row 1: Compact Fixed Corner Stats + Tiny Objective + Action Buttons -->
+        <!-- Row 1: Compact Fixed Corner Stats + Live Timer/Dist Pill + Action Buttons -->
         <div class="hud-top-row">
           <div class="bodycam-box">
             <div class="bc-top">
@@ -114,22 +117,39 @@
           </div>
 
           <div class="mission-pill">
-            <div class="mp-title" id="hud-ch-title">THE CURSED HOUSE</div>
-            <div class="mp-obj" id="hud-obj">🔑 0/3</div>
+            <div class="mp-title" id="hud-ch-title">NEXTBOT CHASE</div>
+            <div class="mp-obj" id="hud-obj">BOTS 1 • BEST 00:00</div>
           </div>
 
           <div class="hud-btns-top">
+            <button class="h-btn accent" id="btn-spawn" onclick="NP_GAME.toggleSpawner()" title="Spawn Bots">+BOT</button>
+            <button class="h-btn off" id="btn-rec" onclick="NP_GAME.toggleShortsMode()" title="Clean Shorts Mode">REC</button>
             <button class="h-btn off" id="btn-text" onclick="NP_GAME.toggleSubtitles()" title="Toggle Text">💬</button>
             <button class="h-btn" id="btn-cam" onclick="NP_GAME.toggleCamera()">1P</button>
-            <button class="h-btn" onclick="NP_GAME.cycleRotation()">🔄</button>
             <button class="h-btn" onclick="NP_GAME.pauseGame()">⏸</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Side Sandbox Spawner Drawer (Spawn Pale/Red/Blue/Yellow/Gold LIVE!) -->
+        <div id="nb-drawer" class="hidden">
+          <div class="nb-head">SPAWN CHASER</div>
+          <div class="nb-grid">
+            <button class="nb-btn" onclick="NP_GAME.spawnBot('nb_pale')"><img src="assets/images/nextbots/pale_card.jpg" alt="" /><span>PALE</span></button>
+            <button class="nb-btn" onclick="NP_GAME.spawnBot('nb_red')"><img src="assets/images/nextbots/red_card.jpg" alt="" /><span>RED</span></button>
+            <button class="nb-btn" onclick="NP_GAME.spawnBot('nb_blue')"><img src="assets/images/nextbots/blue_card.jpg" alt="" /><span>BLUE</span></button>
+            <button class="nb-btn" onclick="NP_GAME.spawnBot('nb_yellow')"><img src="assets/images/nextbots/yellow_card.jpg" alt="" /><span>YEL</span></button>
+            <button class="nb-btn" onclick="NP_GAME.spawnBot('nb_gold')"><img src="assets/images/nextbots/gold_card.jpg" alt="" /><span>GOLD</span></button>
+          </div>
+          <div class="nb-actions">
+            <button class="h-btn accent" onclick="NP_GAME.spawnAll5()">ALL 5</button>
+            <button class="h-btn" onclick="NP_GAME.clearBots()">CLEAR</button>
           </div>
         </div>
 
         <!-- Optional Side-Edge Alert Toast (OFF by default, never blocks center!) -->
         <div id="hud-alert-slot">
           <div id="subtitle-box" class="hidden">
-            <div class="sub-spk" id="sub-spk">HOUSE</div>
+            <div class="sub-spk" id="sub-spk">ALERT</div>
             <div class="sub-txt" id="sub-txt">...</div>
           </div>
         </div>
@@ -151,9 +171,9 @@
           </div>
 
           <div id="act-grid">
-            <button class="a-btn" onclick="NP_GAME.toggleFlash()">🔦<span>LIGHT</span></button>
+            <button class="a-btn" id="btn-dash" onclick="NP_GAME.doDash()">⚡<span>DASH</span></button>
             <button class="a-btn turn" onclick="NP_GAME.quickTurn180()">↩<span>180°</span></button>
-            <button class="a-btn" id="btn-breath" onclick="NP_GAME.toggleBreath()">🤫<span>BREATH</span></button>
+            <button class="a-btn" onclick="NP_GAME.toggleFlash()">🔦<span>LIGHT</span></button>
             <button class="a-btn" id="btn-crouch" onclick="NP_GAME.cycleStance()">🧎<span id="stance-lbl">CROUCH</span></button>
             <button class="a-btn" onclick="NP_GAME.doInteract()">✋<span>GRAB</span></button>
           </div>

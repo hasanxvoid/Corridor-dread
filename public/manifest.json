@@ -1,7 +1,7 @@
 {
-  "name": "Scare House: Ticket to Hell 3D",
-  "short_name": "Scare House",
-  "description": "USA/Mall Walk-Through Haunted House Attraction — Ticket booth, blackout rubber curtains, 6 side-wall lunge jumpscares, screaming crowd audio, strobes & chainsaw roars.",
+  "name": "Nextbot Chase Sandbox 3D",
+  "short_name": "Nextbot Chase",
+  "description": "GMod-style photorealistic horror chase sandbox — Pale Watcher, Red Rage, Blue Phantom, Yellow Bio & Gold Apex with live +BOT spawner, Don't-Look Rage, DASH boost & clean Shorts REC mode.",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "any",

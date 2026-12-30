@@ -132,6 +132,12 @@ class HorrorPBREngine {
         base.rgb *= u_tint;
 
         if (u_unlit > 0.5) {
+          if (base.a < 0.22) discard;
+          if (u_useTex > 0.5) {
+            float df = length(v_worldPos - u_camPos);
+            float fAmt = 1.0 - exp(-pow(df * u_fogDensity * 0.82, 2.0));
+            base.rgb = mix(base.rgb, u_fogColor, clamp(fAmt, 0.0, 0.82));
+          }
           gl_FragColor = base;
           return;
         }
@@ -1006,10 +1012,17 @@ class HorrorPBREngine {
       stained_glass:   ['assets/images/textures/stained_glass.jpg', false, 0.18],
       wall_slaughter:  ['assets/images/textures/wall_slaughter.jpg', true, 0.30],
       floor_slaughter: ['assets/images/textures/floor_slaughter.jpg', true, 0.22],
-      wall_suburban:   ['assets/images/textures/wall_suburban.jpg', true, 0.66]
+      wall_suburban:   ['assets/images/textures/wall_suburban.jpg', true, 0.66],
+      urban_asphalt:   ['assets/images/textures/urban_asphalt.jpg', true, 0.42],
+      urban_concrete:  ['assets/images/textures/urban_concrete.jpg', true, 0.78],
+      nb_pale:         ['assets/images/nextbots/pale.png', false, 0.5, true],
+      nb_red:          ['assets/images/nextbots/red.png', false, 0.5, true],
+      nb_blue:         ['assets/images/nextbots/blue.png', false, 0.5, true],
+      nb_yellow:       ['assets/images/nextbots/yellow.png', false, 0.5, true],
+      nb_gold:         ['assets/images/nextbots/gold.png', false, 0.5, true]
     };
 
-    for (const [key, [url, repeat, rough]] of Object.entries(list)) {
+    for (const [key, [url, repeat, rough, isSprite]] of Object.entries(list)) {
       this.textures[key] = { diff: this.whiteTex, norm: this.flatNormTex, rough };
       const img = new Image();
       img.onload = () => {
@@ -1018,7 +1031,7 @@ class HorrorPBREngine {
         const dt = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, dt);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-        if (this.isWebGL2) {
+        if (this.isWebGL2 && !isSprite) {
           gl.generateMipmap(gl.TEXTURE_2D);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
@@ -1030,8 +1043,10 @@ class HorrorPBREngine {
         }
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         let nt = this.flatNormTex;
-        try { nt = this._buildNormalMapFromImg(img, repeat); } catch (e) {}
-        this.textures[key] = { diff: dt, norm: nt, rough };
+        if (!isSprite) {
+          try { nt = this._buildNormalMapFromImg(img, repeat); } catch (e) {}
+        }
+        this.textures[key] = { diff: dt, norm: nt, rough, loaded: true };
       };
       img.src = url;
     }
@@ -1602,40 +1617,18 @@ class HorrorPBREngine {
         this.drawSolid(this.unitSphereBuf, this._scale(this._trans(m, 0, 1.10, 0), 0.15, 0.15, 0.15), pr.opened ? [0.16, 1.0, 0.45] : [1.0, 0.16, 0.12], 0.1, 0.95);
 
       } else if (pr.type === 'scare_actor') {
-        // Spring-loaded Side-Wall Jump-Scare Actor / Animatronic lunging out of curtains!
-        const lunge = pr.lunge || 0; // 0 = hidden in wall recess, 1 = right in player's face!
+        // Photorealistic Side-Wall Jump-Scare Cutout leaping out of dark curtains!
+        const lunge = pr.lunge || 0;
         const dirX = pr.lungeDirX || 0;
         const dirZ = pr.lungeDirZ || 0;
         const jitter = lunge > 0.2 ? Math.sin(nowSec * 38 + pr.x) * 0.09 : 0;
         const ax = pr.x + dirX * lunge * 1.65 + (dirZ !== 0 ? jitter : 0);
         const az = pr.z + dirZ * lunge * 1.65 + (dirX !== 0 ? jitter : 0);
-        const sway = Math.sin(nowSec * (lunge > 0.2 ? 22 : 2.2) + pr.z) * (lunge > 0.2 ? 0.18 : 0.05);
-        const m = this._trsRoll(ax, pr.y, az, pr.rot || 0, sway, 1, 1, 1);
-
+        const sway = Math.sin(nowSec * (lunge > 0.2 ? 22 : 2.2) + pr.z) * (lunge > 0.2 ? 0.12 : 0.03);
         const style = pr.style || 'ghost';
-        const bodyCol = style === 'butcher' ? [0.44, 0.08, 0.08] : (style === 'clown' ? [0.78, 0.68, 0.14] : (style === 'doll' ? [0.68, 0.62, 0.72] : [0.10, 0.10, 0.12]));
-        const faceCol = style === 'clown' ? [0.96, 0.94, 0.90] : (style === 'butcher' ? [0.76, 0.56, 0.48] : [0.88, 0.88, 0.92]);
-        const eyeCol = style === 'clown' ? [1.0, 0.85, 0.08] : (style === 'doll' ? [0.22, 0.98, 1.0] : [1.0, 0.08, 0.06]);
-        const activeEm = lunge > 0.1 ? (0.45 + 0.55 * Math.abs(Math.sin(nowSec * 28))) : 0.12;
-
-        // Torso
-        this.drawSolid(this.unitCylBuf, this._scale(this._trans(m, 0, 1.05, 0), 0.46, 1.18, 0.30), bodyCol, 0.65, 0.05);
-        // Creepy oversized mask/head tilted forward on lunge
-        const headM = this._trans(m, 0, 1.78, 0.12 * lunge);
-        this.drawSolid(this.unitSphereBuf, this._scale(headM, 0.32, 0.38, 0.30), faceCol, 0.35, activeEm * 0.55);
-        // Hollow mouth / clown grin
-        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(headM, 0, -0.10, 0.15), style === 'clown' ? 0.24 : 0.14, 0.08, 0.05), style === 'clown' ? [0.88, 0.04, 0.04] : [0.02, 0.01, 0.01], 0.2, style === 'clown' ? 0.5 : 0.0);
-        // Piercing glowing eyes
-        this.drawSolid(this.unitSphereBuf, this._scale(this._trans(headM, -0.09, 0.06, 0.15), 0.055, 0.055, 0.04), eyeCol, 0.08, 1.0);
-        this.drawSolid(this.unitSphereBuf, this._scale(this._trans(headM,  0.09, 0.06, 0.15), 0.055, 0.055, 0.04), eyeCol, 0.08, 1.0);
-        // Lunging arms reaching straight at player!
-        const armAng = -0.35 - lunge * 1.15;
-        this.drawSolid(this.unitCylBuf, this._scale(this._rotX(this._trans(m, -0.28, 1.38, 0.26 * lunge), armAng + Math.sin(nowSec * 20) * 0.25 * lunge), 0.12, 0.78, 0.12), bodyCol, 0.5, 0.04);
-        this.drawSolid(this.unitCylBuf, this._scale(this._rotX(this._trans(m,  0.28, 1.38, 0.26 * lunge), armAng - Math.sin(nowSec * 20) * 0.25 * lunge), 0.12, 0.78, 0.12), bodyCol, 0.5, 0.04);
-        // Butcher prop cleaver/blade!
-        if (style === 'butcher') {
-          this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0.30, 1.44, 0.72 * lunge + 0.28), 0.05, 0.18, 0.65), [0.76, 0.78, 0.80], 0.18, activeEm * 0.4);
-        }
+        const nbKey = style === 'butcher' ? 'nb_red' : (style === 'clown' ? 'nb_yellow' : (style === 'doll' ? 'nb_blue' : 'nb_pale'));
+        const flashTint = lunge > 0.1 ? (0.95 + 0.35 * Math.abs(Math.sin(nowSec * 28))) : 0.65;
+        this.drawNextbot(nbKey, ax, pr.y, az, 1.95, 2.55, camX, camZ, sway, [flashTint, flashTint, flashTint]);
 
       } else if (pr.type === 'strobe_light') {
         // Overhead flashing attraction strobe dome (white, red, uv purple, or green!)
@@ -1653,12 +1646,24 @@ class HorrorPBREngine {
       }
     }
 
-    // 3. Draw TRUE 3D Articulated Monsters + Contact Shadows
+    // 3. Draw Photorealistic Nextbot Cutout Chasers OR 3D Articulated Monsters + Contact Shadows
     for (const k of state.killers) {
       if (k.dead) continue;
-      const shScale = k.data.rigType === 'poppet' ? 0.65 : (k.data.rigType === 'hollow' ? 1.15 : 1.05);
-      this.drawUnlit(this.shadowBuf, this._trs(k.x, k.y, k.z, 0, shScale, 1, shScale));
-      window.Characters3D.drawKiller(this, k, nowSec);
+      if (k.data.nextbotTex) {
+        const enraged = k.aiState === 'CHASE' || k.enraged;
+        const bob = Math.abs(Math.sin(nowSec * (enraged ? 15.0 : 4.2) + (k.seed || 0))) * (enraged ? 0.14 : 0.04);
+        const tilt = Math.sin(nowSec * (enraged ? 18.0 : 2.8) + (k.seed || 0)) * (enraged ? 0.10 : 0.025);
+        const h = k.data.height || 2.85;
+        const w = h * 0.75;
+        this.drawUnlit(this.shadowBuf, this._trs(k.x, k.y + 0.02, k.z, 0, w * 0.55, 1, w * 0.55));
+        const pulse = enraged ? (1.0 + 0.18 * Math.sin(nowSec * 24)) : 0.86;
+        const tint = k.hitFlash > 0 ? [1.8, 0.55, 0.55] : [pulse, pulse, pulse];
+        this.drawNextbot(k.data.nextbotTex, k.x, k.y + bob, k.z, w, h, camX, camZ, tilt, tint);
+      } else {
+        const shScale = k.data.rigType === 'poppet' ? 0.65 : (k.data.rigType === 'hollow' ? 1.15 : 1.05);
+        this.drawUnlit(this.shadowBuf, this._trs(k.x, k.y, k.z, 0, shScale, 1, shScale));
+        window.Characters3D.drawKiller(this, k, nowSec);
+      }
     }
 
     // 3b. Draw 3D Playable Human Survivor in Third-Person Mode!
@@ -1760,6 +1765,28 @@ class HorrorPBREngine {
     gl.uniform1f(this.locs.u_unlit, 1.0);
     gl.uniform3f(this.locs.u_tint, 1, 1, 1);
     this._draw(mesh.buf, mesh.count);
+  }
+
+  drawNextbot(texKey, x, y, z, w, h, camX, camZ, tilt = 0, tint = [1, 1, 1]) {
+    const gl = this.gl;
+    if (!this.nbQuadBuf) {
+      const MB = window.MeshBuilder;
+      const a = [];
+      MB.pushQuad(a, [-0.5, 0, 0], [0.5, 0, 0], [0.5, 1, 0], [-0.5, 1, 0], [0, 0, 1], 0, 0, 1, 1, [1, 1, 1, 1]);
+      this.nbQuadBuf = this.uploadMesh(a);
+    }
+    const tx = this.textures[texKey];
+    if (!tx || !tx.loaded) return;
+    const yaw = Math.atan2(camX - x, camZ - z);
+    const m = this._trsRoll(x, y, z, yaw, tilt, w, h, 1);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tx.diff);
+    gl.uniform1i(this.locs.u_tex, 0);
+    gl.uniformMatrix4fv(this.locs.u_model, false, m);
+    gl.uniform1f(this.locs.u_useTex, 1.0);
+    gl.uniform1f(this.locs.u_unlit, 1.0);
+    gl.uniform3f(this.locs.u_tint, tint[0], tint[1], tint[2]);
+    this._draw(this.nbQuadBuf.buf, this.nbQuadBuf.count);
   }
 
   _draw(buf, count) {

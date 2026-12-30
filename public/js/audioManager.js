@@ -272,7 +272,9 @@ class HorrorAudioManager {
     this.ambienceNodes.push(wind);
 
     // Theme-specific periodic procedural horror cues
-    if (theme === 'mall_scarehouse_bed') {
+    if (theme === 'nextbot_street') {
+      this.startNextbotStreetBed();
+    } else if (theme === 'mall_scarehouse_bed') {
       this.startMallScareBed();
     } else if (theme === 'cursed_house_hell') {
       this.startCursedHouseBed();
@@ -1136,6 +1138,50 @@ class HorrorAudioManager {
         this.playAttractionSiren(side);
       }
     }, 3100);
+    this.ambienceTimers.push(tm);
+  }
+
+  // ==================== v10.0 NEXTBOT CHASE SANDBOX AUDIO ====================
+  playRageAlarm(side = 0) {
+    this.init();
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const dest = this.ctx.createStereoPanner ? (() => {
+      const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, side * 0.6)); p.connect(this.masterGain); return p;
+    })() : this.masterGain;
+    [110, 233.08, 466.16, 932.33].forEach((f, idx) => {
+      const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+      o.type = idx < 2 ? 'sawtooth' : 'square';
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * (idx % 2 === 0 ? 1.48 : 0.72), t + 0.85);
+      g.gain.setValueAtTime(idx < 2 ? 0.28 : 0.10, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.94);
+    });
+    this.playVoice('scream_1', { priority: 3, cooldown: 0.6, stereoPan: side * 0.7, gain: 0.96, showSub: false });
+  }
+
+  startNextbotStreetBed() {
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Gritty outdoor city wind + tense low pulse
+    [40, 60.2].forEach((freq, idx) => {
+      const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+      const lp = this.ctx.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.value = freq;
+      lp.type = 'lowpass'; lp.frequency.value = idx === 0 ? 115 : 185;
+      g.gain.value = idx === 0 ? 0.22 : 0.08;
+      o.connect(lp); lp.connect(g); g.connect(this.ambienceGain);
+      o.start(now); this.ambienceNodes.push(o);
+    });
+    const chasePool = ['scream_1', 'scream_2', 'sfx_stalker_breath', 'sfx_butcher_roar'];
+    const tm = setInterval(() => {
+      if (!this.ctx || this.muted || !this.ambienceNodes.length) return;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const clip = chasePool[Math.floor(Math.random() * chasePool.length)];
+      this.playVoice(clip, { priority: 0, cooldown: 5.5, stereoPan: side * 0.82, gain: 0.45, showSub: false });
+    }, 6200);
     this.ambienceTimers.push(tm);
   }
 }

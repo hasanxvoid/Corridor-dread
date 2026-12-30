@@ -96,7 +96,89 @@ window.WorldBuilder = {
     let waypoints = [];
     let bounds = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
 
-    if (t === 'scare_mall') {
+    if (t === 'nextbot_city' || t === 'nextbot_garage') {
+      // ==================== v10.0 GMOD-STYLE REALISTIC NEXTBOT CHASE SANDBOX (92x92m!) ====================
+      const isNight = (t === 'nextbot_garage');
+      bounds = { minX: -46, maxX: 46, minZ: -46, maxZ: 46 };
+      addFloor(-46, -46, 46, 46, 0, 'urban_asphalt', 0.24);
+      if (isNight) {
+        addCeil(-46, -46, 46, 46, 6.2, 'urban_concrete', 0.14);
+      }
+
+      // Tall brutalist perimeter walls (looks like gm_bigcity / concrete urban arena!)
+      const wallH = isNight ? 6.2 : 18.0;
+      addWall(-46.8, 0, -46.8,  46.8, wallH, -46.0, 'urban_concrete', 0.12);
+      addWall(-46.8, 0,  46.0,  46.8, wallH,  46.8, 'urban_concrete', 0.12);
+      addWall(-46.8, 0, -46.0, -46.0, wallH,  46.0, 'urban_concrete', 0.12);
+      addWall( 46.0, 0, -46.0,  46.8, wallH,  46.0, 'urban_concrete', 0.12);
+
+      if (isNight) {
+        // Underground parking garage brutalist support columns + fluorescent strip lights
+        for (let px = -32; px <= 32; px += 16) {
+          for (let pz = -32; pz <= 32; pz += 16) {
+            if (Math.abs(px) < 4 && pz > 8) continue;
+            addWall(px - 1.3, 0, pz - 1.3, px + 1.3, 6.2, pz + 1.3, 'urban_concrete', 0.25);
+            engine.props.push({ type: 'tube_light', x: px, y: 6.08, z: pz + 5.5, rot: 0, red: (px === 0 && pz < 0) });
+          }
+        }
+        // Concrete wheel-stop dividers for tight juking
+        [[-10, 12], [11, 2], [-18, -14], [16, -22]].forEach(([vx, vz]) => {
+          addWall(vx - 2.2, 0, vz - 0.55, vx + 2.2, 1.15, vz + 0.55, 'urban_concrete', 0.35);
+        });
+        engine.pointLights.push(
+          { x:   0, y: 4.8, z:  16, r: 0.72, g: 0.76, b: 0.82, flicker: false },
+          { x:   0, y: 4.8, z:  -4, r: 0.92, g: 0.18, b: 0.14, flicker: true },
+          { x: -20, y: 4.8, z: -12, r: 0.74, g: 0.78, b: 0.84, flicker: true },
+          { x:  20, y: 4.8, z: -12, r: 0.70, g: 0.74, b: 0.82, flicker: false },
+          { x:   0, y: 4.8, z: -28, r: 0.92, g: 0.14, b: 0.12, beacon: true },
+          { x: -22, y: 4.8, z:  22, r: 0.70, g: 0.74, b: 0.80, flicker: true },
+          { x:  22, y: 4.8, z:  22, r: 0.70, g: 0.74, b: 0.80, flicker: false }
+        );
+      } else {
+        // Open brutalist GMod city blocks with wide sprinting avenues & looping alleys!
+        const blocks = [
+          [-34, -34, -14, -14, 15.0],
+          [ 14, -34,  34, -14, 19.0],
+          [-34,  10, -14,  28, 12.5],
+          [ 14,  10,  34,  28, 16.5],
+          [ -9, -12,   9,  -4,  4.2], // central low concrete bunker block to loop around!
+        ];
+        blocks.forEach(([x0, z0, x1, z1, h]) => {
+          addWall(x0, 0, z0, x1, h, z1, 'urban_concrete', 0.14);
+        });
+        // Subtle elevated concrete sidewalks around buildings
+        [[-36, -36, -12, -12], [12, -36, 36, -12], [-36, 8, -12, 30], [12, 8, 36, 30]].forEach(([x0, z0, x1, z1]) => {
+          addFloor(x0, z0, x1, z1, 0.14, 'urban_concrete', 0.25);
+        });
+        // Realistic textured brutalist concrete jersey barriers for dodging (zero boxy cartoon cars!)
+        [[-22, 0], [22, -2], [-6, 16], [6, -24]].forEach(([vx, vz]) => {
+          addWall(vx - 2.6, 0, vz - 0.45, vx + 2.6, 1.15, vz + 0.45, 'urban_concrete', 0.32);
+        });
+        engine.pointLights.push(
+          { x:   0, y: 7.5, z:  16, r: 0.38, g: 0.40, b: 0.44, flicker: false },
+          { x:   0, y: 7.5, z: -22, r: 0.38, g: 0.40, b: 0.44, flicker: false },
+          { x: -24, y: 7.5, z:   0, r: 0.35, g: 0.37, b: 0.40, flicker: false },
+          { x:  24, y: 7.5, z:   0, r: 0.35, g: 0.37, b: 0.40, flicker: false }
+        );
+      }
+
+      spawn = { x: 0, y: 0, z: 26.0, yaw: 0 };
+      exitPos = { x: 0, y: 0, z: -43.5 };
+      keySpots = [];
+      noteSpots = [];
+      killerSpawns = [
+        { x:   0.0, y: 0, z:   3.0 },  // Right down the wide avenue so you SEE it immediately!
+        { x: -24.0, y: 0, z:  -4.0 },
+        { x:  24.0, y: 0, z:  -4.0 },
+        { x: -20.0, y: 0, z: -28.0 },
+        { x:  20.0, y: 0, z: -28.0 }
+      ];
+      waypoints = [
+        { x: 0, z: 18 }, { x: 0, z: -20 }, { x: -26, z: 0 }, { x: 26, z: 0 },
+        { x: -38, z: -38 }, { x: 38, z: -38 }, { x: -38, z: 36 }, { x: 38, z: 36 }
+      ];
+
+    } else if (t === 'scare_mall') {
       // ==================== USA / MALL WALK-THROUGH SCARE HOUSE ATTRACTION ====================
       // Ticket Booth Lobby -> Blackout Rubber Curtain -> 6 Side-Wall Lunge Scare Zones -> Green EXIT!
       bounds = { minX: -16, maxX: 16, minZ: -22, maxZ: 24 };

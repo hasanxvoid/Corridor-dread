@@ -15,6 +15,10 @@ class NightmarePartyGame {
     this.defaultThirdPerson = localStorage.getItem('np_cam_v8') === '3P';
     this.showSubtitles = localStorage.getItem('np_subs') === '1';
     this.ambVolume = parseFloat(localStorage.getItem('np_amb_vol') || '0.85');
+    this.bestChase = parseFloat(localStorage.getItem('np_best_chase') || '0');
+    this.dashTimer = 0;
+    this.dashCd = 0;
+    this.shortsMode = false;
     this.xp = parseInt(localStorage.getItem('np_xp') || '0', 10);
     this.cleared = JSON.parse(localStorage.getItem('np_cleared') || '[]');
     this.checkpoint = JSON.parse(localStorage.getItem('np_checkpoint') || 'null');
@@ -173,7 +177,7 @@ class NightmarePartyGame {
   newGame() {
     this.checkpoint = null;
     localStorage.removeItem('np_checkpoint');
-    this.launchChapter('scare_mall');
+    this.launchChapter('nextbot_city');
   }
 
   continueGame() {
@@ -354,7 +358,7 @@ class NightmarePartyGame {
     p.yaw = info.spawn.yaw || 0; p.pitch = 0;
     p.hp = restoreCheckpoint ? (restoreCheckpoint.hp || 100) : 100;
     p.stamina = sv.maxStamina; p.battery = 100;
-    p.flashlightOn = true; p.sprinting = false; p.sprintLocked = false;
+    p.flashlightOn = !ch.isOutdoor; p.sprinting = false; p.sprintLocked = false;
     p.crouching = false; p.crawling = false; p.hiding = false; p.breathHeld = false;
     p.jumpY = 0; p.jumpVel = 0;
     document.getElementById('btn-sprint').classList.remove('on');
@@ -372,7 +376,8 @@ class NightmarePartyGame {
       return {
         data: kData, x: sp.x, y: sp.y, z: sp.z, facingYaw: 0,
         hp: kData.hp, speed: kData.speed * diffMult,
-        aiState: (ch.immediateAttack && !ch.isAttraction && this.state.effectiveMode !== 'EXPLORE') ? 'CHASE' : 'PATROL',
+        aiState: (ch.immediateAttack && !ch.isAttraction && !kData.rageOnLook && this.state.effectiveMode !== 'EXPLORE') ? 'CHASE' : 'PATROL',
+        enraged: !kData.rageOnLook && !!ch.isSandbox,
         stunTimer: 0, hitFlash: 0, dead: false, sawPlayerHide: false,
         patrolTarget: { x: sp.x, z: sp.z }, waypoints: info.waypoints,
         path: [], pathTimer: 0, voiceCooldown: 4 + idx * 4, seed: idx * 1.9
@@ -527,8 +532,18 @@ class NightmarePartyGame {
     p.battery = p.flashlightOn ? Math.max(0, p.battery - dt * sv.batteryDrain) : Math.min(100, p.battery + dt * 2.8);
     if (p.hp < 100 && this.state.danger01 < 0.25) p.hp = Math.min(100, p.hp + dt * 1.8);
 
+    if (this.dashTimer > 0) this.dashTimer = Math.max(0, this.dashTimer - dt);
+    if (this.dashCd > 0) {
+      this.dashCd = Math.max(0, this.dashCd - dt);
+      const db = document.getElementById('btn-dash');
+      if (db) db.classList.toggle('cd', this.dashCd > 0);
+    }
+
     if (p.moving) {
-      const spd = p.crawling ? 1.55 : (p.crouching ? 2.5 : (p.sprinting ? sv.sprint : sv.speed));
+      const isSandbox = !!(this.currentChapter && this.currentChapter.isSandbox);
+      const baseMul = isSandbox ? 1.48 : 1.0;
+      const dashMul = this.dashTimer > 0 ? 1.95 : 1.0;
+      const spd = (p.crawling ? 1.55 : (p.crouching ? 2.5 : (p.sprinting ? sv.sprint : sv.speed))) * baseMul * dashMul;
       const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
       const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
       const res = this.engine.resolveCollision(p.x + (fx * fwd + rx * strafe) * spd * dt, p.y, p.z + (fz * fwd + rz * strafe) * spd * dt, 0.42);
@@ -671,11 +686,29 @@ class NightmarePartyGame {
 
     const aiInfo = window.PredatorAI.updateAll(this.state, this.engine, window.NP_AUDIO, dt, nowSec, (killer) => this._onKillerGrab(killer), {
       onSpotted: (k) => {
-        if (k.data.rigType !== 'stalker') window.NP_AUDIO.triggerSilenceDrop(0.75);
+        if (k.data.rigType !== 'stalker' && k.data.rigType !== 'nextbot') window.NP_AUDIO.triggerSilenceDrop(0.75);
+      },
+      onRage: (k) => {
+        if (navigator.vibrate) navigator.vibrate([180, 50, 220]);
+        this.showSubtitle('⚠️ YOU LOOKED!', `${k.data.name} ENRAGED — RUN!`);
       }
     });
     this.state.danger01 = aiInfo.maxDanger;
     this.state.flickerBoost = aiInfo.flickerBoost;
+
+    // Live Nextbot Sandbox survival timer, BEST record & nearest distance readout!
+    if (this.currentChapter && this.currentChapter.isSandbox) {
+      if (this.sessionTime > this.bestChase) {
+        this.bestChase = this.sessionTime;
+        localStorage.setItem('np_best_chase', String(this.bestChase.toFixed(1)));
+      }
+      const el = document.getElementById('hud-obj');
+      if (el) {
+        const alive = this.state.killers.filter(x => !x.dead).length;
+        const nearTxt = minEntDist < 900 ? `${minEntDist.toFixed(1)}m` : '--';
+        el.textContent = `BOTS ${alive} • ${nearTxt} • BEST ${Math.floor(this.bestChase)}s`;
+      }
+    }
 
     document.getElementById('bar-hp').style.width = `${Math.round(p.hp)}%`;
     document.getElementById('bar-stm').style.width = `${Math.round((p.stamina / sv.maxStamina) * 100)}%`;
@@ -918,12 +951,83 @@ class NightmarePartyGame {
   _updateObjectiveHUD() {
     const el = document.getElementById('hud-obj');
     if (!el) return;
-    if (this.currentChapter && this.currentChapter.isAttraction && this.state.keysNeeded === 0) {
+    if (this.currentChapter && this.currentChapter.isSandbox) {
+      const alive = this.state.killers.filter(x => !x.dead).length;
+      el.textContent = `BOTS ${alive} • BEST ${Math.floor(this.bestChase)}s`;
+    } else if (this.currentChapter && this.currentChapter.isAttraction && this.state.keysNeeded === 0) {
       const sc = this.state.scareCount || 0, st = this.state.scareTotal || 6;
       el.textContent = sc >= st ? '🏃 EXIT →' : `🎟 SCARE ${sc}/${st}`;
     } else if (this.state.effectiveMode === 'EXPLORE') el.textContent = `🔦 EXPLORE • 📜 ${this.state.notesFound}/${this.state.totalNotes}`;
     else if (this.state.keysCollected >= this.state.keysNeeded) el.textContent = '🔓 EXIT OPEN!';
     else el.textContent = `🔑 ${this.state.keysCollected}/${this.state.keysNeeded}`;
+  }
+
+  // ==================== v10.0 NEXTBOT SANDBOX & SHORTS TOOLS ====================
+  toggleSpawner() {
+    window.NP_AUDIO.playClick();
+    const d = document.getElementById('nb-drawer');
+    if (d) d.classList.toggle('hidden');
+  }
+
+  spawnBot(killerId) {
+    if (!this.running || !this.engine) return;
+    const kData = window.NP_getKiller(killerId);
+    const p = this.state.player;
+    const diffMult = { EASY: 0.72, NORMAL: 0.94, HARD: 1.15, NIGHTMARE: 1.32 }[this.difficulty] || 0.94;
+    // Spawn 16–24m ahead or beside the player so they SEE the photorealistic entity appear!
+    const ang = p.yaw + (Math.random() - 0.5) * 0.9;
+    const dist = 16 + Math.random() * 8;
+    const safe = this.engine.resolveCollision(p.x - Math.sin(ang) * dist, p.y, p.z - Math.cos(ang) * dist, 0.55);
+    const idx = this.state.killers.length;
+    this.state.killers.push({
+      data: kData, x: safe.x, y: this.engine.getFloorHeight(safe.x, safe.z, p.y), z: safe.z, facingYaw: 0,
+      hp: kData.hp, speed: kData.speed * diffMult,
+      aiState: kData.rageOnLook ? 'PATROL' : 'CHASE', enraged: !kData.rageOnLook,
+      stunTimer: 0, hitFlash: 0, dead: false, sawPlayerHide: false,
+      patrolTarget: { x: safe.x, z: safe.z }, waypoints: (this.state.killers[0] && this.state.killers[0].waypoints) || [],
+      path: [], pathTimer: 0, voiceCooldown: 1.5, seed: idx * 1.7
+    });
+    window.NP_AUDIO.playBlinkGlitch();
+    window.NP_AUDIO.playVoice(kData.voiceClip, { priority: 2, cooldown: 0.4, gain: 0.9, showSub: false });
+    this._updateObjectiveHUD();
+    this.showSubtitle('SPAWNED', `${kData.name} entered the chase!`);
+  }
+
+  spawnAll5() {
+    ['nb_pale', 'nb_red', 'nb_blue', 'nb_yellow', 'nb_gold'].forEach(id => this.spawnBot(id));
+    const d = document.getElementById('nb-drawer');
+    if (d) d.classList.add('hidden');
+  }
+
+  clearBots() {
+    window.NP_AUDIO.playClick();
+    this.state.killers = [];
+    this._updateObjectiveHUD();
+    this.showSubtitle('CLEARED', 'All chasers removed. Use +BOT to spawn.');
+  }
+
+  toggleShortsMode() {
+    window.NP_AUDIO.playClick();
+    this.shortsMode = !this.shortsMode;
+    document.body.classList.toggle('shorts-clean', this.shortsMode);
+    const ex = document.getElementById('rec-exit-btn');
+    if (ex) ex.classList.toggle('hidden', !this.shortsMode);
+    const rb = document.getElementById('btn-rec');
+    if (rb) rb.classList.toggle('off', !this.shortsMode);
+    if (this.shortsMode) {
+      const d = document.getElementById('nb-drawer');
+      if (d) d.classList.add('hidden');
+    }
+  }
+
+  doDash() {
+    if (!this.running || this.paused || this.dashCd > 0 || this.state.player.hiding) return;
+    const p = this.state.player;
+    this.dashTimer = 0.34;
+    this.dashCd = 1.65;
+    p.stamina = Math.max(0, p.stamina - 14);
+    this.state.camShake = Math.max(this.state.camShake || 0, 0.14);
+    window.NP_AUDIO.playAirBlast(0);
   }
 
   toggleFlash() { window.NP_AUDIO.playClick(); this.state.player.flashlightOn = !this.state.player.flashlightOn; }
@@ -1044,6 +1148,10 @@ class NightmarePartyGame {
   returnToMenu() {
     clearTimeout(this._ambushTimer);
     this.running = false; this.paused = false; this.state.killAnim = null;
+    this.shortsMode = false;
+    document.body.classList.remove('shorts-clean');
+    const rex = document.getElementById('rec-exit-btn'); if (rex) rex.classList.add('hidden');
+    const nbd = document.getElementById('nb-drawer'); if (nbd) nbd.classList.add('hidden');
     window.NP_AUDIO.stopAmbience(); window.NP_AUDIO.stopAllVoices();
     this.closeModal();
     document.getElementById('game-screen').classList.add('hidden');

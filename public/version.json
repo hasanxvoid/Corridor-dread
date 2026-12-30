@@ -1,6 +1,6 @@
 {
-  "version": "9.0.0-scarehouse",
+  "version": "10.0.0-nextbot",
   "build": 20261230,
   "channel": "production",
-  "notes": "SCARE HOUSE: TICKET TO HELL (v9.0). USA/Mall Walk-Through Haunted House attraction with illuminated TICKETS booth, red sliding turnstile, hanging black rubber curtains, lobby blackout on entry, 6 spring-loaded side-wall jumpscare actors (ghost, butcher, clown, doll), strobe domes, neon guide arrows, continuous screaming crowd background audio, stereo air-blasts & chainsaw revs, plus Cursed House & all horror maps!"
+  "notes": "NEXTBOT CHASE: SANDBOX (v10.0). GMod-style photorealistic cutout horror chase inspired by viral SCP/Nextbot Shorts! Features 5 custom photorealistic alpha-cutout horror entities (Pale Watcher w/ Don't-Look Rage, Red Rage, Blue Phantom, Yellow Bio, Gold Apex), realistic wet asphalt & brutalist concrete city map, live +BOT sandbox spawner drawer (spawn Pale/Red/Blue/Yellow/Gold/All 5 mid-chase), DASH boost, clean Shorts REC mode, survival timer & BEST record, and photorealistic cutout actors inside Scare House!"
 }

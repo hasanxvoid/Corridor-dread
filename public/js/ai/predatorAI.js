@@ -91,8 +91,24 @@ window.PredatorAI = {
         continue;
       }
 
-      // Line-of-sight & sound detection (ACTIVE during FINAL_HUNT!)
-      const canSee = !p.hiding && dist3D < (p.breathHeld ? 8.5 : (p.crawling ? 10.5 : 16.5)) && Math.abs(dy) < 2.6 &&
+      // v10.0 Don't-Look Rage Mechanic (like SCP-096!) for Nextbots with rageOnLook
+      if (k.data.rageOnLook && !k.enraged && !p.hiding) {
+        const lx = -Math.sin(p.yaw), lz = -Math.cos(p.yaw);
+        const dotLook = (-dx / dist) * lx + (-dz / dist) * lz;
+        const los = dist3D < 36 && engine.hasLineOfSight(p.x, p.y + 1.5, p.z, k.x, k.y + 1.8, k.z);
+        if (dotLook > 0.72 && los) {
+          k.enraged = true;
+          k.aiState = 'CHASE';
+          state.camShake = Math.max(state.camShake || 0, 0.58);
+          audio.playRageAlarm(0);
+          if (callbacks.onRage) callbacks.onRage(k);
+        }
+      }
+
+      // Line-of-sight & sound detection (ALWAYS relentless for Nextbots once enraged or non-rageOnLook!)
+      const isNextbot = k.data.rigType === 'nextbot';
+      const nbChase = isNextbot && (!k.data.rageOnLook || k.enraged);
+      const canSee = !p.hiding && dist3D < (p.breathHeld ? 8.5 : (p.crawling ? 10.5 : (isNextbot ? 48.0 : 16.5))) && Math.abs(dy) < 3.6 &&
                      engine.hasLineOfSight(k.x, k.y + k.data.height * 0.72, k.z, p.x, p.y + 1.25, p.z);
       const hearDist = p.breathHeld ? 1.5 : (p.sprinting ? 17.5 : (p.crawling ? 2.2 : (p.crouching ? 3.8 : 7.8)));
 
@@ -104,12 +120,12 @@ window.PredatorAI = {
           k.aiState = 'INVESTIGATE_SOUND';
           k.investigatePos = { x: p.x, z: p.z };
         }
-      } else if (canSee || (!p.hiding && dist3D < hearDist) || (sd && sd.phase === 'FINAL_HUNT')) {
+      } else if (nbChase || canSee || (!p.hiding && dist3D < hearDist) || (sd && sd.phase === 'FINAL_HUNT')) {
         if (k.aiState !== 'CHASE') {
           k.aiState = 'CHASE';
           k.lostSightTimer = 0;
           if (k.data.rigType === 'poppet') audio.playKnifeScrape();
-          if (dist3D < 12.5) {
+          if (dist3D < 20.0) {
             audio.playVoice(k.data.voiceClip, {
               priority: 2, cooldown: 9.0,
               pos: { x: k.x, y: k.y + 1.4, z: k.z },
@@ -120,7 +136,7 @@ window.PredatorAI = {
         } else {
           k.lostSightTimer = 0;
         }
-      } else if (k.aiState === 'CHASE') {
+      } else if (k.aiState === 'CHASE' && !nbChase) {
         k.lostSightTimer = (k.lostSightTimer || 0) + dt;
         if (k.lostSightTimer > 5.5) k.aiState = 'PATROL';
       }
