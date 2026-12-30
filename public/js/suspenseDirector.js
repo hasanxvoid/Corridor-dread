@@ -112,7 +112,9 @@ window.SuspenseDirector = {
 
       this.eventTimer -= dt;
       if (this.eventTimer <= 0) {
-        this.eventTimer = this.phase === 'WATCHED' ? (6.8 + Math.random() * 4.5) : (9.5 + Math.random() * 5.5);
+        const ch = (window.NP_GAME && window.NP_GAME.currentChapter) || null;
+        const fast = !!(ch && ch.immediateAttack);
+        this.eventTimer = fast ? (4.2 + Math.random() * 3.8) : (this.phase === 'WATCHED' ? (6.8 + Math.random() * 4.5) : (9.5 + Math.random() * 5.5));
         this._fireRandomSuspenseEvent(state, engine, audio, showAlert);
       }
     }
@@ -127,15 +129,16 @@ window.SuspenseDirector = {
 
   _fireRandomSuspenseEvent(state, engine, audio, showAlert) {
     const p = state.player;
-    const theme = (window.NP_GAME && window.NP_GAME.currentChapter) ? window.NP_GAME.currentChapter.theme : 'hospital';
+    const theme = (window.NP_GAME && window.NP_GAME.currentChapter) ? window.NP_GAME.currentChapter.theme : 'cursed_house';
 
     const pool = [
       'door_knock', 'phantom_steps', 'blackout', 'door_slam',
       'shadow_peek', 'whisper_behind', 'face_behind',
-      'fake_disappear', 'floor_creak', 'metallic_drag', 'radio_static',
+      'fake_disappear', 'floor_creak', 'metallic_drag', 'scream_side',
       'door_auto_open'
     ];
     if (!engine.isOutdoor) pool.push('ceiling_crawler', 'tube_strobe');
+    if (theme === 'cursed_house') pool.push('scream_side', 'scream_side', 'mirror_apparition', 'door_slam', 'blinker_teleport', 'face_behind', 'blackout');
     if (theme === 'hospital') pool.push('wheelchair_roll', 'wheelchair_roll', 'mirror_apparition', 'tube_strobe');
     if (theme === 'house') pool.push('mirror_apparition', 'mirror_apparition', 'door_auto_open');
     if (theme === 'forest') pool.push('branch_snap', 'branch_snap', 'shadow_peek');
@@ -165,7 +168,19 @@ window.SuspenseDirector = {
       return killer.data.voiceClip;
     };
 
-    if (ev === 'blinker_teleport' && k) {
+    if (ev === 'scream_side') {
+      const clip = Math.random() < 0.5 ? 'scream_1' : 'scream_2';
+      audio.playVoice(clip, {
+        priority: 2, cooldown: 5.0,
+        pos: { x: p.x + rx * 1.1, y: p.y + 1.5, z: p.z + rz * 1.1 },
+        gain: 0.96, showSub: false
+      });
+      state.camShake = Math.max(state.camShake || 0, 0.36);
+      if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
+      showAlert(side < 0 ? '🔊 SCREAM (LEFT)' : '🔊 SCREAM (RIGHT)', 'Something just screamed right beside you!');
+      this.addTension(12);
+
+    } else if (ev === 'blinker_teleport' && k) {
       const target = engine.resolveCollision(p.x + fx * 6.8 + rx * 0.65, p.y, p.z + fz * 6.8 + rz * 0.65, 0.5);
       k.x = target.x; k.z = target.z; k.y = engine.getFloorHeight(k.x, k.z, p.y);
       k.aiState = 'WATCH';

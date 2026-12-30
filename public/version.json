@@ -1,6 +1,6 @@
 {
-  "version": "7.0.0-liminal",
+  "version": "8.0.0-manor",
   "build": 20261230,
   "channel": "production",
-  "notes": "NIGHTMARE: LIMINAL & ABYSS (v7.0). Added Poolrooms animated GLSL turquoise water + caustics + spiral stairs + floating chairs & balls, Backrooms Level 0 yellow wallpaper maze with teleporting anvil-head shadow entity (THE BLINKER), Deep Ocean Abyss thalassophobia with dark stormy waves + circling shadow fins + buoys, Granny RTX peeling plaster & glossy wet wood manor upgrade, live EMF ghost proximity radar, and water-splash 3D audio."
+  "notes": "THE CURSED HOUSE (v8.0). Rebuilt as a pure 1st-person terrifying haunted house experience with immediate entry door-slam and left/right stereo side ambushes, active hunt AI from second 1, deep sub-bass drone + random stereo voices/screams/bowed screeches, fixed compact mobile landscape HUD (no stretched bodycam box), and side-only toggleable text (OFF by default via 💬 button)."
 }

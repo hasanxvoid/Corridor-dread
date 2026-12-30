@@ -21,7 +21,8 @@ window.PredatorAI = {
     let flickerBoost = 0;
 
     const sd = window.SuspenseDirector;
-    const allowDirectAttack = !!(sd && sd.phase === 'FINAL_HUNT');
+    const ch = (window.NP_GAME && window.NP_GAME.currentChapter) || null;
+    const allowDirectAttack = !!(ch && ch.immediateAttack) || !!(sd && sd.phase === 'FINAL_HUNT');
 
     for (const k of state.killers) {
       if (k.dead) continue;

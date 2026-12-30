@@ -1,5 +1,5 @@
 // NIGHTMARE: THE FORGOTTEN PLACES — App Version & Monetization Hook Registry
-window.NP_VERSION = '7.0.0-liminal';
+window.NP_VERSION = '8.0.0-manor';
 
 window.GameHooks = {
   onChapterComplete: (missionId, stats) => {

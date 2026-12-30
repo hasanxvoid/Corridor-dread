@@ -93,7 +93,115 @@ window.WorldBuilder = {
     let waypoints = [];
     let bounds = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
 
-    if (t === 'poolrooms') {
+    if (t === 'cursed_house') {
+      // ==================== FLAGSHIP: THE CURSED HOUSE (44x44m, MULTI-WING PURE HORROR!) ====================
+      bounds = { minX: -22, maxX: 22, minZ: -22, maxZ: 22 };
+      addFloor(-22, -22, 22, 22, 0, 'granny_wood', 0.44);
+      addCeil(-22, -22, 22, 22, 3.65, 'ceiling_dark', 0.34);
+
+      // Perimeter gritty peeling plaster walls
+      addWall(-22.4, 0, -22.4, 22.4, 3.65, -22.0, 'granny_plaster', 0.34);
+      addWall(-22.4, 0,  22.0, 22.4, 3.65,  22.4, 'granny_plaster', 0.34);
+      addWall(-22.4, 0, -22.0, -22.0, 3.65, 22.0, 'granny_plaster', 0.34);
+      addWall( 22.0, 0, -22.0,  22.4, 3.65, 22.0, 'granny_plaster', 0.34);
+
+      // Central Grand Foyer Hallway separating Left (Kitchen/Slaughter) & Right (Nursery/Mirrors)
+      addWall(-5.8, 0, -22, -5.2, 3.65, -12.5, 'granny_plaster');
+      addWall(-5.8, 0, -9.5, -5.2, 3.65,  -1.8, 'granny_plaster');
+      addWall(-5.8, 0,  1.2, -5.2, 3.65,   9.5, 'granny_plaster');
+      addWall(-5.8, 0, 12.5, -5.2, 3.65,  22.0, 'granny_plaster');
+      addDoor(-5.5, 0, -11.0, 3.0, 2.7, 'z', 'door_horror', false);
+      addDoor(-5.5, 0,  -0.3, 3.0, 2.7, 'z', 'door_horror', false);
+      addDoor(-5.5, 0,  11.0, 3.0, 2.7, 'z', 'door_horror', true);
+
+      addWall( 5.2, 0, -22,  5.8, 3.65, -12.5, 'granny_plaster');
+      addWall( 5.2, 0, -9.5,  5.8, 3.65,  -1.8, 'granny_plaster');
+      addWall( 5.2, 0,  1.2,  5.8, 3.65,   9.5, 'granny_plaster');
+      addWall( 5.2, 0, 12.5,  5.8, 3.65,  22.0, 'granny_plaster');
+      addDoor( 5.5, 0, -11.0, 3.0, 2.7, 'z', 'door_horror', false);
+      addDoor( 5.5, 0,  -0.3, 3.0, 2.7, 'z', 'door_horror', true);
+      addDoor( 5.5, 0,  11.0, 3.0, 2.7, 'z', 'door_horror', false);
+
+      // Wing dividers (creating tight ambush rooms & corners!)
+      addWall(-22, 0, -6.5, -10.5, 3.65, -6.0, 'granny_plaster');
+      addWall(-22, 0,  5.8, -10.5, 3.65,  6.3, 'granny_plaster');
+      addWall(10.5, 0, -6.5,   22, 3.65, -6.0, 'wall_slaughter');
+      addWall(10.5, 0,  5.8,   22, 3.65,  6.3, 'granny_plaster');
+
+      // Heavy slammed entry door behind player!
+      addDoor(0, 0, 18.6, 2.8, 2.7, 'x', 'door_horror', false);
+
+      // Overturned kitchen counter / beds / bloody bathroom props
+      addWall(-16.5, 0, -14.0, -11.5, 0.96, -12.8, 'door_horror', 0.6, [0.36, 0.28, 0.22, 1]);
+      addWall( 13.5, 0, -15.0,  16.5, 0.90, -12.2, 'door_horror', 0.6, [0.46, 0.26, 0.22, 1]);
+      addWall( 13.0, 0,   9.5,  17.5, 0.92,  10.8, 'door_horror', 0.6, [0.38, 0.34, 0.28, 1]);
+
+      // Blood trails splitting into BOTH ambush wings!
+      addBloodTrail(-0.2, 14.5, 0.2, -20.5);
+      addBloodTrail(-2.5,  5.5, -14.5, -11.5);
+      addBloodTrail( 2.5,  2.5,  15.5, -13.0);
+
+      // Cursed paintings, wall blood writing & haunted cracked mirrors
+      addPanel(-5.12, 1.9,  4.2, 1.9, 2.1, Math.PI / 2, 'painting_cursed');
+      addPanel( 5.12, 1.85, -5.0, 2.1, 2.0, -Math.PI / 2, 'blood_writing');
+      addPanel(-5.12, 1.85, -15.2, 2.0, 2.0, Math.PI / 2, 'blood_writing');
+      engine.props.push({ type: 'mirror', x: 1.8, y: 1.7, z: -21.85, rot: 0 });
+      engine.props.push({ type: 'mirror', x: 15.2, y: 1.7, z: -5.85, rot: 0 });
+      engine.props.push({ type: 'swing_bulb', x: 0, y: 3.60, z: 10.5 });
+      engine.props.push({ type: 'swing_bulb', x: 0, y: 3.60, z: -4.0 });
+      engine.props.push({ type: 'swing_bulb', x: 0, y: 3.60, z: -15.5 });
+      engine.props.push({ type: 'rocking_horse', x: 12.2, y: 0, z: 1.5, rot: 0.45 });
+      engine.props.push({ type: 'bodybag', x: -13.5, y: 3.1, z: -10.5 });
+      engine.props.push({ type: 'bodybag', x: -15.2, y: 3.1, z:  1.2 });
+      engine.props.push({ type: 'wheelchair', x: 0.4, y: 0, z: -8.5, rot: 0, wheelSpin: 0, isGhostWheelchair: true });
+      engine.props.push({ type: 'corpse', x: -12.5, y: 0, z: 11.5, rot: 0.8, tint: [0.46, 0.36, 0.34] });
+      engine.props.push({ type: 'skull', x: 15.8, y: 0, z: -15.5, rot: 1.2 });
+      engine.props.push({ type: 'breaker', x: -4.8, y: 0, z: 14.2, rot: Math.PI / 2 });
+
+      // Plenty of hiding closets across every wing!
+      addCloset(-20.6, 0,  0.5);
+      addCloset( 20.6, 0,  0.5);
+      addCloset(-20.6, 0, -14.5);
+      addCloset( 20.6, 0, -14.5);
+      addCloset(-4.2,  0,  15.5);
+
+      engine.pointLights.push(
+        { x: 0, y: 2.8, z: 10.5,  r: 0.95, g: 0.62, b: 0.28, flicker: true },
+        { x: 0, y: 2.8, z: -4.0,  r: 0.98, g: 0.16, b: 0.12, flicker: true },
+        { x: 0, y: 2.8, z: -16.5, r: 0.95, g: 0.14, b: 0.12, beacon: true },
+        { x: -14, y: 2.8, z: -12, r: 0.92, g: 0.20, b: 0.14, flicker: true },
+        { x:  14, y: 2.8, z: -12, r: 0.82, g: 0.22, b: 0.48, flicker: true },
+        { x: -14, y: 2.8, z:  12, r: 0.85, g: 0.56, b: 0.22, flicker: true, needsPower: true },
+        { x:  14, y: 2.8, z:  12, r: 0.42, g: 0.72, b: 0.92, flicker: true, needsPower: true },
+        { x: 0, y: 2.8, z: -20.8, r: 0.16, g: 0.98, b: 0.46, flicker: false }
+      );
+
+      spawn = { x: 0, y: 0, z: 15.8, yaw: 0 };
+      exitPos = { x: 0, y: 0, z: -21.5 };
+      keySpots = [
+        { x: -17.5, y: 0.22, z: -16.8, isTrap: true },
+        { x:  17.5, y: 0.22, z: -16.8 },
+        { x:  17.2, y: 0.22, z:  14.8 },
+        { x: -17.2, y: 0.22, z:  14.8 }
+      ];
+      noteSpots = [
+        { x: -1.8, y: 0.18, z: 12.2, idx: 0 },
+        { x:  13.5, y: 0.18, z: -1.5, idx: 1 },
+        { x: -14.2, y: 0.18, z: -1.5, idx: 2 }
+      ];
+      // Spawn killers CLOSE on LEFT & RIGHT wings for immediate ambush dread!
+      killerSpawns = [
+        { x: -11.5, y: 0, z:  6.5 },
+        { x:  11.5, y: 0, z:  4.5 },
+        { x:   0.0, y: 0, z: -12.0 },
+        { x: -13.5, y: 0, z: -13.5 }
+      ];
+      waypoints = [
+        { x: 0, z: 8 }, { x: 0, z: -4 }, { x: 0, z: -16 },
+        { x: -13, z: 12 }, { x: 13, z: 12 }, { x: -13, z: 0 }, { x: 13, z: 0 }, { x: -13, z: -13 }, { x: 13, z: -13 }
+      ];
+
+    } else if (t === 'poolrooms') {
       // ==================== PART 1: POOLROOMS — LIMINAL WATER HORROR (46x46m) ====================
       bounds = { minX: -23, maxX: 23, minZ: -23, maxZ: 23 };
       addFloor(-23, -23, 23, 23, 0, 'pool_floor', 0.42);

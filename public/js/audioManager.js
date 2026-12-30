@@ -134,6 +134,7 @@ class HorrorAudioManager {
       priority = 1,
       cooldown = 4.0,
       pos = null,          // { x, y, z } relative to listener OR null for 2D
+      stereoPan = null,    // optional -1 (left) to +1 (right)
       gain = 1.0,
       showSub = true
     } = opts;
@@ -178,6 +179,11 @@ class HorrorAudioManager {
         panner.positionZ.value = pos.z;
         src.connect(panner);
         panner.connect(g);
+      } else if (stereoPan !== null && this.ctx.createStereoPanner) {
+        const sp = this.ctx.createStereoPanner();
+        sp.pan.value = Math.max(-1, Math.min(1, stereoPan));
+        src.connect(sp);
+        sp.connect(g);
       } else {
         src.connect(g);
       }
@@ -266,7 +272,9 @@ class HorrorAudioManager {
     this.ambienceNodes.push(wind);
 
     // Theme-specific periodic procedural horror cues
-    if (theme === 'island_storm') {
+    if (theme === 'cursed_house_hell') {
+      this.startCursedHouseBed();
+    } else if (theme === 'island_storm') {
       const tmr = setInterval(() => {
         if (!this.ctx || this.muted || (performance.now() / 1000) < this.silenceDropUntil) return;
         this.playFoghorn();
@@ -964,6 +972,55 @@ class HorrorAudioManager {
     g.gain.setValueAtTime(0.04 + level01 * 0.06, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
     o.connect(g); g.connect(this.masterGain); o.start(t); o.stop(t + 0.06);
+  }
+
+  // Terrifying continuous Haunted House drone + eerie detuned violin swell + random left/right whispers/screams!
+  startCursedHouseBed() {
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Deep beating sub-bass horror pad (36 Hz + 54.5 Hz dissonant fifth!)
+    [36, 54.5, 73.2].forEach((freq, idx) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      const lp = this.ctx.createBiquadFilter();
+      o.type = idx === 2 ? 'sawtooth' : 'triangle';
+      o.frequency.value = freq;
+      lp.type = 'lowpass'; lp.frequency.value = idx === 2 ? 220 : 140;
+      g.gain.value = idx === 0 ? 0.36 : (idx === 1 ? 0.18 : 0.08);
+      o.connect(lp); lp.connect(g); g.connect(this.ambienceGain);
+      o.start(now);
+      this.ambienceNodes.push(o);
+    });
+    // Eerie random background voice/screech loop panning LEFT & RIGHT!
+    const scaryPool = ['sfx_sister_chant', 'key_whisper', 'taunt_stalker', 'sfx_stalker_breath', 'laugh_martha', 'scream_1', 'scream_2', 'sfx_poppet_giggle'];
+    const tm = setInterval(() => {
+      if (!this.ctx || this.muted || !this.ambienceNodes.length) return;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const r = Math.random();
+      if (r < 0.48) {
+        // Distant haunting voice / chant / whisper from left or right!
+        const clip = scaryPool[Math.floor(Math.random() * scaryPool.length)];
+        this.playVoice(clip, { priority: 0, cooldown: 5.5, stereoPan: side * 0.85, gain: 0.62, showSub: false });
+      } else if (r < 0.78) {
+        // Eerie bowed metal screech swell
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+        const pan = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+        o.type = 'sawtooth';
+        const f0 = 380 + Math.random() * 440;
+        o.frequency.setValueAtTime(f0, t);
+        o.frequency.exponentialRampToValueAtTime(f0 * (Math.random() < 0.5 ? 0.62 : 1.38), t + 2.4);
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f0 * 1.2; bp.Q.value = 6.0;
+        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.11, t + 0.9); g.gain.exponentialRampToValueAtTime(0.001, t + 2.6);
+        o.connect(bp); bp.connect(g);
+        if (pan) { pan.pan.value = side * 0.85; g.connect(pan); pan.connect(this.masterGain); } else g.connect(this.masterGain);
+        o.start(t); o.stop(t + 2.7);
+      } else {
+        this.playFloorCreak(side);
+      }
+    }, 4400);
+    this.ambienceTimers.push(tm);
   }
 }
 

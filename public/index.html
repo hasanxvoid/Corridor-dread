@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#05070b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>NIGHTMARE: LIMINAL &amp; ABYSS — 3D Survival Horror (v7.0)</title>
+  <title>THE CURSED HOUSE — Pure 3D Survival Horror (v8.0)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/images/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/images/icon-192.png" />
@@ -20,44 +20,44 @@
       <div id="intro-bg"></div>
       <div class="vhs-grain"></div>
       <div class="intro-top">
-        <div class="rec-badge"><span class="rec-dot"></span> BODYCAM • v7.0 LIMINAL &amp; WATER HORROR</div>
+        <div class="rec-badge"><span class="rec-dot"></span> BODYCAM • v8.0 THE CURSED HOUSE</div>
         <div style="display:flex; gap:6px;">
           <button class="btn-rot" onclick="NP_GAME.cycleRotation()">🔄 <span class="rot-label">AUTO</span></button>
           <button class="btn-dark" onclick="NP_GAME.finishIntro()">SKIP ▶</button>
         </div>
       </div>
       <div class="intro-body">
-        <div class="hero-kicker" id="intro-kicker">POOLROOMS • BACKROOMS • DEEP OCEAN • FORGOTTEN PLACES</div>
-        <div class="intro-title">NIGHTMARE: LIMINAL &amp; ABYSS</div>
+        <div class="hero-kicker" id="intro-kicker">412 BLACKWOOD LANE • 02:14 AM</div>
+        <div class="intro-title">THE CURSED HOUSE</div>
         <div class="intro-cap" id="intro-cap">
-          Pure survival horror — NO GUNS. Animated turquoise Poolrooms water, Backrooms teleporting shadow entity, Deep Ocean Abyss, Hospital, Gritty Manor, Forest, Bunker &amp; Prison.
+          Put on headphones. Step inside the decaying house — immediate side ambushes, slamming doors, terrifying background voices, ZERO hand-holding.
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn-red" onclick="NP_GAME.playIntro()">🔊 PLAY PROLOGUE (VOICE)</button>
-          <button class="btn-dark" style="padding:13px 18px;" onclick="NP_GAME.finishIntro()">ENTER MENU ▶</button>
+          <button class="btn-red" onclick="NP_GAME.newGame()">▶ ENTER THE HOUSE NOW</button>
+          <button class="btn-dark" style="padding:13px 18px;" onclick="NP_GAME.finishIntro()">MENU</button>
         </div>
       </div>
     </div>
 
-    <!-- 2. MAIN MENU & CAMPAIGN SELECT -->
+    <!-- 2. MAIN MENU -->
     <div id="menu-screen" class="hidden">
       <div id="menu-bg"></div>
       <div class="menu-inner">
         <div class="top-row">
-          <div class="pill-rank"><span class="rec-dot"></span> <span id="rank-label">ROOKIE • 0 XP • v7.0.0-liminal</span></div>
+          <div class="pill-rank"><span class="rec-dot"></span> <span id="rank-label">ROOKIE • 0 XP • v8.0.0-manor</span></div>
           <div style="display:flex; gap:6px; align-items:center;">
             <button class="btn-rot" onclick="NP_GAME.cycleRotation()">🔄 <span class="rot-label">AUTO</span></button>
             <button class="btn-dark" onclick="NP_GAME.openModal('settings')">⚙️ SETTINGS</button>
           </div>
         </div>
 
-        <div class="hero-kicker">POOLROOMS WATER • BACKROOMS TELEPORT GHOST • DEEP OCEAN • 1P &amp; 3P</div>
-        <h1 class="hero-title">NIGHTMARE: LIMINAL &amp; ABYSS</h1>
-        <div class="hero-sub">8 DISTINCT 3D HORROR PARTS • LIVE EMF RADAR • ANIMATED WATER &amp; CAUSTICS</div>
+        <div class="hero-kicker">HEADPHONES RECOMMENDED • PURE 1ST-PERSON 3D HORROR • NO GUNS</div>
+        <h1 class="hero-title">THE CURSED HOUSE</h1>
+        <div class="hero-sub">IMMEDIATE AMBUSHES • 3D SCREAMS &amp; WHISPERS • SIDE-ONLY TOGGLEABLE TEXT</div>
 
-        <!-- Primary AAA Menu Actions -->
+        <!-- Primary Menu Actions -->
         <div class="main-actions">
-          <button class="btn-red" onclick="NP_GAME.newGame()">▶ PLAY POOLROOMS</button>
+          <button class="btn-red" onclick="NP_GAME.newGame()">▶ ENTER THE HOUSE</button>
           <button class="btn-amber" id="btn-continue" onclick="NP_GAME.continueGame()">⏭ CONTINUE</button>
           <button class="btn-dark" onclick="NP_GAME.openModal('settings')">⚙️ SETTINGS</button>
           <button class="btn-dark" onclick="NP_GAME.exitGame()">✕ EXIT</button>
@@ -72,71 +72,64 @@
 
         <!-- Pack Tabs -->
         <div class="pack-tabs">
-          <button class="tab-btn active" id="tab-campaign" onclick="NP_GAME.setPack('CAMPAIGN')">🌊 LIMINAL, WATER &amp; HORROR (8 PARTS)</button>
-          <button class="tab-btn" id="tab-classic" onclick="NP_GAME.setPack('CLASSIC')">🩸 CLASSIC BONUS PACK (5)</button>
+          <button class="tab-btn active" id="tab-campaign" onclick="NP_GAME.setPack('CAMPAIGN')">🏚️ THE CURSED HOUSE &amp; MODES</button>
+          <button class="tab-btn" id="tab-classic" onclick="NP_GAME.setPack('CLASSIC')">🩸 MORE HORROR MAPS</button>
         </div>
         <div class="chapter-grid" id="chapter-grid"></div>
 
         <!-- Mode & Difficulty -->
-        <div class="sec-head"><span>GAME MODE</span></div>
-        <div class="mode-grid" id="mode-grid">
-          <button class="sel-btn active-amber" data-mode="STORY" onclick="NP_GAME.setMode('STORY')">STORY</button>
-          <button class="sel-btn" data-mode="NIGHTMARE" onclick="NP_GAME.setMode('NIGHTMARE')">NIGHTMARE</button>
-          <button class="sel-btn" data-mode="EXPLORE" onclick="NP_GAME.setMode('EXPLORE')">FREE EXPLORE</button>
-          <button class="sel-btn" onclick="NP_GAME.replayIntro()">🎬 INTRO</button>
-        </div>
-
-        <div class="sec-head"><span style="color:#9ca3af;">DIFFICULTY</span></div>
+        <div class="sec-head"><span>INTENSITY</span></div>
         <div class="mode-grid" id="diff-grid">
           <button class="sel-btn" data-diff="EASY" onclick="NP_GAME.setDifficulty('EASY')">EASY</button>
           <button class="sel-btn active-red" data-diff="NORMAL" onclick="NP_GAME.setDifficulty('NORMAL')">NORMAL</button>
           <button class="sel-btn" data-diff="HARD" onclick="NP_GAME.setDifficulty('HARD')">HARD</button>
-          <button class="sel-btn" data-diff="NIGHTMARE" onclick="NP_GAME.setDifficulty('NIGHTMARE')">NIGHTMARE</button>
+          <button class="sel-btn" data-diff="NIGHTMARE" onclick="NP_GAME.setDifficulty('NIGHTMARE')">EXTREME</button>
         </div>
       </div>
     </div>
 
-    <!-- 3. IN-GAME 3D STAGE & NON-OVERLAPPING CSS GRID HUD -->
+    <!-- 3. IN-GAME 3D STAGE & ULTRA-CLEAN NON-BLOCKING HUD -->
     <div id="game-screen" class="hidden">
       <canvas id="gl-canvas"></canvas>
       <div id="horror-vignette"></div>
       <div id="fear-glitch"></div>
       <div id="vhs-scan"></div>
       <div id="closet-overlay" class="hidden">
-        <div class="closet-pill">🚪 HIDING IN LOCKER — TAP GRAB / E TO STEP OUT</div>
+        <div class="closet-pill">🚪 HIDING — TAP GRAB TO EXIT</div>
       </div>
       <div id="touch-look-zone"></div>
 
       <div id="hud-grid">
-        <!-- Row 1: Bodycam Stats + EMF Radar + Mission + Top Action Buttons -->
+        <!-- Row 1: Compact Fixed Corner Stats + Tiny Objective + Action Buttons -->
         <div class="hud-top-row">
           <div class="bodycam-box">
             <div class="bc-top">
               <span><span class="rec-dot"></span> <span id="hud-rec-time">00:00</span></span>
-              <span id="hud-bpm">❤️ 68 BPM</span>
+              <span id="hud-bpm">❤️ 68</span>
             </div>
-            <div class="stat-row"><span style="width:26px;">HP</span><div class="bar-t"><div class="bar-f" id="bar-hp" style="width:100%;background:#ef4444;"></div></div></div>
-            <div class="stat-row"><span style="width:26px;">STM</span><div class="bar-t"><div class="bar-f" id="bar-stm" style="width:100%;background:#38bdf8;"></div></div></div>
-            <div class="stat-row"><span style="width:26px;">BAT</span><div class="bar-t"><div class="bar-f" id="bar-bat" style="width:100%;background:#facc15;"></div></div></div>
-            <div class="stat-row"><span style="width:26px;color:#34d399;">EMF</span><div class="bar-t"><div class="bar-f" id="bar-emf" style="width:12%;background:#10b981;"></div></div></div>
+            <div class="stat-row"><span style="width:22px;">HP</span><div class="bar-t"><div class="bar-f" id="bar-hp" style="width:100%;background:#ef4444;"></div></div></div>
+            <div class="stat-row"><span style="width:22px;">STM</span><div class="bar-t"><div class="bar-f" id="bar-stm" style="width:100%;background:#38bdf8;"></div></div></div>
+            <div class="stat-row"><span style="width:22px;">BAT</span><div class="bar-t"><div class="bar-f" id="bar-bat" style="width:100%;background:#facc15;"></div></div></div>
+            <div class="stat-row"><span style="width:22px;color:#34d399;">EMF</span><div class="bar-t"><div class="bar-f" id="bar-emf" style="width:12%;background:#10b981;"></div></div></div>
           </div>
 
           <div class="mission-pill">
-            <div class="mp-title" id="hud-ch-title">LEVEL 1 • ST. MERCY HOSPITAL</div>
-            <div class="mp-obj" id="hud-obj">🔑 KEYS: 0 / 3 • 📜 0/3</div>
+            <div class="mp-title" id="hud-ch-title">THE CURSED HOUSE</div>
+            <div class="mp-obj" id="hud-obj">🔑 0/3</div>
           </div>
 
           <div class="hud-btns-top">
-            <button class="h-btn accent" id="btn-cam" onclick="NP_GAME.toggleCamera()">👁 1P</button>
+            <button class="h-btn off" id="btn-text" onclick="NP_GAME.toggleSubtitles()" title="Toggle Text">💬</button>
+            <button class="h-btn" id="btn-cam" onclick="NP_GAME.toggleCamera()">1P</button>
             <button class="h-btn" onclick="NP_GAME.cycleRotation()">🔄</button>
             <button class="h-btn" onclick="NP_GAME.pauseGame()">⏸</button>
           </div>
         </div>
 
-        <!-- Row 2: Dedicated Subtitles & Alerts Slot -->
+        <!-- Optional Side-Edge Alert Toast (OFF by default, never blocks center!) -->
         <div id="hud-alert-slot">
           <div id="subtitle-box" class="hidden">
-            <div class="sub-spk" id="sub-spk">SYSTEM</div>
+            <div class="sub-spk" id="sub-spk">HOUSE</div>
             <div class="sub-txt" id="sub-txt">...</div>
           </div>
         </div>
