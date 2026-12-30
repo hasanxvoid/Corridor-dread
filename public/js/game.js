@@ -173,7 +173,7 @@ class NightmarePartyGame {
   newGame() {
     this.checkpoint = null;
     localStorage.removeItem('np_checkpoint');
-    this.launchChapter('cursed_house');
+    this.launchChapter('scare_mall');
   }
 
   continueGame() {
@@ -340,8 +340,11 @@ class NightmarePartyGame {
     document.getElementById('game-screen').classList.remove('hidden');
     document.getElementById('closet-overlay').classList.add('hidden');
 
-    const keysNeeded = ch.keysNeeded || 3;
+    const keysNeeded = ch.keysNeeded !== undefined ? ch.keysNeeded : 3;
     const info = window.WorldBuilder.build(this.engine, ch, keysNeeded);
+    this._enteredCurtain = false;
+    this.state.scareCount = 0;
+    this.state.scareTotal = (this.engine.scareZones || []).length;
 
     const sv = this.state.survivorData.stats;
     const p = this.state.player;
@@ -369,7 +372,7 @@ class NightmarePartyGame {
       return {
         data: kData, x: sp.x, y: sp.y, z: sp.z, facingYaw: 0,
         hp: kData.hp, speed: kData.speed * diffMult,
-        aiState: (ch.immediateAttack && this.state.effectiveMode !== 'EXPLORE') ? 'CHASE' : 'PATROL',
+        aiState: (ch.immediateAttack && !ch.isAttraction && this.state.effectiveMode !== 'EXPLORE') ? 'CHASE' : 'PATROL',
         stunTimer: 0, hitFlash: 0, dead: false, sawPlayerHide: false,
         patrolTarget: { x: sp.x, z: sp.z }, waypoints: info.waypoints,
         path: [], pathTimer: 0, voiceCooldown: 4 + idx * 4, seed: idx * 1.9
@@ -590,6 +593,68 @@ class NightmarePartyGame {
       }
     }
 
+    // ==================== v9.0 SCARE HOUSE ATTRACTION LIVE LOGIC ====================
+    if (this.currentChapter && this.currentChapter.theme === 'scare_mall') {
+      // Auto-punch ticket if player walks straight into the red turnstile!
+      if (!this.engine.ticketTaken && p.z < 16.9) {
+        this._punchTicket();
+      }
+      // Smoothly slide red turnstile bar aside + animate spring-loaded side-wall actors
+      for (const pr of this.engine.props) {
+        if (pr.type === 'ticket_gate' && pr.opened) {
+          pr.openProgress = Math.min(1.0, (pr.openProgress || 0) + dt * 2.8);
+        } else if (pr.type === 'scare_actor') {
+          if (pr.activeTimer > 0) {
+            pr.activeTimer -= dt;
+            pr.lunge = Math.min(1.0, (pr.lunge || 0) + dt * 8.5); // Fast snap lunge!
+          } else {
+            pr.lunge = Math.max(0.0, (pr.lunge || 0) - dt * 1.6);
+          }
+        }
+      }
+      // Instant lobby blackout + door slam once player passes through the black rubber curtain!
+      if (!this._enteredCurtain && p.z < 15.0) {
+        this._enteredCurtain = true;
+        this.engine.pointLights.forEach(L => { if (L.lobbyLight) L.extinguished = true; });
+        window.NP_AUDIO.playDoorSlam({ x: p.x, y: p.y + 1.2, z: p.z + 2.0 });
+        window.NP_AUDIO.playAirBlast(-1);
+        window.NP_AUDIO.playVoice('scream_2', { priority: 2, cooldown: 1.0, stereoPan: 0.78, gain: 0.92, showSub: false });
+        this.state.camShake = Math.max(this.state.camShake || 0, 0.42);
+        this.engine.strobeOverride = 1.1;
+        if (navigator.vibrate) navigator.vibrate([100, 40, 140]);
+        this.showSubtitle('LIGHTS OUT!', 'Welcome inside... do not stop walking!');
+      }
+      // Check all 6 side-wall tripwire scare zones!
+      if (this.engine.scareZones) {
+        for (const sz of this.engine.scareZones) {
+          if (sz.triggered) continue;
+          if (Math.hypot(p.x - sz.x, p.z - sz.z) <= sz.rad) {
+            sz.triggered = true;
+            this.state.scareCount = (this.state.scareCount || 0) + 1;
+            if (sz.actor) { sz.actor.activeTimer = 2.6; sz.actor.lungeTarget = 1.0; }
+            window.NP_AUDIO.playAirBlast(sz.side);
+            if (sz.sound === 'chainsaw_right') {
+              window.NP_AUDIO.playChainsawRev(sz.side);
+              window.NP_AUDIO.playVoice('sfx_butcher_roar', { priority: 2, cooldown: 1.0, stereoPan: sz.side * 0.92, gain: 0.95, showSub: false });
+            } else if (sz.sound === 'laugh_left') {
+              window.NP_AUDIO.playVoice('laugh_jester', { priority: 2, cooldown: 1.0, stereoPan: sz.side * 0.92, gain: 0.95, showSub: false });
+              window.NP_AUDIO.playAttractionSiren(sz.side);
+            } else if (sz.sound === 'doll_right') {
+              window.NP_AUDIO.playVoice('sfx_poppet_giggle', { priority: 2, cooldown: 1.0, stereoPan: sz.side * 0.92, gain: 0.95, showSub: false });
+              this.engine.mirrorFlash = 1.0;
+            } else {
+              window.NP_AUDIO.playVoice(Math.random() < 0.5 ? 'scream_1' : 'scream_2', { priority: 2, cooldown: 1.0, stereoPan: sz.side * 0.95, gain: 0.98, showSub: false });
+            }
+            this.state.camShake = Math.max(this.state.camShake || 0, 0.55);
+            this.engine.strobeOverride = 1.5;
+            if (navigator.vibrate) navigator.vibrate([160, 45, 220]);
+            this._updateObjectiveHUD();
+            this.showSubtitle(sz.label, sz.msg);
+          }
+        }
+      }
+    }
+
     this._updateInteractables();
 
     if (window.SuspenseDirector && this.state.effectiveMode !== 'EXPLORE') {
@@ -650,7 +715,9 @@ class NightmarePartyGame {
         continue;
       }
       if (d < bestD) {
-        if (pr.type === 'key') { bestD = d; best = { pr, label: pr.isCard ? '💳 GRAB KEYCARD' : '🔑 GRAB KEY' }; }
+        if (pr.type === 'ticket_booth' && !this.engine.ticketTaken) { bestD = d; best = { pr, label: '🎟 BUY TICKET' }; }
+        else if (pr.type === 'ticket_gate' && !this.engine.ticketTaken) { bestD = d; best = { pr, label: '🎟 SCAN & ENTER' }; }
+        else if (pr.type === 'key') { bestD = d; best = { pr, label: pr.isCard ? '💳 GRAB KEYCARD' : '🔑 GRAB KEY' }; }
         else if (pr.type === 'note') { bestD = d; best = { pr, label: '📜 READ EVIDENCE' }; }
         else if (pr.type === 'breaker') { bestD = d; best = { pr, label: this.state.breakerOn ? '⚡ POWER OFF' : '⚡ RESTORE POWER' }; }
         else if (pr.type === 'closet') { bestD = d; best = { pr, label: p.hiding ? '🚪 STEP OUT' : '🚪 HIDE IN LOCKER' }; }
@@ -667,6 +734,17 @@ class NightmarePartyGame {
     if (p.hiding) { btn.textContent = '🚪 STEP OUT'; btn.classList.remove('hidden'); }
     else if (best) { btn.textContent = best.label; btn.classList.remove('hidden'); }
     else btn.classList.add('hidden');
+  }
+
+  _punchTicket() {
+    if (this.engine.ticketTaken) return;
+    this.engine.ticketTaken = true;
+    for (const pr of this.engine.props) {
+      if (pr.type === 'ticket_booth') pr.ticketTaken = true;
+      if (pr.type === 'ticket_gate') pr.opened = true;
+    }
+    window.NP_AUDIO.playTicketChime();
+    this.showSubtitle('🎟 ADMIT ONE', 'Gate open! Walk straight through the black curtain...');
   }
 
   doInteract() {
@@ -690,7 +768,9 @@ class NightmarePartyGame {
     }
 
     const pr = this.nearest.pr;
-    if (pr.type === 'key') {
+    if (pr.type === 'ticket_booth' || pr.type === 'ticket_gate') {
+      this._punchTicket();
+    } else if (pr.type === 'key') {
       pr.collected = true; this.state.keysCollected++; window.NP_AUDIO.playPickup();
       this._updateObjectiveHUD();
       this._saveCheckpoint();
@@ -838,7 +918,10 @@ class NightmarePartyGame {
   _updateObjectiveHUD() {
     const el = document.getElementById('hud-obj');
     if (!el) return;
-    if (this.state.effectiveMode === 'EXPLORE') el.textContent = `🔦 EXPLORE • 📜 ${this.state.notesFound}/${this.state.totalNotes}`;
+    if (this.currentChapter && this.currentChapter.isAttraction && this.state.keysNeeded === 0) {
+      const sc = this.state.scareCount || 0, st = this.state.scareTotal || 6;
+      el.textContent = sc >= st ? '🏃 EXIT →' : `🎟 SCARE ${sc}/${st}`;
+    } else if (this.state.effectiveMode === 'EXPLORE') el.textContent = `🔦 EXPLORE • 📜 ${this.state.notesFound}/${this.state.totalNotes}`;
     else if (this.state.keysCollected >= this.state.keysNeeded) el.textContent = '🔓 EXIT OPEN!';
     else el.textContent = `🔑 ${this.state.keysCollected}/${this.state.keysNeeded}`;
   }

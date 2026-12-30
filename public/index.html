@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#05070b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>THE CURSED HOUSE — Pure 3D Survival Horror (v8.0)</title>
+  <title>SCARE HOUSE: Ticket to Hell — 3D Attraction Horror (v9.0)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/images/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/images/icon-192.png" />
@@ -20,20 +20,20 @@
       <div id="intro-bg"></div>
       <div class="vhs-grain"></div>
       <div class="intro-top">
-        <div class="rec-badge"><span class="rec-dot"></span> BODYCAM • v8.0 THE CURSED HOUSE</div>
+        <div class="rec-badge"><span class="rec-dot"></span> BODYCAM • v9.0 SCARE HOUSE</div>
         <div style="display:flex; gap:6px;">
           <button class="btn-rot" onclick="NP_GAME.cycleRotation()">🔄 <span class="rot-label">AUTO</span></button>
           <button class="btn-dark" onclick="NP_GAME.finishIntro()">SKIP ▶</button>
         </div>
       </div>
       <div class="intro-body">
-        <div class="hero-kicker" id="intro-kicker">412 BLACKWOOD LANE • 02:14 AM</div>
-        <div class="intro-title">THE CURSED HOUSE</div>
+        <div class="hero-kicker" id="intro-kicker">USA MALL ATTRACTION • ADMIT ONE • NO REFUNDS</div>
+        <div class="intro-title">SCARE HOUSE</div>
         <div class="intro-cap" id="intro-cap">
-          Put on headphones. Step inside the decaying house — immediate side ambushes, slamming doors, terrifying background voices, ZERO hand-holding.
+          Buy your ticket at the glowing booth, walk through the pitch-black curtain — instant side-wall jumpscares, chainsaw roars, screaming crowd &amp; flashing strobes!
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn-red" onclick="NP_GAME.newGame()">▶ ENTER THE HOUSE NOW</button>
+          <button class="btn-red" onclick="NP_GAME.newGame()">🎟 BUY TICKET &amp; ENTER</button>
           <button class="btn-dark" style="padding:13px 18px;" onclick="NP_GAME.finishIntro()">MENU</button>
         </div>
       </div>
@@ -44,20 +44,20 @@
       <div id="menu-bg"></div>
       <div class="menu-inner">
         <div class="top-row">
-          <div class="pill-rank"><span class="rec-dot"></span> <span id="rank-label">ROOKIE • 0 XP • v8.0.0-manor</span></div>
+          <div class="pill-rank"><span class="rec-dot"></span> <span id="rank-label">ROOKIE • 0 XP • v9.0.0-scarehouse</span></div>
           <div style="display:flex; gap:6px; align-items:center;">
             <button class="btn-rot" onclick="NP_GAME.cycleRotation()">🔄 <span class="rot-label">AUTO</span></button>
             <button class="btn-dark" onclick="NP_GAME.openModal('settings')">⚙️ SETTINGS</button>
           </div>
         </div>
 
-        <div class="hero-kicker">HEADPHONES RECOMMENDED • PURE 1ST-PERSON 3D HORROR • NO GUNS</div>
-        <h1 class="hero-title">THE CURSED HOUSE</h1>
-        <div class="hero-sub">IMMEDIATE AMBUSHES • 3D SCREAMS &amp; WHISPERS • SIDE-ONLY TOGGLEABLE TEXT</div>
+        <div class="hero-kicker">HEADPHONES ON • WALK-THROUGH HAUNTED HOUSE • PURE 1P HORROR</div>
+        <h1 class="hero-title">SCARE HOUSE</h1>
+        <div class="hero-sub">TICKET BOOTH → BLACKOUT CURTAINS → 6 SIDE-WALL JUMPSCARES → SCREAMING CROWD</div>
 
         <!-- Primary Menu Actions -->
         <div class="main-actions">
-          <button class="btn-red" onclick="NP_GAME.newGame()">▶ ENTER THE HOUSE</button>
+          <button class="btn-red" onclick="NP_GAME.newGame()">🎟 BUY TICKET &amp; ENTER</button>
           <button class="btn-amber" id="btn-continue" onclick="NP_GAME.continueGame()">⏭ CONTINUE</button>
           <button class="btn-dark" onclick="NP_GAME.openModal('settings')">⚙️ SETTINGS</button>
           <button class="btn-dark" onclick="NP_GAME.exitGame()">✕ EXIT</button>
@@ -72,7 +72,7 @@
 
         <!-- Pack Tabs -->
         <div class="pack-tabs">
-          <button class="tab-btn active" id="tab-campaign" onclick="NP_GAME.setPack('CAMPAIGN')">🏚️ THE CURSED HOUSE &amp; MODES</button>
+          <button class="tab-btn active" id="tab-campaign" onclick="NP_GAME.setPack('CAMPAIGN')">🎟 SCARE HOUSE &amp; MANOR</button>
           <button class="tab-btn" id="tab-classic" onclick="NP_GAME.setPack('CLASSIC')">🩸 MORE HORROR MAPS</button>
         </div>
         <div class="chapter-grid" id="chapter-grid"></div>

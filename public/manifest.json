@@ -1,7 +1,7 @@
 {
-  "name": "The Cursed House 3D",
-  "short_name": "Cursed House",
-  "description": "Pure 1st-Person 3D Survival Horror — Immediate side ambushes, terrifying 3D stereo screams & whispers, slamming doors, clean non-blocking HUD with toggleable side text.",
+  "name": "Scare House: Ticket to Hell 3D",
+  "short_name": "Scare House",
+  "description": "USA/Mall Walk-Through Haunted House Attraction — Ticket booth, blackout rubber curtains, 6 side-wall lunge jumpscares, screaming crowd audio, strobes & chainsaw roars.",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "any",

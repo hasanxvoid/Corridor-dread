@@ -14,6 +14,9 @@ window.WorldBuilder = {
     engine.pointLights = [];
     engine.props = [];
     engine.particles = [];
+    engine.scareZones = [];
+    engine.ticketTaken = false;
+    engine.strobeWhite = 0;
 
     engine.fogColor = chapter.fogColor || [0.015, 0.02, 0.028];
     engine.fogDensity = chapter.fogDensity || 0.052;
@@ -93,7 +96,143 @@ window.WorldBuilder = {
     let waypoints = [];
     let bounds = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
 
-    if (t === 'cursed_house') {
+    if (t === 'scare_mall') {
+      // ==================== USA / MALL WALK-THROUGH SCARE HOUSE ATTRACTION ====================
+      // Ticket Booth Lobby -> Blackout Rubber Curtain -> 6 Side-Wall Lunge Scare Zones -> Green EXIT!
+      bounds = { minX: -16, maxX: 16, minZ: -22, maxZ: 24 };
+      addFloor(-16, -22, 16, 24, 0, 'scare_floor', 0.42);
+      addCeil(-16, -22, 16, 24, 3.65, 'ceiling_dark', 0.35);
+
+      // Outer perimeter pitch-black attraction walls
+      addWall(-16.4, 0, -22.4, 16.4, 3.65, -22.0, 'scare_black_wall', 0.35);
+      addWall(-16.4, 0,  24.0, 16.4, 3.65,  24.4, 'scare_black_wall', 0.35);
+      addWall(-16.4, 0, -22.0, -16.0, 3.65, 24.0, 'scare_black_wall', 0.35);
+      addWall( 16.0, 0, -22.0,  16.4, 3.65, 24.0, 'scare_black_wall', 0.35);
+
+      // 1. TICKET BOOTH LOBBY (X: -5.5..5.5, Z: 15.6..24.0)
+      addWall(-5.8, 0, 15.6, -5.4, 3.65, 24.0, 'granny_plaster', 0.35);
+      addWall( 5.4, 0, 15.6,  5.8, 3.65, 24.0, 'granny_plaster', 0.35);
+      // Front entrance wall with center doorway opening (X: -1.8..1.8)
+      addWall(-5.8, 0, 15.2, -1.8, 3.65, 15.6, 'scare_black_wall', 0.36);
+      addWall( 1.8, 0, 15.2,  5.8, 3.65, 15.6, 'scare_black_wall', 0.36);
+      // Big Glowing TICKETS / SCARE HOUSE Marquee right above entrance!
+      addPanel(0, 2.72, 15.65, 4.9, 1.55, 0, 'scare_ticket_sign');
+      // Hanging black rubber strip curtain across entrance (walk-through, colOn = false!)
+      addPanel(0, 1.68, 15.18, 3.6, 3.3, 0, 'scare_curtain');
+      // Queue rope barrier posts guiding straight to ticket booth
+      addWall(-1.85, 0, 17.0, -1.70, 0.92, 21.0, 'hazard_door', 0.8, [0.52, 0.06, 0.08, 1], true);
+      // Ticket Kiosk Booth + Sliding Turnstile Bar
+      engine.props.push({ type: 'ticket_booth', x: 3.15, y: 0, z: 18.4, rot: -0.35, ticketTaken: false });
+      engine.props.push({ type: 'ticket_gate', x: 0, y: 0, z: 16.0, rot: 0, opened: false, openProgress: 0 });
+
+      // 2. CORRIDOR 1 — BLACKOUT ENTRY (X: -2.4..2.4, Z: 4.5..15.2)
+      addWall(-2.8, 0, -1.8, -2.4, 3.65, 15.2, 'scare_black_wall', 0.38);
+      addWall( 2.4, 0,  4.8,  2.8, 3.65, 15.2, 'scare_black_wall', 0.38);
+      // Rubber curtain mid-corridor (walk-through scare transition!)
+      addPanel(0, 1.68, 9.2, 4.6, 3.25, 0, 'scare_curtain');
+
+      // 3. CORRIDOR 2 — STROBE CLOWN TURN (X: -2.4..13.5, Z: -1.8..4.8)
+      addWall(-2.8, 0, -1.8,  8.5, 3.65, -1.4, 'scare_black_wall', 0.38); // north wall stops at X=8.5 so player turns LEFT/NORTH
+      addWall( 2.4, 0,  4.4, 13.8, 3.65,  4.8, 'scare_black_wall', 0.38); // south wall of Corridor 2
+      addPanel(5.4, 2.05, -1.32, 2.4, 1.85, 0, 'scare_neon_sign'); // RUN! NO TURNING BACK →
+      addPanel(8.5, 1.68, 1.7, 3.4, 3.2, Math.PI / 2, 'scare_curtain');
+
+      // 4. CORRIDOR 3 — UV MIRROR SCREAM HALL (X: 8.5..13.5, Z: -15.5..-1.8)
+      addWall(13.5, 0, -15.8, 13.9, 3.65,  4.8, 'scare_black_wall', 0.38); // east outer wall
+      addWall( 8.1, 0, -10.5,  8.5, 3.65, -1.4, 'scare_black_wall', 0.38); // west divider stops at Z=-10.5!
+      engine.props.push({ type: 'mirror', x: 13.38, y: 1.7, z: -5.2, rot: -Math.PI / 2 });
+      engine.props.push({ type: 'mirror', x: 13.38, y: 1.7, z: -10.6, rot: -Math.PI / 2 });
+      addPanel(11.0, 2.05, -15.4, 2.4, 1.65, 0, 'blood_writing');
+
+      // 5. CORRIDOR 4 — CHAINSAW & GHOST GAUNTLET (X: -13.5..13.5, Z: -15.5..-10.5)
+      addWall(-13.9, 0, -10.5,  8.5, 3.65, -10.1, 'wall_slaughter', 0.38); // south wall of gauntlet
+      addWall( -8.5, 0, -15.9, 13.9, 3.65, -15.5, 'scare_black_wall', 0.38); // north wall stops at X=-8.5 for EXIT hall!
+      addPanel(-4.5, 1.68, -13.0, 4.9, 3.2, Math.PI / 2, 'scare_curtain');
+
+      // 6. FINAL CHASE -> EXIT HALL (X: -13.5..-8.5, Z: -22.0..-10.5)
+      addWall(-13.9, 0, -22.0, -13.5, 3.65, -10.1, 'scare_black_wall', 0.38);
+      addWall( -8.5, 0, -22.0,  -8.1, 3.65, -15.5, 'scare_black_wall', 0.38);
+      addPanel(-11.0, 2.48, -21.85, 2.8, 1.2, 0, 'scare_exit_sign');
+
+      // Side-wall directional neon arrows guiding player clearly through the dark!
+      [
+        [0, 1.2, 13.0, 0, [1.0, 0.16, 0.14]],
+        [3.6, 1.2, 4.3, 0, [1.0, 0.72, 0.12]],
+        [10.9, 1.2, -2.5, Math.PI / 2, [0.78, 0.22, 1.0]],
+        [4.0, 1.2, -10.6, 0, [1.0, 0.14, 0.14]],
+        [-11.0, 1.4, -18.2, 0, [0.18, 1.0, 0.46]]
+      ].forEach(([x, y, z, rot, col]) => engine.props.push({ type: 'neon_arrow', x, y, z, rot, col }));
+
+      // Creepy horror props along the attraction route!
+      engine.props.push({ type: 'bodybag', x: -1.6, y: 3.1, z: 7.4 });
+      engine.props.push({ type: 'bodybag', x:  1.7, y: 3.1, z: 5.8 });
+      engine.props.push({ type: 'balloon', x:  6.2, y: 2.1, z: 2.8 });
+      engine.props.push({ type: 'balloon', x:  9.8, y: 2.2, z: 0.4 });
+      engine.props.push({ type: 'balloon', x:  4.2, y: 2.0, z: -0.2 });
+      engine.props.push({ type: 'skull', x: -1.5, y: 0, z: 10.6, rot: 0.8 });
+      engine.props.push({ type: 'corpse', x: 11.4, y: 0, z: -13.2, rot: 1.2, tint: [0.46, 0.24, 0.24] });
+      engine.props.push({ type: 'electric_chair', x: 12.2, y: 0, z: -1.6, rot: -1.4 });
+      engine.props.push({ type: 'wheelchair', x: -10.8, y: 0, z: -13.5, rot: 0.4, wheelSpin: 0, isGhostWheelchair: true });
+
+      // Strobe dome beacons down every scare zone!
+      [
+        [0, 3.55, 11.5, [1.0, 0.10, 0.10], 18],
+        [0, 3.55,  6.5, [1.0, 0.96, 0.92], 24],
+        [7.2, 3.55, 1.8, [1.0, 0.14, 0.14], 20],
+        [11.0, 3.55, -7.8, [0.76, 0.18, 1.0], 16],
+        [2.0, 3.55, -13.0, [1.0, 0.94, 0.90], 26],
+        [-6.5, 3.55, -13.0, [1.0, 0.10, 0.10], 22],
+        [-11.0, 3.55, -18.8, [0.16, 1.0, 0.44], 6]
+      ].forEach(([x, y, z, col, spd]) => engine.props.push({ type: 'strobe_light', x, y, z, col, spd }));
+
+      // 6 SPRING-LOADED SIDE-WALL LUNGE SCARE ACTORS + TRIPWIRE ZONES!
+      const addScare = (id, tx, tz, rad, ax, az, ldx, ldz, rot, style, sound, side, label, msg) => {
+        const actor = { type: 'scare_actor', x: ax, y: 0, z: az, rot, style, lungeDirX: ldx, lungeDirZ: ldz, lunge: 0, lungeTarget: 0, activeTimer: 0 };
+        engine.props.push(actor);
+        engine.scareZones.push({ id, x: tx, z: tz, rad, side, sound, label, msg, actor, triggered: false });
+      };
+      addScare('z1', 0.0, 11.8, 2.5,  -2.95, 11.4,  1,  0,  Math.PI / 2, 'ghost',   'scream_left',    -1, 'LEFT CURTAIN!', 'Ghost jumped straight out of the left wall!');
+      addScare('z2', 0.0,  6.8, 2.5,   2.95,  6.6, -1,  0, -Math.PI / 2, 'butcher', 'chainsaw_right',  1, 'CHAINSAW RIGHT!', 'Butcher lunged from behind the right wall!');
+      addScare('z3', 6.4,  1.6, 2.6,   7.2,  -1.9,  0,  1,  0,           'clown',   'laugh_left',     -1, 'CLOWN AMBUSH!', 'Clown leaped right out into the strobe tunnel!');
+      addScare('z4', 11.0, -7.8, 2.7, 13.85, -7.8, -1,  0, -Math.PI / 2, 'doll',    'doll_right',      1, 'MIRROR SCARE!', 'Something burst out beside the cracked mirror!');
+      addScare('z5', 2.2, -13.0, 2.7,  2.2, -10.0,  0, -1,  Math.PI,     'ghost',   'scream_left',    -1, 'GHOST GAUNTLET!', 'Screaming figure lunged straight at you!');
+      addScare('z6', -6.2, -13.0, 2.8, -6.2, -15.9, 0,  1,  0,           'butcher', 'chainsaw_right',  1, 'RUN TO EXIT!', 'Final chainsaw ambush — RUN STRAIGHT OUT!');
+
+      // Dynamic Lighting: Warm Lobby -> Pitch Black/Red/UV Strobing Scare Zones -> Green EXIT
+      engine.pointLights.push(
+        { x: 0,     y: 2.9, z: 18.8,  r: 1.00, g: 0.72, b: 0.32, flicker: false, lobbyLight: true },
+        { x: 0,     y: 2.8, z: 11.2,  r: 0.96, g: 0.12, b: 0.12, flicker: true },
+        { x: 0,     y: 2.8, z:  5.8,  r: 0.96, g: 0.85, b: 0.82, beacon: true },
+        { x: 7.2,   y: 2.8, z:  1.6,  r: 1.00, g: 0.18, b: 0.12, flicker: true },
+        { x: 11.0,  y: 2.8, z: -7.8,  r: 0.72, g: 0.22, b: 1.00, flicker: true },
+        { x: 2.2,   y: 2.8, z: -13.0, r: 0.98, g: 0.14, b: 0.12, beacon: true },
+        { x: -6.2,  y: 2.8, z: -13.0, r: 1.00, g: 0.10, b: 0.10, flicker: true },
+        { x: -11.0, y: 2.8, z: -20.5, r: 0.16, g: 1.00, b: 0.44, flicker: false }
+      );
+
+      spawn = { x: 0, y: 0, z: 21.8, yaw: 0 };
+      exitPos = { x: -11.0, y: 0, z: -20.8 };
+      keySpots = chapter.keysNeeded > 0 ? [
+        { x:  7.8, y: 0.22, z:  2.2 },
+        { x: 11.0, y: 0.22, z: -9.4 },
+        { x: -3.2, y: 0.22, z: -13.0 }
+      ] : [];
+      noteSpots = [
+        { x: -1.6, y: 0.18, z: 18.8, idx: 0 }
+      ];
+      // Live chasing killers patrol behind corners & gauntlet so the tension stays electric!
+      killerSpawns = chapter.keysNeeded > 0 ? [
+        { x: 11.0, y: 0, z: -3.0 },
+        { x: -2.0, y: 0, z: -13.0 },
+        { x: -11.0, y: 0, z: -17.5 }
+      ] : [
+        { x: 11.0, y: 0, z: -13.0 }
+      ];
+      waypoints = [
+        { x: 0, z: 11 }, { x: 0, z: 2 }, { x: 9, z: 2 }, { x: 11, z: -8 }, { x: 3, z: -13 }, { x: -10, z: -13 }, { x: -11, z: -19 }
+      ];
+
+    } else if (t === 'cursed_house') {
       // ==================== FLAGSHIP: THE CURSED HOUSE (44x44m, MULTI-WING PURE HORROR!) ====================
       bounds = { minX: -22, maxX: 22, minZ: -22, maxZ: 22 };
       addFloor(-22, -22, 22, 22, 0, 'granny_wood', 0.44);

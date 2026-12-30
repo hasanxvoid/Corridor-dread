@@ -272,7 +272,9 @@ class HorrorAudioManager {
     this.ambienceNodes.push(wind);
 
     // Theme-specific periodic procedural horror cues
-    if (theme === 'cursed_house_hell') {
+    if (theme === 'mall_scarehouse_bed') {
+      this.startMallScareBed();
+    } else if (theme === 'cursed_house_hell') {
       this.startCursedHouseBed();
     } else if (theme === 'island_storm') {
       const tmr = setInterval(() => {
@@ -1020,6 +1022,120 @@ class HorrorAudioManager {
         this.playFloorCreak(side);
       }
     }, 4400);
+    this.ambienceTimers.push(tm);
+  }
+
+  // ==================== v9.0 USA / MALL HAUNTED HOUSE ATTRACTION AUDIO ====================
+  playTicketChime() {
+    this.init();
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    // Vintage metallic ticket-booth bell + turnstile clack
+    [1318.5, 1760.0].forEach((f, idx) => {
+      const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.24, t + idx * 0.08);
+      g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.08 + 0.45);
+      o.connect(g); g.connect(this.masterGain); o.start(t + idx * 0.08); o.stop(t + idx * 0.08 + 0.48);
+    });
+  }
+
+  playAirBlast(side = 0) {
+    this.init();
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const dur = 0.42;
+    const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.3);
+    const s = this.ctx.createBufferSource(); s.buffer = b;
+    const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.65, t); g.gain.exponentialRampToValueAtTime(0.005, t + dur);
+    const pan = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+    s.connect(hp); hp.connect(g);
+    if (pan) { pan.pan.value = Math.max(-1, Math.min(1, side * 0.92)); g.connect(pan); pan.connect(this.masterGain); }
+    else g.connect(this.masterGain);
+    s.start(t);
+  }
+
+  playChainsawRev(side = 0) {
+    this.init();
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const dest = this.ctx.createStereoPanner ? (() => {
+      const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, side * 0.9)); p.connect(this.masterGain); return p;
+    })() : this.masterGain;
+    // Sputtering distorted saw engine rev!
+    const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+    const lfo = this.ctx.createOscillator(); const lg = this.ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(68, t);
+    o.frequency.exponentialRampToValueAtTime(175, t + 0.35);
+    o.frequency.exponentialRampToValueAtTime(92, t + 0.65);
+    o.frequency.exponentialRampToValueAtTime(215, t + 1.05);
+    o.frequency.exponentialRampToValueAtTime(62, t + 1.45);
+    lfo.type = 'square'; lfo.frequency.value = 26; lg.gain.value = 28;
+    lfo.connect(lg); lg.connect(o.frequency);
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 880;
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.42, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.005, t + 1.5);
+    o.connect(lp); lp.connect(g); g.connect(dest);
+    o.start(t); lfo.start(t); o.stop(t + 1.52); lfo.stop(t + 1.52);
+  }
+
+  playAttractionSiren(side = 0) {
+    this.init();
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const dest = this.ctx.createStereoPanner ? (() => {
+      const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, side * 0.7)); p.connect(this.masterGain); return p;
+    })() : this.masterGain;
+    const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.linearRampToValueAtTime(920, t + 0.32);
+    o.frequency.linearRampToValueAtTime(480, t + 0.68);
+    const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 720; bp.Q.value = 2.0;
+    g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.002, t + 0.75);
+    o.connect(bp); bp.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.78);
+  }
+
+  // Nonstop USA / Mall Haunted House attraction soundscape!
+  // Booming club-horror sub-bass + echoing distant screams/laughs + chainsaw revs + air blasts!
+  startMallScareBed() {
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Heavy booming sub-bass attraction rumble
+    [34, 51, 68.5].forEach((freq, idx) => {
+      const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+      const lp = this.ctx.createBiquadFilter();
+      o.type = idx === 2 ? 'sawtooth' : 'sine';
+      o.frequency.value = freq;
+      lp.type = 'lowpass'; lp.frequency.value = idx === 2 ? 190 : 120;
+      g.gain.value = idx === 0 ? 0.40 : (idx === 1 ? 0.22 : 0.10);
+      o.connect(lp); lp.connect(g); g.connect(this.ambienceGain);
+      o.start(now);
+      this.ambienceNodes.push(o);
+    });
+    // Nonstop layered distant attraction screams, maniacal laughs, chainsaws & air-blasts panning L/R!
+    const crowdPool = ['scream_1', 'scream_2', 'laugh_jester', 'laugh_martha', 'sfx_jester_laugh', 'sfx_martha_cackle', 'sfx_poppet_giggle', 'sfx_butcher_roar', 'sfx_sister_chant', 'taunt_stalker'];
+    const tm = setInterval(() => {
+      if (!this.ctx || this.muted || !this.ambienceNodes.length) return;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const r = Math.random();
+      if (r < 0.56) {
+        const clip = crowdPool[Math.floor(Math.random() * crowdPool.length)];
+        this.playVoice(clip, { priority: 0, cooldown: 3.4, stereoPan: side * 0.88, gain: 0.58, showSub: false });
+      } else if (r < 0.74) {
+        this.playChainsawRev(side * 0.65);
+      } else if (r < 0.88) {
+        this.playAirBlast(side);
+      } else {
+        this.playAttractionSiren(side);
+      }
+    }, 3100);
     this.ambienceTimers.push(tm);
   }
 }

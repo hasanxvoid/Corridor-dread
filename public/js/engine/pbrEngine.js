@@ -858,6 +858,134 @@ class HorrorPBREngine {
         ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
       }
     });
+
+    // 22. USA / Mall Haunted House TICKETS Marquee Sign (512x512)
+    this._regProcTex('scare_ticket_sign', 512, 0.25, false, (ctx, S) => {
+      ctx.fillStyle = '#140608'; ctx.fillRect(0, 0, S, S);
+      // Red/gold marquee border + bulbs
+      ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 14;
+      ctx.strokeRect(16, 16, S - 32, S - 32);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4;
+      ctx.strokeRect(32, 32, S - 64, S - 64);
+      for (let i = 44; i <= S - 44; i += 44) {
+        [[i, 24], [i, S - 24], [24, i], [S - 24, i]].forEach(([bx, by]) => {
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ef4444'; ctx.font = 'bold 68px sans-serif';
+      ctx.fillText('TICKETS', S / 2, 165);
+      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 42px sans-serif';
+      ctx.fillText('SCARE HOUSE', S / 2, 245);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 30px sans-serif';
+      ctx.fillText('ENTER IF YOU DARE', S / 2, 325);
+      ctx.fillStyle = '#f87171'; ctx.font = 'bold 36px sans-serif';
+      ctx.fillText('★ ADMIT ONE ★', S / 2, 405);
+      // Gritty blood drip at bottom
+      ctx.fillStyle = 'rgba(165, 10, 14, 0.72)';
+      [90, 165, 290, 410].forEach((dx, idx) => {
+        ctx.fillRect(dx, 32, 8 + idx * 2, 42 + (idx % 2) * 34);
+      });
+    });
+
+    // 23. Pitch-Black Attraction Plywood Wall w/ Organic Blood Splatters & Scratches
+    this._regProcTex('scare_black_wall', 512, 0.72, true, (ctx, S) => {
+      const r = this._rand(2323);
+      ctx.fillStyle = '#0e0c0d'; ctx.fillRect(0, 0, S, S);
+      // Vertical plywood panel seams + subtle grain
+      ctx.strokeStyle = '#050405'; ctx.lineWidth = 6;
+      for (let x = 0; x <= S; x += 128) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, S); ctx.stroke();
+      }
+      for (let i = 0; i < 85; i++) {
+        ctx.fillStyle = `rgba(${22 + Math.floor(r() * 20)},${18 + Math.floor(r() * 16)},${20 + Math.floor(r() * 18)},0.28)`;
+        ctx.fillRect(r() * S, r() * S, 16 + r() * 68, 12 + r() * 96);
+      }
+      // Subtle scratched plywood gouges
+      ctx.strokeStyle = 'rgba(92, 74, 66, 0.28)'; ctx.lineWidth = 1.6;
+      for (let i = 0; i < 12; i++) {
+        const sx = r() * S, sy = r() * S * 0.72;
+        for (let k = 0; k < 3; k++) {
+          ctx.beginPath(); ctx.moveTo(sx + k * 6, sy); ctx.lineTo(sx + k * 6 - 10 + r() * 4, sy + 52 + r() * 54); ctx.stroke();
+        }
+      }
+      // Organic dried dark-crimson blood splatters + irregular fine drips
+      for (let i = 0; i < 5; i++) {
+        const hx = 48 + r() * (S - 96), hy = 90 + r() * (S - 210);
+        for (let d = 0; d < 18; d++) {
+          const ang = r() * Math.PI * 2, dist = r() * 34;
+          ctx.fillStyle = `rgba(${78 + Math.floor(r() * 48)},${4 + Math.floor(r() * 8)},${6 + Math.floor(r() * 8)},${0.45 + r() * 0.42})`;
+          ctx.beginPath(); ctx.ellipse(hx + Math.cos(ang) * dist, hy + Math.sin(ang) * dist, 2 + r() * 12, 2 + r() * 10, r(), 0, Math.PI * 2); ctx.fill();
+        }
+        for (let s = 0; s < 4; s++) {
+          const dx = hx - 16 + r() * 32;
+          ctx.fillStyle = `rgba(92,6,8,${0.48 + r() * 0.32})`;
+          ctx.fillRect(dx, hy + 4, 1.5 + r() * 2.5, 28 + r() * 72);
+        }
+      }
+      // Gritty weathered baseboard
+      ctx.fillStyle = '#240709'; ctx.fillRect(0, S - 24, S, 24);
+    });
+
+    // 24. Heavy Pitch-Black Vinyl Strip Curtain w/ Subtle Wet Sheen
+    this._regProcTex('scare_curtain', 256, 0.36, false, (ctx, S) => {
+      ctx.fillStyle = '#040405'; ctx.fillRect(0, 0, S, S);
+      for (let x = 0; x < S; x += 22) {
+        ctx.fillStyle = x % 44 === 0 ? '#0c0a0c' : '#080708';
+        ctx.fillRect(x + 2, 0, 18, S);
+        ctx.fillStyle = 'rgba(255,255,255,0.03)';
+        ctx.fillRect(x + 4, 0, 3, S);
+        ctx.fillStyle = 'rgba(72,8,12,0.16)';
+        ctx.fillRect(x + 3, S * 0.58, 16, S * 0.42);
+      }
+      // Top industrial steel curtain rail + rivets
+      ctx.fillStyle = '#2f3136'; ctx.fillRect(0, 0, S, 18);
+      ctx.fillStyle = '#52525b';
+      for (let rx = 12; rx < S; rx += 28) ctx.fillRect(rx, 6, 4, 4);
+    });
+
+    // 25. Scuffed Attraction Walkway Floor w/ Subtle Hazard Arrows
+    this._regProcTex('scare_floor', 512, 0.56, true, (ctx, S) => {
+      const r = this._rand(2525);
+      ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 420; i++) {
+        const g = 18 + Math.floor(r() * 26);
+        ctx.fillStyle = `rgba(${g},${g},${g + 2},0.35)`;
+        ctx.fillRect(r() * S, r() * S, 6 + r() * 22, 6 + r() * 22);
+      }
+      // Subtle floor tape borders
+      ctx.fillStyle = 'rgba(180, 32, 32, 0.28)';
+      ctx.fillRect(0, 0, 18, S); ctx.fillRect(S - 18, 0, 18, S);
+      // Wet dark spots
+      for (let i = 0; i < 12; i++) {
+        ctx.fillStyle = 'rgba(92, 8, 12, 0.28)';
+        ctx.beginPath(); ctx.ellipse(r() * S, r() * S, 14 + r() * 34, 18 + r() * 36, r(), 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // 26. Neon Scare Zone Warning Sign ("DON'T STOP • RUN")
+    this._regProcTex('scare_neon_sign', 256, 0.20, false, (ctx, S) => {
+      ctx.fillStyle = '#090507'; ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, S - 20, S - 20);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ff3b3b'; ctx.font = 'bold 46px sans-serif';
+      ctx.fillText('RUN!', S / 2, 105);
+      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('NO TURNING', S / 2, 165);
+      ctx.fillText('BACK →', S / 2, 205);
+    });
+
+    // 27. Glowing Green EXIT Sign
+    this._regProcTex('scare_exit_sign', 256, 0.18, false, (ctx, S) => {
+      ctx.fillStyle = '#05150c'; ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 12;
+      ctx.strokeRect(14, 28, S - 28, S - 56);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#4ade80'; ctx.font = 'bold 74px sans-serif';
+      ctx.fillText('EXIT', S / 2, 155);
+    });
   }
 
   _preloadTextures() {
@@ -1440,6 +1568,88 @@ class HorrorPBREngine {
         // Subtle glowing abyssal eyes just under surface
         this.drawSolid(this.unitSphereBuf, this._scale(this._trans(m, -0.18, 0.08, 0.95), 0.08, 0.06, 0.08), [0.18, 0.95, 1.0], 0.1, 0.85);
         this.drawSolid(this.unitSphereBuf, this._scale(this._trans(m,  0.18, 0.08, 0.95), 0.08, 0.06, 0.08), [0.18, 0.95, 1.0], 0.1, 0.85);
+
+      } else if (pr.type === 'ticket_booth') {
+        // Illuminated USA / Mall Haunted House Ticket Kiosk!
+        const m = this._trs(pr.x, pr.y, pr.z, pr.rot || 0, 1, 1, 1);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0, 0.52, 0), 1.8, 1.04, 1.25), [0.22, 0.06, 0.08], 0.42, 0.06);
+        // Counter ledge
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0, 1.06, 0.18), 2.02, 0.09, 1.48), [0.46, 0.34, 0.22], 0.30, 0.04);
+        // Glowing warm booth window glass + speaker grille
+        const glow = Math.sin(nowSec * 6.5) > -0.75 ? 0.55 : 0.22;
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0, 1.62, 0.04), 1.42, 1.02, 0.96), [0.95, 0.72, 0.34], 0.12, glow * 0.45);
+        // Corner pillars
+        for (const [px, pz] of [[-0.82, -0.52], [0.82, -0.52], [-0.82, 0.52], [0.82, 0.52]]) {
+          this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, px, 1.62, pz), 0.14, 1.18, 0.14), [0.16, 0.04, 0.05], 0.35, 0.05);
+        }
+        // Roof trim + glowing red/gold bulbs
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0, 2.28, 0.05), 2.15, 0.24, 1.65), [0.28, 0.04, 0.06], 0.35, 0.18);
+        for (let bx = -0.8; bx <= 0.85; bx += 0.4) {
+          const on = Math.floor(nowSec * 5 + bx * 3) % 2 === 0 ? 1.0 : 0.25;
+          this.drawSolid(this.unitSphereBuf, this._scale(this._trans(m, bx, 2.28, 0.89), 0.09, 0.09, 0.09), [1.0, 0.82, 0.28], 0.1, on);
+        }
+        // Little glowing paper ticket stack on counter
+        if (!pr.ticketTaken) {
+          this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0.25, 1.13, 0.62), 0.34, 0.05, 0.18), [1.0, 0.78, 0.20], 0.35, 0.85);
+        }
+
+      } else if (pr.type === 'ticket_gate') {
+        // Red steel turnstile gate that slides open when ticket is scanned!
+        const slide = pr.openProgress || 0;
+        const m = this._trs(pr.x + slide * 1.65, pr.y, pr.z, pr.rot || 0, 1, 1, 1);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0, 0.88, 0), 2.55, 0.12, 0.10), [0.85, 0.12, 0.14], 0.25, pr.opened ? 0.08 : 0.65);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0, 0.44, 0), 2.55, 0.08, 0.08), [0.55, 0.08, 0.10], 0.35, 0.08);
+        this.drawSolid(this.unitSphereBuf, this._scale(this._trans(m, 0, 1.10, 0), 0.15, 0.15, 0.15), pr.opened ? [0.16, 1.0, 0.45] : [1.0, 0.16, 0.12], 0.1, 0.95);
+
+      } else if (pr.type === 'scare_actor') {
+        // Spring-loaded Side-Wall Jump-Scare Actor / Animatronic lunging out of curtains!
+        const lunge = pr.lunge || 0; // 0 = hidden in wall recess, 1 = right in player's face!
+        const dirX = pr.lungeDirX || 0;
+        const dirZ = pr.lungeDirZ || 0;
+        const jitter = lunge > 0.2 ? Math.sin(nowSec * 38 + pr.x) * 0.09 : 0;
+        const ax = pr.x + dirX * lunge * 1.65 + (dirZ !== 0 ? jitter : 0);
+        const az = pr.z + dirZ * lunge * 1.65 + (dirX !== 0 ? jitter : 0);
+        const sway = Math.sin(nowSec * (lunge > 0.2 ? 22 : 2.2) + pr.z) * (lunge > 0.2 ? 0.18 : 0.05);
+        const m = this._trsRoll(ax, pr.y, az, pr.rot || 0, sway, 1, 1, 1);
+
+        const style = pr.style || 'ghost';
+        const bodyCol = style === 'butcher' ? [0.44, 0.08, 0.08] : (style === 'clown' ? [0.78, 0.68, 0.14] : (style === 'doll' ? [0.68, 0.62, 0.72] : [0.10, 0.10, 0.12]));
+        const faceCol = style === 'clown' ? [0.96, 0.94, 0.90] : (style === 'butcher' ? [0.76, 0.56, 0.48] : [0.88, 0.88, 0.92]);
+        const eyeCol = style === 'clown' ? [1.0, 0.85, 0.08] : (style === 'doll' ? [0.22, 0.98, 1.0] : [1.0, 0.08, 0.06]);
+        const activeEm = lunge > 0.1 ? (0.45 + 0.55 * Math.abs(Math.sin(nowSec * 28))) : 0.12;
+
+        // Torso
+        this.drawSolid(this.unitCylBuf, this._scale(this._trans(m, 0, 1.05, 0), 0.46, 1.18, 0.30), bodyCol, 0.65, 0.05);
+        // Creepy oversized mask/head tilted forward on lunge
+        const headM = this._trans(m, 0, 1.78, 0.12 * lunge);
+        this.drawSolid(this.unitSphereBuf, this._scale(headM, 0.32, 0.38, 0.30), faceCol, 0.35, activeEm * 0.55);
+        // Hollow mouth / clown grin
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(headM, 0, -0.10, 0.15), style === 'clown' ? 0.24 : 0.14, 0.08, 0.05), style === 'clown' ? [0.88, 0.04, 0.04] : [0.02, 0.01, 0.01], 0.2, style === 'clown' ? 0.5 : 0.0);
+        // Piercing glowing eyes
+        this.drawSolid(this.unitSphereBuf, this._scale(this._trans(headM, -0.09, 0.06, 0.15), 0.055, 0.055, 0.04), eyeCol, 0.08, 1.0);
+        this.drawSolid(this.unitSphereBuf, this._scale(this._trans(headM,  0.09, 0.06, 0.15), 0.055, 0.055, 0.04), eyeCol, 0.08, 1.0);
+        // Lunging arms reaching straight at player!
+        const armAng = -0.35 - lunge * 1.15;
+        this.drawSolid(this.unitCylBuf, this._scale(this._rotX(this._trans(m, -0.28, 1.38, 0.26 * lunge), armAng + Math.sin(nowSec * 20) * 0.25 * lunge), 0.12, 0.78, 0.12), bodyCol, 0.5, 0.04);
+        this.drawSolid(this.unitCylBuf, this._scale(this._rotX(this._trans(m,  0.28, 1.38, 0.26 * lunge), armAng - Math.sin(nowSec * 20) * 0.25 * lunge), 0.12, 0.78, 0.12), bodyCol, 0.5, 0.04);
+        // Butcher prop cleaver/blade!
+        if (style === 'butcher') {
+          this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0.30, 1.44, 0.72 * lunge + 0.28), 0.05, 0.18, 0.65), [0.76, 0.78, 0.80], 0.18, activeEm * 0.4);
+        }
+
+      } else if (pr.type === 'strobe_light') {
+        // Overhead flashing attraction strobe dome (white, red, uv purple, or green!)
+        const spd = pr.spd || 16.0;
+        const pulse = Math.sin(nowSec * spd + pr.x * 1.7 + pr.z) > 0.35 ? 1.0 : 0.06;
+        const c = pr.col || [1.0, 0.12, 0.12];
+        this.drawSolid(this.unitCylBuf, this._trs(pr.x, pr.y, pr.z, 0, 0.24, 0.14, 0.24), [0.14, 0.14, 0.16], 0.4, 0.02);
+        this.drawSolid(this.unitSphereBuf, this._trs(pr.x, pr.y - 0.12, pr.z, 0, 0.18, 0.16, 0.18), c, 0.1, pulse);
+
+      } else if (pr.type === 'neon_arrow') {
+        // Glowing directional floor/wall bar guiding player through the dark scare maze!
+        const pulse = 0.55 + Math.sin(nowSec * 4.5 + pr.z * 0.7) * 0.35;
+        const c = pr.col || [1.0, 0.18, 0.18];
+        this.drawSolid(this.unitCubeBuf, this._trs(pr.x, pr.y, pr.z, pr.rot || 0, 0.85, 0.12, 0.06), c, 0.12, pulse);
       }
     }
 

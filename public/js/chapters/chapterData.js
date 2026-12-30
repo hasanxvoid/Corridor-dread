@@ -1,11 +1,70 @@
-// THE CURSED HOUSE (v8.0) — Flagship Haunted House Experience + More Horror Maps
+// SCARE HOUSE (v9.0) — USA / Mall Walk-Through Haunted House Attraction + Cursed House + More Maps
 
 window.NP_CHAPTERS = [
-  // ==================== FLAGSHIP: THE CURSED HOUSE (INSTANT ACTION & SIDE AMBUSHES) ====================
+  // ==================== FLAGSHIP: MALL / USA WALK-THROUGH SCARE HOUSE ====================
+  {
+    id: 'scare_mall',
+    pack: 'CAMPAIGN',
+    levelNum: 1,
+    badge: 'SCARE HOUSE',
+    title: 'TICKET TO HELL',
+    subtitle: 'Ticket Booth → Blackout Curtain → 6 Side-Wall Jumpscares → Screaming Crowd → EXIT',
+    theme: 'scare_mall',
+    card: 'assets/images/killers/k02_card.jpg',
+    accent: '#ef4444',
+    killers: ['stalker'],
+    keysNeeded: 0,
+    isAttraction: true,
+    hasBreaker: false,
+    immediateAttack: true,
+    introVo: 'laugh_martha',
+    ambience: 'mall_scarehouse_bed',
+    fogColor: [0.012, 0.008, 0.010],
+    fogDensity: 0.068,
+    ambient: 0.14,
+    grade: [1.06, 0.88, 0.92],
+    isOutdoor: false,
+    hasStorm: false,
+    hasRain: false,
+    briefing: 'Walk up to the glowing TICKETS booth, grab your ticket (or walk straight through the black rubber curtain), and survive 6 nonstop side-wall jumpscare zones with strobing lights, chainsaw roars, air blasts & screaming crowd audio all the way to the green EXIT!',
+    notes: [
+      { title: 'ADMIT ONE — SCARE HOUSE', text: 'NO REFUNDS. Once you pass the red turnstile, the lights die and actors lunge from BOTH sides. Follow the glowing arrows to EXIT!' }
+    ]
+  },
+  {
+    id: 'scare_mall_extreme',
+    pack: 'CAMPAIGN',
+    levelNum: 2,
+    badge: 'VIP NIGHTMARE',
+    title: 'SCARE HOUSE: NO EXIT (3X)',
+    subtitle: 'Same Walk-Through Attraction + 3 Active Killers + Find 3 Golden Keys to Escape!',
+    theme: 'scare_mall',
+    card: 'assets/images/killers/k10_card.jpg',
+    accent: '#991b1b',
+    killers: ['stalker', 'martha', 'blinker'],
+    keysNeeded: 3,
+    isAttraction: true,
+    hasBreaker: false,
+    immediateAttack: true,
+    introVo: 'laugh_jester',
+    ambience: 'mall_scarehouse_bed',
+    fogColor: [0.018, 0.006, 0.008],
+    fogDensity: 0.072,
+    ambient: 0.11,
+    grade: [1.10, 0.80, 0.84],
+    isOutdoor: false,
+    hasStorm: false,
+    hasRain: false,
+    briefing: 'VIP Extreme pass: 6 lunge jumpscares plus 3 lethal killers hunting you down the dark attraction corridor while you hunt 3 keys!',
+    notes: [
+      { title: 'VIP PASS', text: 'Grab all 3 keys hidden inside the strobe corridors to unlock the green EXIT.' }
+    ]
+  },
+  // ==================== CLASSIC CURSED HOUSE (KEPT RIGHT BELOW!) ====================
   {
     id: 'cursed_house',
     pack: 'CAMPAIGN',
-    levelNum: 1,
+    levelNum: 3,
     badge: 'CURSED HOUSE',
     title: 'BLOOD NIGHT',
     subtitle: 'Instant Side Ambushes • 3 Active Entities • Slamming Doors • 3D Screams',
