@@ -1,7 +1,66 @@
-// NEXTBOT CHASE SANDBOX (v10.0) — Photorealistic Cutout Horror Chase (GMod Nextbot style) + Scare House + More Maps
+// NIGHT GUARD: MUSEUM 12AM-6AM (v11.0) — Moving Exhibits Horror + Nextbot Chase + Scare House
 
 window.NP_CHAPTERS = [
-  // ==================== FLAGSHIP: PHOTOREALISTIC NEXTBOT CHASE SANDBOX ====================
+  // ==================== FLAGSHIP: NIGHT GUARD IN A MUSEUM (12:00 AM -> 6:00 AM) ====================
+  {
+    id: 'museum_night',
+    pack: 'CAMPAIGN',
+    levelNum: 1,
+    badge: 'NIGHT GUARD',
+    title: 'MUSEUM: 12AM – 6AM',
+    subtitle: 'Exhibits Move Only When You Don’t Look! Watch CCTV, Keep Power On, Survive Till 6 AM',
+    theme: 'museum_night',
+    card: 'assets/images/nextbots/statue_card.jpg',
+    accent: '#f59e0b',
+    killers: ['ex_statue', 'ex_pharaoh', 'ex_knight'],
+    keysNeeded: 0,
+    isNightShift: true,
+    shiftDurationSec: 120,
+    hasBreaker: true,
+    immediateAttack: true,
+    introVo: 'dispatch_usa',
+    ambience: 'cursed_house_hell',
+    fogColor: [0.025, 0.028, 0.036],
+    fogDensity: 0.034,
+    ambient: 0.24,
+    grade: [1.02, 0.98, 0.94],
+    isOutdoor: false,
+    hasStorm: false,
+    hasRain: false,
+    briefing: 'You are the Midnight Security Guard (12:00 AM – 6:00 AM). Pharaoh, Iron Knight & Weeping Angel freeze ONLY while you stare at them or watch them on CCTV. Check the cameras, restore the breaker if lights trip, and survive until 6:00 AM!',
+    notes: [
+      { title: 'GUARD SHIFT MEMO', text: '1. NEVER turn your back on an exhibit without checking behind you. 2. Tap 📹 CAM to watch gallery halls from the security feed—watching freezes them too!' }
+    ]
+  },
+  {
+    id: 'museum_night_hard',
+    pack: 'CAMPAIGN',
+    levelNum: 2,
+    badge: 'MUSEUM CHAOS',
+    title: 'MUSEUM: CURSED SHIFT (4X)',
+    subtitle: '4 Moving Exhibits + Faster Power Trips • Survive Till 6:00 AM!',
+    theme: 'museum_night',
+    card: 'assets/images/nextbots/pharaoh_card.jpg',
+    accent: '#dc2626',
+    killers: ['ex_statue', 'ex_pharaoh', 'ex_knight', 'nb_pale'],
+    keysNeeded: 0,
+    isNightShift: true,
+    shiftDurationSec: 150,
+    hasBreaker: true,
+    immediateAttack: true,
+    introVo: 'laugh_martha',
+    ambience: 'cursed_house_hell',
+    fogColor: [0.020, 0.014, 0.018],
+    fogDensity: 0.042,
+    ambient: 0.18,
+    grade: [1.06, 0.92, 0.90],
+    isOutdoor: false,
+    hasStorm: true,
+    hasRain: false,
+    briefing: 'All 4 cursed exhibits roam the dark marble halls. Keep your eyes wide open until 6:00 AM.',
+    notes: []
+  },
+  // ==================== PHOTOREALISTIC NEXTBOT CHASE SANDBOX ====================
   {
     id: 'nextbot_city',
     pack: 'CAMPAIGN',

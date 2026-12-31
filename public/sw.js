@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'nightmare-party-';
-const CACHE_NAME = 'nightmare-party-v10.0.0-nextbot';
+const CACHE_NAME = 'nightmare-party-v11.0.0-museum';
 
 const CORE_ASSETS = [
   './',

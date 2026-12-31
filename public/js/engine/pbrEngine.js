@@ -1015,11 +1015,16 @@ class HorrorPBREngine {
       wall_suburban:   ['assets/images/textures/wall_suburban.jpg', true, 0.66],
       urban_asphalt:   ['assets/images/textures/urban_asphalt.jpg', true, 0.42],
       urban_concrete:  ['assets/images/textures/urban_concrete.jpg', true, 0.78],
+      museum_marble:   ['assets/images/textures/museum_marble.jpg', true, 0.16],
+      museum_wall:     ['assets/images/textures/museum_wall.jpg', true, 0.58],
       nb_pale:         ['assets/images/nextbots/pale.png', false, 0.5, true],
       nb_red:          ['assets/images/nextbots/red.png', false, 0.5, true],
       nb_blue:         ['assets/images/nextbots/blue.png', false, 0.5, true],
       nb_yellow:       ['assets/images/nextbots/yellow.png', false, 0.5, true],
-      nb_gold:         ['assets/images/nextbots/gold.png', false, 0.5, true]
+      nb_gold:         ['assets/images/nextbots/gold.png', false, 0.5, true],
+      ex_pharaoh:      ['assets/images/nextbots/pharaoh.png', false, 0.5, true],
+      ex_knight:       ['assets/images/nextbots/knight.png', false, 0.5, true],
+      ex_statue:       ['assets/images/nextbots/statue.png', false, 0.5, true]
     };
 
     for (const [key, [url, repeat, rough, isSprite]] of Object.entries(list)) {
@@ -1224,6 +1229,16 @@ class HorrorPBREngine {
       const targetZ = k.z;
       view = this._mat4LookAt([camX, camY, camZ], [targetX, targetY, targetZ], [0, 1, 0]);
       proj = this._mat4Perspective(((58 - ka.progress * 14) * Math.PI) / 180, aspect, 0.08, 45.0);
+    } else if (state.cctvView) {
+      const cv = state.cctvView;
+      camX = cv.x; camY = cv.y; camZ = cv.z;
+      const pan = Math.sin(nowSec * 0.55) * 0.22;
+      const cyaw = cv.yaw + pan;
+      const tx = camX - Math.sin(cyaw) * Math.cos(cv.pitch);
+      const ty = camY + Math.sin(cv.pitch);
+      const tz = camZ - Math.cos(cyaw) * Math.cos(cv.pitch);
+      view = this._mat4LookAt([camX, camY, camZ], [tx, ty, tz], [0, 1, 0]);
+      proj = this._mat4Perspective((84 * Math.PI) / 180, aspect, 0.1, 75.0);
     } else if (this.thirdPerson && !p.hiding) {
       // Over-the-shoulder Third-Person Survival Horror Camera (wall-safe pullback!)
       const sideX = Math.cos(p.yaw) * 0.56;
@@ -1643,6 +1658,15 @@ class HorrorPBREngine {
         const pulse = 0.55 + Math.sin(nowSec * 4.5 + pr.z * 0.7) * 0.35;
         const c = pr.col || [1.0, 0.18, 0.18];
         this.drawSolid(this.unitCubeBuf, this._trs(pr.x, pr.y, pr.z, pr.rot || 0, 0.85, 0.12, 0.06), c, 0.12, pulse);
+
+      } else if (pr.type === 'cctv_console') {
+        // Guard Desk Dual CCTV Security Monitors + Green/Red Status LEDs!
+        const m = this._trs(pr.x, pr.y, pr.z, 0, 1, 1, 1);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, -0.45, 0.34, 0), 0.75, 0.52, 0.10), [0.14, 0.16, 0.18], 0.4, 0.04);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m,  0.45, 0.34, 0), 0.75, 0.52, 0.10), [0.14, 0.16, 0.18], 0.4, 0.04);
+        const scrGlow = 0.42 + 0.18 * Math.sin(nowSec * 8.0);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, -0.45, 0.34, -0.06), 0.64, 0.42, 0.02), [0.14, 0.62, 0.34], 0.1, scrGlow);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m,  0.45, 0.34, -0.06), 0.64, 0.42, 0.02), [0.18, 0.55, 0.68], 0.1, scrGlow);
       }
     }
 
@@ -1650,13 +1674,14 @@ class HorrorPBREngine {
     for (const k of state.killers) {
       if (k.dead) continue;
       if (k.data.nextbotTex) {
-        const enraged = k.aiState === 'CHASE' || k.enraged;
-        const bob = Math.abs(Math.sin(nowSec * (enraged ? 15.0 : 4.2) + (k.seed || 0))) * (enraged ? 0.14 : 0.04);
-        const tilt = Math.sin(nowSec * (enraged ? 18.0 : 2.8) + (k.seed || 0)) * (enraged ? 0.10 : 0.025);
+        const frozen = !!k.isFrozen;
+        const enraged = !frozen && (k.aiState === 'CHASE' || k.enraged);
+        const bob = frozen ? 0 : Math.abs(Math.sin(nowSec * (enraged ? 15.0 : 4.2) + (k.seed || 0))) * (enraged ? 0.14 : 0.04);
+        const tilt = frozen ? 0 : Math.sin(nowSec * (enraged ? 18.0 : 2.8) + (k.seed || 0)) * (enraged ? 0.10 : 0.025);
         const h = k.data.height || 2.85;
         const w = h * 0.75;
         this.drawUnlit(this.shadowBuf, this._trs(k.x, k.y + 0.02, k.z, 0, w * 0.55, 1, w * 0.55));
-        const pulse = enraged ? (1.0 + 0.18 * Math.sin(nowSec * 24)) : 0.86;
+        const pulse = frozen ? 0.78 : (enraged ? (1.0 + 0.18 * Math.sin(nowSec * 24)) : 0.86);
         const tint = k.hitFlash > 0 ? [1.8, 0.55, 0.55] : [pulse, pulse, pulse];
         this.drawNextbot(k.data.nextbotTex, k.x, k.y + bob, k.z, w, h, camX, camZ, tilt, tint);
       } else {
@@ -1742,7 +1767,7 @@ class HorrorPBREngine {
     }
 
     // 6. 1st-Person Survivor Hands & Flashlight (only in 1st-person mode!)
-    if (!this.thirdPerson && !p.hiding && !(state.killAnim && state.killAnim.active)) {
+    if (!this.thirdPerson && !state.cctvView && !p.hiding && !(state.killAnim && state.killAnim.active)) {
       window.Characters3D.drawSurvivor1stHands(this, state, nowSec);
     }
   }

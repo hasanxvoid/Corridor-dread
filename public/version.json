@@ -1,6 +1,6 @@
 {
-  "version": "10.0.0-nextbot",
-  "build": 20261230,
+  "version": "11.0.0-museum",
+  "build": 20261231,
   "channel": "production",
-  "notes": "NEXTBOT CHASE: SANDBOX (v10.0). GMod-style photorealistic cutout horror chase inspired by viral SCP/Nextbot Shorts! Features 5 custom photorealistic alpha-cutout horror entities (Pale Watcher w/ Don't-Look Rage, Red Rage, Blue Phantom, Yellow Bio, Gold Apex), realistic wet asphalt & brutalist concrete city map, live +BOT sandbox spawner drawer (spawn Pale/Red/Blue/Yellow/Gold/All 5 mid-chase), DASH boost, clean Shorts REC mode, survival timer & BEST record, and photorealistic cutout actors inside Scare House!"
+  "notes": "MUSEUM NIGHT SHIFT: 12AM-6AM (v11.0). Play as the Midnight Security Guard inside a luxury marble museum where Anubis Pharaoh, Iron Crusader Knight & Weeping Angel statues freeze ONLY when watched directly or via live overhead CCTV cameras (📹 CAM 01-03). Features emerald marble floor, burgundy walnut gallery walls, 12:00 AM -> 6:00 AM shift clock, power breaker, plus Nextbot Chase & Scare House!"
 }

@@ -96,7 +96,84 @@ window.WorldBuilder = {
     let waypoints = [];
     let bounds = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
 
-    if (t === 'nextbot_city' || t === 'nextbot_garage') {
+    if (t === 'museum_night') {
+      // ==================== v11.0 NIGHT GUARD MUSEUM (12:00 AM -> 6:00 AM) ====================
+      bounds = { minX: -26, maxX: 26, minZ: -26, maxZ: 26 };
+      addFloor(-26, -26, 26, 26, 0, 'museum_marble', 0.32);
+      addCeil(-26, -26, 26, 26, 4.4, 'ceiling_dark', 0.28);
+
+      // Outer luxury museum gallery walls
+      addWall(-26.4, 0, -26.4,  26.4, 4.4, -26.0, 'museum_wall', 0.28);
+      addWall(-26.4, 0,  26.0,  26.4, 4.4,  26.4, 'museum_wall', 0.28);
+      addWall(-26.4, 0, -26.0, -26.0, 4.4,  26.0, 'museum_wall', 0.28);
+      addWall( 26.0, 0, -26.0,  26.4, 4.4,  26.0, 'museum_wall', 0.28);
+
+      // Security Guard Office (South Wing: X -5.5..5.5, Z 15.5..26.0) w/ wide doorway & swinging security door
+      addWall(-5.8, 0, 15.2, -1.6, 4.4, 15.6, 'museum_wall', 0.32);
+      addWall( 1.6, 0, 15.2,  5.8, 4.4, 15.6, 'museum_wall', 0.32);
+      addWall(-5.8, 0, 15.6, -5.4, 4.4, 26.0, 'museum_wall', 0.32);
+      addWall( 5.4, 0, 15.6,  5.8, 4.4, 26.0, 'museum_wall', 0.32);
+      addDoor(0, 0, 15.4, 3.2, 2.8, 'x', 'hazard_door', true);
+
+      // Security Desk & CCTV Monitor Console inside Office
+      addWall(-2.2, 0, 21.8, 2.2, 0.92, 23.0, 'door_horror', 0.5, [0.28, 0.22, 0.18, 1], true);
+      engine.props.push({ type: 'cctv_console', x: 0, y: 0.95, z: 22.3 });
+      engine.props.push({ type: 'breaker', x: -5.0, y: 0, z: 20.0, rot: Math.PI / 2 });
+
+      // Grand Rotunda marble pillars (wide sightlines so exhibits freeze when watched!)
+      [[-8.5, -8.5], [8.5, -8.5], [-8.5, 6.5], [8.5, 6.5]].forEach(([px, pz]) => {
+        addWall(px - 1.1, 0, pz - 1.1, px + 1.1, 4.4, pz + 1.1, 'urban_concrete', 0.35, [0.85, 0.85, 0.82, 1]);
+      });
+
+      // West Egyptian Wing & East Armory Wing partial dividers (with wide gallery arches)
+      addWall(-16.5, 0, -2.5, -16.0, 4.4, -14.5, 'museum_wall', 0.32);
+      addWall(-16.5, 0,  2.5, -16.0, 4.4,  12.5, 'museum_wall', 0.32);
+      addWall( 16.0, 0, -2.5,  16.5, 4.4, -14.5, 'museum_wall', 0.32);
+      addWall( 16.0, 0,  2.5,  16.5, 4.4,  12.5, 'museum_wall', 0.32);
+
+      // Empty Exhibit Display Pedestals (from which the statues stepped down!)
+      [[-20.5, -8.0], [20.5, -8.0], [0.0, -20.5], [-10.5, -19.5], [10.5, -19.5]].forEach(([px, pz]) => {
+        addWall(px - 1.0, 0, pz - 1.0, px + 1.0, 0.72, pz + 1.0, 'urban_concrete', 0.5, [0.42, 0.14, 0.16, 1]);
+      });
+
+      // Museum Gallery Paintings & Overhead CCTV Cameras
+      addPanel(-25.88, 2.2,  0.0, 2.8, 2.2,  Math.PI / 2, 'painting_cursed');
+      addPanel( 25.88, 2.2,  0.0, 2.8, 2.2, -Math.PI / 2, 'painting_cursed');
+      addPanel(  0.0,  2.2, -25.88, 3.2, 2.4, 0, 'painting_cursed');
+      engine.props.push({ type: 'cctv', x:  0.0, y: 4.1, z:  12.5, rot: Math.PI });
+      engine.props.push({ type: 'cctv', x: -18.0, y: 4.1, z:  0.0, rot: Math.PI / 2 });
+      engine.props.push({ type: 'cctv', x:  18.0, y: 4.1, z:  0.0, rot: -Math.PI / 2 });
+
+      addCloset(-4.5, 0, 17.5);
+      addCloset( 4.5, 0, 17.5);
+
+      // Warm Museum Spotlights + Security Office Cool Lamp
+      engine.pointLights.push(
+        { x:   0.0, y: 3.4, z:  20.5, r: 0.72, g: 0.90, b: 1.00, flicker: false },
+        { x:   0.0, y: 3.8, z:  -1.0, r: 1.00, g: 0.84, b: 0.58, flicker: true, needsPower: true },
+        { x: -20.5, y: 3.8, z:  -8.0, r: 1.00, g: 0.72, b: 0.30, flicker: true, needsPower: true },
+        { x:  20.5, y: 3.8, z:  -8.0, r: 0.92, g: 0.32, b: 0.28, flicker: true, needsPower: true },
+        { x:   0.0, y: 3.8, z: -20.5, r: 0.88, g: 0.92, b: 1.00, flicker: true, needsPower: true },
+        { x: -12.0, y: 3.6, z:  10.0, r: 0.95, g: 0.78, b: 0.52, flicker: false, needsPower: true },
+        { x:  12.0, y: 3.6, z:  10.0, r: 0.95, g: 0.78, b: 0.52, flicker: false, needsPower: true }
+      );
+
+      spawn = { x: 0, y: 0, z: 18.8, yaw: 0 };
+      exitPos = { x: 0, y: 0, z: 25.4 };
+      keySpots = [];
+      noteSpots = [{ x: -1.8, y: 0.95, z: 22.0, idx: 0 }];
+      killerSpawns = [
+        { x:   0.0, y: 0, z: -12.5 },
+        { x: -20.5, y: 0, z:  -8.0 },
+        { x:  20.5, y: 0, z:  -8.0 },
+        { x:  10.5, y: 0, z: -18.5 }
+      ];
+      waypoints = [
+        { x: 0, z: 10 }, { x: 0, z: -2 }, { x: -13, z: 0 }, { x: 13, z: 0 },
+        { x: -20, z: -12 }, { x: 20, z: -12 }, { x: 0, z: -19 }
+      ];
+
+    } else if (t === 'nextbot_city' || t === 'nextbot_garage') {
       // ==================== v10.0 GMOD-STYLE REALISTIC NEXTBOT CHASE SANDBOX (92x92m!) ====================
       const isNight = (t === 'nextbot_garage');
       bounds = { minX: -46, maxX: 46, minZ: -46, maxZ: 46 };

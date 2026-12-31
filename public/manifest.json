@@ -1,7 +1,7 @@
 {
-  "name": "Nextbot Chase Sandbox 3D",
-  "short_name": "Nextbot Chase",
-  "description": "GMod-style photorealistic horror chase sandbox — Pale Watcher, Red Rage, Blue Phantom, Yellow Bio & Gold Apex with live +BOT spawner, Don't-Look Rage, DASH boost & clean Shorts REC mode.",
+  "name": "Museum Night Shift: 12AM–6AM",
+  "short_name": "Museum 12AM",
+  "description": "Night Guard Horror Game — Survive 12:00 AM to 6:00 AM inside a museum where Pharaoh, Knight & Weeping Angel exhibits move only when you aren't looking!",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "any",

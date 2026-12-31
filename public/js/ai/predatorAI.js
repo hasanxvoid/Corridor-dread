@@ -91,6 +91,34 @@ window.PredatorAI = {
         continue;
       }
 
+      // v11.0 Museum Night Guard: Exhibit freezes DEAD STILL when watched directly OR via CCTV!
+      if (k.data.freezeWhenWatched) {
+        let watched = false;
+        if (!p.hiding && dist3D < 32) {
+          const lx = -Math.sin(p.yaw), lz = -Math.cos(p.yaw);
+          const dotLook = (-dx / dist) * lx + (-dz / dist) * lz;
+          if (dotLook > 0.45 && engine.hasLineOfSight(p.x, p.y + 1.5, p.z, k.x, k.y + 1.6, k.z)) {
+            watched = true;
+          }
+        }
+        if (state.cctvView) {
+          const cv = state.cctvView;
+          const cdx = k.x - cv.x, cdz = k.z - cv.z;
+          const cdist = Math.hypot(cdx, cdz) || 0.001;
+          const clx = -Math.sin(cv.yaw), clz = -Math.cos(cv.yaw);
+          const cdot = (cdx / cdist) * clx + (cdz / cdist) * clz;
+          if (cdot > 0.35 && cdist < 28) watched = true;
+        }
+        k.isFrozen = watched;
+        if (watched) {
+          k.aiState = 'STUN';
+          maxDanger = Math.max(maxDanger, Math.max(0.20, 1 - dist3D / 16));
+          continue;
+        }
+      } else {
+        k.isFrozen = false;
+      }
+
       // v10.0 Don't-Look Rage Mechanic (like SCP-096!) for Nextbots with rageOnLook
       if (k.data.rageOnLook && !k.enraged && !p.hiding) {
         const lx = -Math.sin(p.yaw), lz = -Math.cos(p.yaw);

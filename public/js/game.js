@@ -177,7 +177,7 @@ class NightmarePartyGame {
   newGame() {
     this.checkpoint = null;
     localStorage.removeItem('np_checkpoint');
-    this.launchChapter('nextbot_city');
+    this.launchChapter('museum_night');
   }
 
   continueGame() {
@@ -349,6 +349,13 @@ class NightmarePartyGame {
     this._enteredCurtain = false;
     this.state.scareCount = 0;
     this.state.scareTotal = (this.engine.scareZones || []).length;
+    this.state.cctvView = null;
+    this.cctvIdx = -1;
+    const cbtn = document.getElementById('btn-cctv');
+    if (cbtn) {
+      cbtn.classList.toggle('hidden', !ch.isNightShift);
+      cbtn.classList.add('off');
+    }
 
     const sv = this.state.survivorData.stats;
     const p = this.state.player;
@@ -710,6 +717,26 @@ class NightmarePartyGame {
       }
     }
 
+    // v11.0 Museum Night Guard 12:00 AM -> 6:00 AM Shift Clock!
+    if (this.currentChapter && this.currentChapter.isNightShift) {
+      const dur = this.currentChapter.shiftDurationSec || 120;
+      const frac = Math.min(1.0, this.sessionTime / dur);
+      const totalMins = Math.floor(frac * 360);
+      const hr24 = Math.floor(totalMins / 60);
+      const hr12 = hr24 === 0 ? 12 : hr24;
+      const mins = String(totalMins % 60).padStart(2, '0');
+      const el = document.getElementById('hud-obj');
+      if (el) {
+        const camTxt = this.state.cctvView ? `📹 ${this.state.cctvView.name}` : '👁 GUARD';
+        el.textContent = `🕛 ${hr12}:${mins} AM • ${camTxt}`;
+      }
+      if (frac >= 1.0) {
+        this.state.cctvView = null;
+        this.completeChapter();
+        return;
+      }
+    }
+
     document.getElementById('bar-hp').style.width = `${Math.round(p.hp)}%`;
     document.getElementById('bar-stm').style.width = `${Math.round((p.stamina / sv.maxStamina) * 100)}%`;
     document.getElementById('bar-bat').style.width = `${Math.round(p.battery)}%`;
@@ -748,7 +775,8 @@ class NightmarePartyGame {
         continue;
       }
       if (d < bestD) {
-        if (pr.type === 'ticket_booth' && !this.engine.ticketTaken) { bestD = d; best = { pr, label: '🎟 BUY TICKET' }; }
+        if (pr.type === 'cctv_console') { bestD = d; best = { pr, label: this.state.cctvView ? '📹 EXIT CCTV' : '📹 CHECK CCTV' }; }
+        else if (pr.type === 'ticket_booth' && !this.engine.ticketTaken) { bestD = d; best = { pr, label: '🎟 BUY TICKET' }; }
         else if (pr.type === 'ticket_gate' && !this.engine.ticketTaken) { bestD = d; best = { pr, label: '🎟 SCAN & ENTER' }; }
         else if (pr.type === 'key') { bestD = d; best = { pr, label: pr.isCard ? '💳 GRAB KEYCARD' : '🔑 GRAB KEY' }; }
         else if (pr.type === 'note') { bestD = d; best = { pr, label: '📜 READ EVIDENCE' }; }
@@ -801,7 +829,9 @@ class NightmarePartyGame {
     }
 
     const pr = this.nearest.pr;
-    if (pr.type === 'ticket_booth' || pr.type === 'ticket_gate') {
+    if (pr.type === 'cctv_console') {
+      this.toggleCCTV();
+    } else if (pr.type === 'ticket_booth' || pr.type === 'ticket_gate') {
       this._punchTicket();
     } else if (pr.type === 'key') {
       pr.collected = true; this.state.keysCollected++; window.NP_AUDIO.playPickup();
@@ -963,6 +993,27 @@ class NightmarePartyGame {
   }
 
   // ==================== v10.0 NEXTBOT SANDBOX & SHORTS TOOLS ====================
+  toggleCCTV() {
+    window.NP_AUDIO.playClick();
+    const cams = [
+      { name: 'CAM 01', x:   0.0, y: 3.9, z:  12.5, yaw: 0.0,  pitch: -0.28 },
+      { name: 'CAM 02', x: -18.0, y: 3.9, z:   0.0, yaw: 0.65, pitch: -0.26 },
+      { name: 'CAM 03', x:  18.0, y: 3.9, z:   0.0, yaw: -0.65, pitch: -0.26 }
+    ];
+    this.cctvIdx = ((this.cctvIdx ?? -1) + 1) % (cams.length + 1);
+    if (this.cctvIdx >= cams.length) {
+      this.state.cctvView = null;
+      this.cctvIdx = -1;
+    } else {
+      this.state.cctvView = cams[this.cctvIdx];
+    }
+    const cb = document.getElementById('btn-cctv');
+    if (cb) cb.classList.toggle('off', !this.state.cctvView);
+    if (this.state.cctvView) {
+      this.showSubtitle(this.state.cctvView.name, 'Watching gallery feed — exhibits in view freeze!');
+    }
+  }
+
   toggleSpawner() {
     window.NP_AUDIO.playClick();
     const d = document.getElementById('nb-drawer');
