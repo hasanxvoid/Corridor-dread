@@ -1,7 +1,64 @@
-// NIGHT GUARD: MUSEUM 12AM-6AM (v11.0) — Moving Exhibits Horror + Nextbot Chase + Scare House
+// VICE NIGHT: 3D HORROR (v12.0) — GTA-Style Miami Neon Night Open-Street Survival + Drivable Car
 
 window.NP_CHAPTERS = [
-  // ==================== FLAGSHIP: NIGHT GUARD IN A MUSEUM (12:00 AM -> 6:00 AM) ====================
+  // ==================== FLAGSHIP: GTA-STYLE VICE NIGHT NEON HORROR ====================
+  {
+    id: 'vice_city',
+    pack: 'CAMPAIGN',
+    levelNum: 1,
+    badge: 'VICE HORROR',
+    title: 'VICE NIGHT: 3D',
+    subtitle: 'Drivable Muscle Car • Rain-Slicked Neon Boulevard • Ram Slashers or Grab 3 Cases!',
+    theme: 'vice_city',
+    card: 'assets/images/nextbots/vice_slasher_card.jpg',
+    accent: '#ec4899',
+    killers: ['vice_slasher', 'nb_red', 'nb_pale'],
+    keysNeeded: 3,
+    isVice: true,
+    hasBreaker: false,
+    immediateAttack: true,
+    introVo: 'dispatch_usa',
+    ambience: 'vice_synth_night',
+    fogColor: [0.05, 0.02, 0.08],
+    fogDensity: 0.016,
+    ambient: 0.34,
+    grade: [1.08, 0.94, 1.06],
+    isOutdoor: true,
+    hasStorm: true,
+    hasRain: true,
+    briefing: 'Rainy midnight on Vice Neon Boulevard. Hop into the parked Muscle Coupe (🚗 DRIVE), turn on headlights & ram Skull Slashers on the wet highway—or jump out on foot to grab 3 Briefcases from the neon motels and reach the Pier Exit!',
+    notes: [
+      { title: '911 VICE DISPATCH', text: 'Tap GRAB / E near the Muscle Car to drive! Use RUN for Turbo Boost and ram straight through killers!' }
+    ]
+  },
+  {
+    id: 'vice_chaos',
+    pack: 'CAMPAIGN',
+    levelNum: 2,
+    badge: '5★ WANTED',
+    title: 'VICE: 5-STAR NIGHTMARE',
+    subtitle: 'All 5 Hunters Stalking Neon Beach • High-Speed Car Chases & Rain Storm!',
+    theme: 'vice_city',
+    card: 'assets/images/nextbots/red_card.jpg',
+    accent: '#06b6d4',
+    killers: ['vice_slasher', 'nb_red', 'nb_pale', 'nb_blue', 'nb_gold'],
+    keysNeeded: 3,
+    isVice: true,
+    hasBreaker: false,
+    immediateAttack: true,
+    introVo: 'scream_1',
+    ambience: 'vice_synth_night',
+    fogColor: [0.07, 0.02, 0.10],
+    fogDensity: 0.018,
+    ambient: 0.28,
+    grade: [1.10, 0.90, 1.08],
+    isOutdoor: true,
+    hasStorm: true,
+    hasRain: true,
+    briefing: 'Five lethal horrors patrolling the neon strip. Stay behind the wheel or sprint through motel alleys to survive.',
+    notes: []
+  },
+  // ==================== NIGHT GUARD IN A MUSEUM (12:00 AM -> 6:00 AM) ====================
   {
     id: 'museum_night',
     pack: 'CAMPAIGN',

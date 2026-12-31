@@ -1017,6 +1017,8 @@ class HorrorPBREngine {
       urban_concrete:  ['assets/images/textures/urban_concrete.jpg', true, 0.78],
       museum_marble:   ['assets/images/textures/museum_marble.jpg', true, 0.16],
       museum_wall:     ['assets/images/textures/museum_wall.jpg', true, 0.58],
+      vice_road:       ['assets/images/textures/vice_road.jpg', true, 0.18],
+      vice_hotel:      ['assets/images/textures/vice_hotel.jpg', true, 0.42],
       nb_pale:         ['assets/images/nextbots/pale.png', false, 0.5, true],
       nb_red:          ['assets/images/nextbots/red.png', false, 0.5, true],
       nb_blue:         ['assets/images/nextbots/blue.png', false, 0.5, true],
@@ -1024,7 +1026,8 @@ class HorrorPBREngine {
       nb_gold:         ['assets/images/nextbots/gold.png', false, 0.5, true],
       ex_pharaoh:      ['assets/images/nextbots/pharaoh.png', false, 0.5, true],
       ex_knight:       ['assets/images/nextbots/knight.png', false, 0.5, true],
-      ex_statue:       ['assets/images/nextbots/statue.png', false, 0.5, true]
+      ex_statue:       ['assets/images/nextbots/statue.png', false, 0.5, true],
+      vice_slasher:    ['assets/images/nextbots/vice_slasher.png', false, 0.5, true]
     };
 
     for (const [key, [url, repeat, rough, isSprite]] of Object.entries(list)) {
@@ -1229,6 +1232,25 @@ class HorrorPBREngine {
       const targetZ = k.z;
       view = this._mat4LookAt([camX, camY, camZ], [targetX, targetY, targetZ], [0, 1, 0]);
       proj = this._mat4Perspective(((58 - ka.progress * 14) * Math.PI) / 180, aspect, 0.08, 45.0);
+    } else if (state.drivingCar) {
+      const car = state.drivingCar;
+      const fx = -Math.sin(car.yaw), fz = -Math.cos(car.yaw);
+      let desiredX = car.x - fx * 6.2;
+      let desiredY = car.y + 2.55;
+      let desiredZ = car.z - fz * 6.2;
+      for (let s = 0.2; s <= 1.01; s += 0.1) {
+        const tx = car.x + (desiredX - car.x) * s;
+        const tz = car.z + (desiredZ - car.z) * s;
+        if (!this.hasLineOfSight(car.x, car.y + 1.2, car.z, tx, desiredY, tz)) {
+          const safe = Math.max(0.28, s - 0.15);
+          desiredX = car.x + (desiredX - car.x) * safe;
+          desiredZ = car.z + (desiredZ - car.z) * safe;
+          break;
+        }
+      }
+      camX = desiredX + sx; camY = desiredY + sy; camZ = desiredZ;
+      view = this._mat4LookAt([camX, camY, camZ], [car.x + fx * 3.5, car.y + 0.95, car.z + fz * 3.5], [0, 1, 0]);
+      proj = this._mat4Perspective((78 * Math.PI) / 180, aspect, 0.15, 130.0);
     } else if (state.cctvView) {
       const cv = state.cctvView;
       camX = cv.x; camY = cv.y; camZ = cv.z;
@@ -1279,10 +1301,18 @@ class HorrorPBREngine {
       if (Math.sin(nowSec * 47) * Math.cos(nowSec * 29) > (0.44 - (state.flickerBoost || 0) * 0.42)) flashPow *= 0.10;
     }
     const fMult = state.breakerOn === false ? 0.55 : 1.0;
-    gl.uniform3f(this.locs.u_flashPos, p.x, p.y + eyeH - 0.14, p.z);
-    gl.uniform3f(this.locs.u_flashDir, lookDir[0], lookDir[1], lookDir[2]);
-    const waterFlashScale = this.waterMode === 1 ? 0.48 : 1.0;
-    gl.uniform1f(this.locs.u_flashOn, flashPow * (p.flashHigh ? 1.32 : 1.0) * waterFlashScale);
+    if (state.drivingCar) {
+      const car = state.drivingCar;
+      const cfx = -Math.sin(car.yaw), cfz = -Math.cos(car.yaw);
+      gl.uniform3f(this.locs.u_flashPos, car.x + cfx * 1.9, car.y + 0.72, car.z + cfz * 1.9);
+      gl.uniform3f(this.locs.u_flashDir, cfx, -0.08, cfz);
+      gl.uniform1f(this.locs.u_flashOn, 2.15);
+    } else {
+      gl.uniform3f(this.locs.u_flashPos, p.x, p.y + eyeH - 0.14, p.z);
+      gl.uniform3f(this.locs.u_flashDir, lookDir[0], lookDir[1], lookDir[2]);
+      const waterFlashScale = this.waterMode === 1 ? 0.48 : 1.0;
+      gl.uniform1f(this.locs.u_flashOn, flashPow * (p.flashHigh ? 1.32 : 1.0) * waterFlashScale);
+    }
     gl.uniform1f(this.locs.u_ambient, isBlackout ? 0.025 : (isStrobe ? 0.04 : this.ambientLevel * fMult));
     gl.uniform1f(this.locs.u_lightning, this.lightning);
     gl.uniform3fv(this.locs.u_fogColor, this.fogColor);
@@ -1667,6 +1697,36 @@ class HorrorPBREngine {
         const scrGlow = 0.42 + 0.18 * Math.sin(nowSec * 8.0);
         this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, -0.45, 0.34, -0.06), 0.64, 0.42, 0.02), [0.14, 0.62, 0.34], 0.1, scrGlow);
         this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m,  0.45, 0.34, -0.06), 0.64, 0.42, 0.02), [0.18, 0.55, 0.68], 0.1, scrGlow);
+
+      } else if (pr.type === 'drive_car') {
+        // Sleek GTA-style Vice Night Muscle Coupe w/ Headlights, Red Tail Lights, Underglow & Wheels!
+        const m = this._trs(pr.x, pr.y, pr.z, pr.yaw || 0, 1, 1, 1);
+        const bodyCol = pr.col || [0.12, 0.14, 0.18];
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0, 0.52, 0), 1.98, 0.54, 4.35), bodyCol, 0.16, 0.04);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0, 0.96, 0.25), 1.72, 0.44, 2.05), [0.06, 0.08, 0.10], 0.12, 0.06);
+        const ug = pr.underglow || [0.08, 0.92, 1.0];
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, 0, 0.18, 0), 1.82, 0.06, 3.8), ug, 0.1, 0.92);
+        const hl = pr.occupied ? 1.0 : 0.45;
+        this.drawSolid(this.unitSphereBuf, this._scale(this._trans(m, -0.68, 0.56, -2.18), 0.22, 0.14, 0.10), [1.0, 0.96, 0.85], 0.1, hl);
+        this.drawSolid(this.unitSphereBuf, this._scale(this._trans(m,  0.68, 0.56, -2.18), 0.22, 0.14, 0.10), [1.0, 0.96, 0.85], 0.1, hl);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m, -0.68, 0.58, 2.18), 0.36, 0.12, 0.06), [1.0, 0.10, 0.10], 0.1, 0.95);
+        this.drawSolid(this.unitCubeBuf, this._scale(this._trans(m,  0.68, 0.58, 2.18), 0.36, 0.12, 0.06), [1.0, 0.10, 0.10], 0.1, 0.95);
+        for (const [wx, wz] of [[-1.02, -1.35], [1.02, -1.35], [-1.02, 1.35], [1.02, 1.35]]) {
+          this.drawSolid(this.wheelBuf, this._rotX(this._trans(m, wx, 0.32, wz), pr.wheelSpin || 0), [0.10, 0.11, 0.12], 0.45, 0.02);
+        }
+
+      } else if (pr.type === 'neon_lamp') {
+        this.drawSolid(this.unitCylBuf, this._trs(pr.x, 3.2, pr.z, 0, 0.14, 6.4, 0.14), [0.16, 0.18, 0.20], 0.35, 0.02);
+        const c = pr.col || [1.0, 0.22, 0.72];
+        this.drawSolid(this.unitCubeBuf, this._trs(pr.x, 6.2, pr.z, 0, 0.95, 0.16, 0.32), c, 0.1, 0.98);
+
+      } else if (pr.type === 'palm_tree') {
+        this.drawSolid(this.unitCylBuf, this._trs(pr.x, 3.1, pr.z, 0, 0.26, 6.2, 0.26), [0.24, 0.18, 0.14], 0.85, 0.01);
+        for (let f = 0; f < 5; f++) {
+          const ang = f * (Math.PI * 2 / 5) + (pr.rot || 0);
+          const m = this._trs(pr.x + Math.cos(ang) * 1.15, 6.0, pr.z + Math.sin(ang) * 1.15, -ang, 2.3, 0.14, 0.65);
+          this.drawSolid(this.unitCubeBuf, m, [0.10, 0.26, 0.14], 0.78, 0.02);
+        }
       }
     }
 
@@ -1692,7 +1752,7 @@ class HorrorPBREngine {
     }
 
     // 3b. Draw 3D Playable Human Survivor in Third-Person Mode!
-    if (this.thirdPerson && !p.hiding && !(state.killAnim && state.killAnim.active)) {
+    if (this.thirdPerson && !state.drivingCar && !p.hiding && !(state.killAnim && state.killAnim.active)) {
       this.drawUnlit(this.shadowBuf, this._trs(p.x, p.y, p.z, 0, 0.75, 1, 0.75));
       window.Characters3D.drawSurvivor3rd(this, p, state.survivorData, nowSec, state.danger01 || 0);
     }
@@ -1767,7 +1827,7 @@ class HorrorPBREngine {
     }
 
     // 6. 1st-Person Survivor Hands & Flashlight (only in 1st-person mode!)
-    if (!this.thirdPerson && !state.cctvView && !p.hiding && !(state.killAnim && state.killAnim.active)) {
+    if (!this.thirdPerson && !state.cctvView && !state.drivingCar && !p.hiding && !(state.killAnim && state.killAnim.active)) {
       window.Characters3D.drawSurvivor1stHands(this, state, nowSec);
     }
   }

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'nightmare-party-';
-const CACHE_NAME = 'nightmare-party-v11.0.0-museum';
+const CACHE_NAME = 'nightmare-party-v12.0.0-vice';
 
 const CORE_ASSETS = [
   './',

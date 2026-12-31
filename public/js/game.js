@@ -177,7 +177,7 @@ class NightmarePartyGame {
   newGame() {
     this.checkpoint = null;
     localStorage.removeItem('np_checkpoint');
-    this.launchChapter('museum_night');
+    this.launchChapter('vice_city');
   }
 
   continueGame() {
@@ -546,7 +546,49 @@ class NightmarePartyGame {
       if (db) db.classList.toggle('cd', this.dashCd > 0);
     }
 
-    if (p.moving) {
+    if (this.state.drivingCar) {
+      const car = this.state.drivingCar;
+      const turbo = (this.keysDown['ShiftLeft'] || this.keysDown['ShiftRight'] || p.sprintLocked || this.dashTimer > 0) ? 1.45 : 1.0;
+      const accel = fwd * 22.0 * turbo;
+      car.speed = Math.max(-9.0, Math.min(20.5 * turbo, (car.speed || 0) + accel * dt));
+      if (Math.abs(fwd) < 0.08) car.speed *= Math.max(0, 1 - dt * 2.6);
+      const steerDir = car.speed >= -0.2 ? 1 : -1;
+      if (Math.abs(car.speed) > 0.35) {
+        car.yaw -= strafe * 2.35 * steerDir * dt * Math.min(1.0, Math.abs(car.speed) / 4.5);
+      }
+      const cfx = -Math.sin(car.yaw), cfz = -Math.cos(car.yaw);
+      const nx = car.x + cfx * car.speed * dt;
+      const nz = car.z + cfz * car.speed * dt;
+      const res = this.engine.resolveCollision(nx, car.y, nz, 1.05);
+      if (Math.hypot(res.x - nx, res.z - nz) > 0.08 && Math.abs(car.speed) > 5.0) {
+        window.NP_AUDIO.playCarImpact();
+        this.state.camShake = Math.max(this.state.camShake || 0, 0.28);
+        car.speed *= 0.35;
+      }
+      car.x = res.x; car.z = res.z;
+      car.wheelSpin = (car.wheelSpin || 0) + car.speed * dt * 2.4;
+      p.x = car.x; p.y = car.y; p.z = car.z; p.yaw = car.yaw;
+      p.moving = Math.abs(car.speed) > 0.5;
+      p.sprinting = false;
+      if (Math.abs(car.speed) > 1.5 && (!this._lastRev || nowSec - this._lastRev > 0.14)) {
+        this._lastRev = nowSec;
+        window.NP_AUDIO.playCarEngineRev(Math.abs(car.speed) / 20.0);
+      }
+      if (Math.abs(car.speed) > 6.5) {
+        for (const k of this.state.killers) {
+          if (k.dead || k.stunTimer > 0) continue;
+          if (Math.hypot(k.x - car.x, k.z - car.z) < 2.2) {
+            window.NP_AUDIO.playCarImpact();
+            this.engine.spawnParticles(k.x, k.y + 1.0, k.z, [0.85, 0.04, 0.04], 18);
+            this.state.camShake = Math.max(this.state.camShake || 0, 0.42);
+            k.stunTimer = 5.5;
+            k.hitFlash = 1.0;
+            this.xp += 100;
+            this.showSubtitle('💥 ROADKILL!', `${k.data.name} knocked out for 5s! +100 XP`);
+          }
+        }
+      }
+    } else if (p.moving) {
       const isSandbox = !!(this.currentChapter && this.currentChapter.isSandbox);
       const baseMul = isSandbox ? 1.48 : 1.0;
       const dashMul = this.dashTimer > 0 ? 1.95 : 1.0;
@@ -752,6 +794,13 @@ class NightmarePartyGame {
 
   _updateInteractables() {
     const p = this.state.player;
+    if (this.state.drivingCar) {
+      this.nearest = { exitCar: true, label: '🚪 EXIT CAR' };
+      const btn = document.getElementById('interact-btn');
+      btn.textContent = '🚪 EXIT CAR';
+      btn.classList.remove('hidden');
+      return;
+    }
     let best = null, bestD = 2.65;
 
     // 1. Swinging interactive doors
@@ -774,6 +823,7 @@ class NightmarePartyGame {
         this.showSubtitle(pr.kind === 'medkit' ? 'MEDKIT' : 'BATTERY PACK', 'Battery 100% • +30 HP');
         continue;
       }
+      if (pr.type === 'drive_car' && d < 3.8) { bestD = Math.min(bestD, d); best = { pr, label: '🚗 DRIVE CAR' }; }
       if (d < bestD) {
         if (pr.type === 'cctv_console') { bestD = d; best = { pr, label: this.state.cctvView ? '📹 EXIT CCTV' : '📹 CHECK CCTV' }; }
         else if (pr.type === 'ticket_booth' && !this.engine.ticketTaken) { bestD = d; best = { pr, label: '🎟 BUY TICKET' }; }
@@ -819,6 +869,19 @@ class NightmarePartyGame {
     }
     if (!this.nearest) return;
 
+    if (this.nearest.exitCar && this.state.drivingCar) {
+      const car = this.state.drivingCar;
+      car.occupied = false;
+      car.speed = 0;
+      const sideX = Math.cos(car.yaw) * 2.1, sideZ = -Math.sin(car.yaw) * 2.1;
+      const safe = this.engine.resolveCollision(car.x - sideX, car.y, car.z - sideZ, 0.45);
+      p.x = safe.x; p.z = safe.z; p.y = car.y;
+      this.state.drivingCar = null;
+      window.NP_AUDIO.playDoorSlam({ x: car.x, y: 1, z: car.z });
+      this.showSubtitle('ON FOOT', 'Watch the alleys — grab 3 briefcases!');
+      return;
+    }
+
     // Interactive swinging door
     if (this.nearest.door) {
       const dr = this.nearest.door;
@@ -829,7 +892,13 @@ class NightmarePartyGame {
     }
 
     const pr = this.nearest.pr;
-    if (pr.type === 'cctv_console') {
+    if (pr.type === 'drive_car') {
+      pr.occupied = true;
+      this.state.drivingCar = pr;
+      window.NP_AUDIO.playDoorSlam({ x: pr.x, y: 1, z: pr.z });
+      window.NP_AUDIO.playCarEngineRev(0.7);
+      this.showSubtitle('🚗 DRIVING', 'W/S Gas & Brake • A/D Steer • RUN = Turbo!');
+    } else if (pr.type === 'cctv_console') {
       this.toggleCCTV();
     } else if (pr.type === 'ticket_booth' || pr.type === 'ticket_gate') {
       this._punchTicket();
@@ -877,6 +946,10 @@ class NightmarePartyGame {
   }
 
   _onKillerGrab(k) {
+    if (this.state.drivingCar && Math.abs(this.state.drivingCar.speed || 0) > 4.5) {
+      k.stunTimer = 2.0;
+      return;
+    }
     const p = this.state.player;
     const sv = this.state.survivorData.stats;
     const dmg = Math.round((this.difficulty === 'NIGHTMARE' ? 100 : (this.difficulty === 'HARD' ? 68 : 52)) * (sv.damageMult || 1.0));
@@ -1199,6 +1272,8 @@ class NightmarePartyGame {
   returnToMenu() {
     clearTimeout(this._ambushTimer);
     this.running = false; this.paused = false; this.state.killAnim = null;
+    this.state.drivingCar = null;
+    this.state.cctvView = null;
     this.shortsMode = false;
     document.body.classList.remove('shorts-clean');
     const rex = document.getElementById('rec-exit-btn'); if (rex) rex.classList.add('hidden');

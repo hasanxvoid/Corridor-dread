@@ -1,7 +1,7 @@
 {
-  "name": "Museum Night Shift: 12AM–6AM",
-  "short_name": "Museum 12AM",
-  "description": "Night Guard Horror Game — Survive 12:00 AM to 6:00 AM inside a museum where Pharaoh, Knight & Weeping Angel exhibits move only when you aren't looking!",
+  "name": "Vice Night: 3D Horror",
+  "short_name": "Vice Horror",
+  "description": "GTA-style Miami Neon Night Open-Street Survival Horror — Drivable Muscle Car w/ headlights & roadkill ramming, rain-slicked highway, neon motels & Skull Slasher.",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "any",

@@ -272,7 +272,9 @@ class HorrorAudioManager {
     this.ambienceNodes.push(wind);
 
     // Theme-specific periodic procedural horror cues
-    if (theme === 'nextbot_street') {
+    if (theme === 'vice_synth_night') {
+      this.startViceSynthBed();
+    } else if (theme === 'nextbot_street') {
       this.startNextbotStreetBed();
     } else if (theme === 'mall_scarehouse_bed') {
       this.startMallScareBed();
@@ -1182,6 +1184,67 @@ class HorrorAudioManager {
       const clip = chasePool[Math.floor(Math.random() * chasePool.length)];
       this.playVoice(clip, { priority: 0, cooldown: 5.5, stereoPan: side * 0.82, gain: 0.45, showSub: false });
     }, 6200);
+    this.ambienceTimers.push(tm);
+  }
+
+  // ==================== v12.0 VICE NIGHT: SYNTH HORROR + V8 MUSCLE CAR ====================
+  playCarEngineRev(speedRatio = 0.5) {
+    this.init();
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+    const lp = this.ctx.createBiquadFilter();
+    o.type = 'sawtooth';
+    const f = 54 + Math.min(1.0, Math.abs(speedRatio)) * 88;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * 1.18, t + 0.14);
+    lp.type = 'lowpass'; lp.frequency.value = 260 + Math.abs(speedRatio) * 420;
+    g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.002, t + 0.18);
+    o.connect(lp); lp.connect(g); g.connect(this.masterGain);
+    o.start(t); o.stop(t + 0.20);
+  }
+
+  playCarImpact() {
+    this.init();
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    this._thump(0, 0.95);
+    const dur = 0.35;
+    const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.8);
+    const s = this.ctx.createBufferSource(); s.buffer = b;
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 620;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.65, t); g.gain.exponentialRampToValueAtTime(0.01, t + dur);
+    s.connect(lp); lp.connect(g); g.connect(this.masterGain); s.start(t);
+  }
+
+  startViceSynthBed() {
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Dark 80s Miami Vice synth-bass drone (D1 + A1 + minor F2)
+    [36.71, 55.0, 87.31].forEach((freq, idx) => {
+      const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+      const lp = this.ctx.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.value = freq;
+      lp.type = 'lowpass'; lp.frequency.value = idx === 2 ? 240 : 145;
+      g.gain.value = idx === 0 ? 0.28 : (idx === 1 ? 0.14 : 0.06);
+      o.connect(lp); lp.connect(g); g.connect(this.ambienceGain);
+      o.start(now); this.ambienceNodes.push(o);
+    });
+    // Rain + occasional distant Miami police siren & street scream
+    const tm = setInterval(() => {
+      if (!this.ctx || this.muted || !this.ambienceNodes.length) return;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const r = Math.random();
+      if (r < 0.45) {
+        this.playAttractionSiren(side * 0.75);
+      } else {
+        const clip = Math.random() < 0.5 ? 'scream_1' : 'sfx_butcher_roar';
+        this.playVoice(clip, { priority: 0, cooldown: 5.0, stereoPan: side * 0.85, gain: 0.48, showSub: false });
+      }
+    }, 5200);
     this.ambienceTimers.push(tm);
   }
 }

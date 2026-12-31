@@ -1,6 +1,29 @@
 // NIGHTMARE: THE FORGOTTEN PLACES (v6.0) — 5 New AAA Horror Monsters + 6 Classic Killers
 
 window.NP_KILLERS = [
+  // ==================== v12.0 VICE CITY GTA-STYLE HORROR SLASHER ====================
+  {
+    id: 'vice_slasher',
+    subject: 'WANTED #VC-6',
+    name: 'MIAMI SKULL SLASHER',
+    title: 'Neon Boulevard Psycho',
+    card: 'assets/images/nextbots/vice_slasher_card.jpg',
+    borderColor: '#ec4899',
+    rigType: 'nextbot',
+    nextbotTex: 'vice_slasher',
+    weapon: 'Bloody Machete',
+    scale: 1.0,
+    height: 2.85,
+    speed: 6.2,
+    patrolSpeed: 3.4,
+    hp: 100,
+    eyeColor: [1.0, 0.2, 0.6],
+    voiceClip: 'sfx_butcher_roar',
+    chaseSound: 'rage',
+    talks: false,
+    flickersLights: true,
+    lore: 'A skull-masked machete killer stalking the rain-soaked neon motels of Vice Boulevard. Ram him with your muscle car or outrun him on foot!'
+  },
   // ==================== v11.0 MUSEUM NIGHT GUARD EXHIBITS (FREEZE WHEN WATCHED!) ====================
   {
     id: 'ex_pharaoh',

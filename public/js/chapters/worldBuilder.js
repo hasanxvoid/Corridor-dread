@@ -96,7 +96,89 @@ window.WorldBuilder = {
     let waypoints = [];
     let bounds = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
 
-    if (t === 'museum_night') {
+    if (t === 'vice_city') {
+      // ==================== v12.0 VICE NIGHT: GTA-STYLE MIAMI NEON OPEN HORROR (110x110m!) ====================
+      bounds = { minX: -54, maxX: 54, minZ: -54, maxZ: 54 };
+      // Rain-slicked central 2-lane neon highway + concrete sidewalks
+      addFloor(-54, -54, 54, 54, 0, 'urban_asphalt', 0.18);
+      addFloor(-9.5, -54, 9.5, 54, 0.02, 'vice_road', 0.11);
+      addFloor(-54, -9.5, 54, 9.5, 0.02, 'vice_road', 0.11);
+
+      // Perimeter city skyline walls
+      addWall(-54.8, 0, -54.8,  54.8, 20, -54.0, 'vice_hotel', 0.10);
+      addWall(-54.8, 0,  54.0,  54.8, 20,  54.8, 'vice_hotel', 0.10);
+      addWall(-54.8, 0, -54.0, -54.0, 20,  54.0, 'vice_hotel', 0.10);
+      addWall( 54.0, 0, -54.0,  54.8, 20,  54.0, 'vice_hotel', 0.10);
+
+      // 4 Art-Deco Neon Motels & Nightclub Blocks with wide looping alleys!
+      [
+        [-44, -44, -15, -15, 16.0],
+        [ 15, -44,  44, -15, 20.0],
+        [-44,  15, -15,  40, 14.0],
+        [ 15,  15,  44,  40, 18.0]
+      ].forEach(([x0, z0, x1, z1, h]) => {
+        addWall(x0, 0, z0, x1, h, z1, 'vice_hotel', 0.12);
+      });
+      // Elevated motel sidewalks
+      [[-46, -46, -13, -13], [13, -46, 46, -13], [-46, 13, -13, 42], [13, 13, 46, 42]].forEach(([x0, z0, x1, z1]) => {
+        addFloor(x0, z0, x1, z1, 0.14, 'urban_concrete', 0.25);
+      });
+
+      // Neon Cyan & Hot-Pink Boulevard Streetlamps + Palm Trees!
+      for (let z = -38; z <= 38; z += 19) {
+        const isPink = ((z + 38) / 19) % 2 === 0;
+        const nCol = isPink ? [1.0, 0.18, 0.72] : [0.10, 0.92, 1.0];
+        engine.props.push({ type: 'neon_lamp', x: -11.0, z, col: nCol });
+        engine.props.push({ type: 'neon_lamp', x:  11.0, z, col: isPink ? [0.10, 0.92, 1.0] : [1.0, 0.18, 0.72] });
+        engine.props.push({ type: 'palm_tree', x: -12.8, z: z + 7, rot: z * 0.4 });
+        engine.props.push({ type: 'palm_tree', x:  12.8, z: z - 7, rot: z * 0.7 });
+      }
+
+      // 2 DRIVABLE VICE MUSCLE COUPES! (One right in front of spawn!)
+      engine.props.push({
+        type: 'drive_car', x: 2.6, y: 0, z: 26.2, yaw: 0.0,
+        col: [0.12, 0.12, 0.18], underglow: [0.10, 0.94, 1.0],
+        wheelSpin: 0, speed: 0, occupied: false
+      });
+      engine.props.push({
+        type: 'drive_car', x: -24.0, y: 0, z: -2.5, yaw: Math.PI / 2,
+        col: [0.58, 0.06, 0.18], underglow: [1.0, 0.18, 0.72],
+        wheelSpin: 0, speed: 0, occupied: false
+      });
+
+      // Dynamic Cyan / Magenta / Warm Sodium Neon Lights!
+      engine.pointLights.push(
+        { x:   0, y: 6.5, z:  26, r: 0.14, g: 0.92, b: 1.00, flicker: false },
+        { x:   0, y: 6.5, z:   0, r: 1.00, g: 0.20, b: 0.75, flicker: true },
+        { x:   0, y: 6.5, z: -26, r: 0.16, g: 0.94, b: 1.00, flicker: false },
+        { x: -26, y: 6.5, z:   0, r: 1.00, g: 0.24, b: 0.68, flicker: true },
+        { x:  26, y: 6.5, z:   0, r: 0.22, g: 0.88, b: 1.00, flicker: false },
+        { x: -28, y: 6.5, z: -28, r: 1.00, g: 0.45, b: 0.18, flicker: true },
+        { x:  28, y: 6.5, z:  28, r: 1.00, g: 0.22, b: 0.72, flicker: false },
+        { x:   0, y: 4.5, z: -50, r: 0.16, g: 1.00, b: 0.46, flicker: false }
+      );
+
+      spawn = { x: 0, y: 0, z: 30.0, yaw: 0 };
+      exitPos = { x: 0, y: 0, z: -52.5 };
+      keySpots = [
+        { x: -32.0, y: 0.22, z:  3.0 },
+        { x:  32.0, y: 0.22, z: -3.0 },
+        { x:   0.0, y: 0.22, z: -36.0 }
+      ];
+      noteSpots = [{ x: -2.2, y: 0.18, z: 26.5, idx: 0 }];
+      killerSpawns = [
+        { x:  -2.5, y: 0, z:   4.0 },
+        { x: -28.0, y: 0, z:  -4.0 },
+        { x:  28.0, y: 0, z:   4.0 },
+        { x:   0.0, y: 0, z: -30.0 },
+        { x:  24.0, y: 0, z: -28.0 }
+      ];
+      waypoints = [
+        { x: 0, z: 22 }, { x: 0, z: 0 }, { x: 0, z: -24 },
+        { x: -28, z: 0 }, { x: 28, z: 0 }, { x: -46, z: -46 }, { x: 46, z: -46 }
+      ];
+
+    } else if (t === 'museum_night') {
       // ==================== v11.0 NIGHT GUARD MUSEUM (12:00 AM -> 6:00 AM) ====================
       bounds = { minX: -26, maxX: 26, minZ: -26, maxZ: 26 };
       addFloor(-26, -26, 26, 26, 0, 'museum_marble', 0.32);

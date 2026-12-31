@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#05070b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>MUSEUM NIGHT SHIFT: 12AM–6AM — 3D Survival Horror (v11.0)</title>
+  <title>VICE NIGHT: 3D Horror — GTA-Style Miami Neon Survival (v12.0)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/images/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/images/icon-192.png" />
@@ -20,20 +20,20 @@
       <div id="intro-bg"></div>
       <div class="vhs-grain"></div>
       <div class="intro-top">
-        <div class="rec-badge"><span class="rec-dot"></span> NIGHT GUARD • v11.0 MUSEUM 12AM–6AM</div>
+        <div class="rec-badge"><span class="rec-dot"></span> VICE NIGHT • v12.0 MIAMI HORROR</div>
         <div style="display:flex; gap:6px;">
           <button class="btn-rot" onclick="NP_GAME.cycleRotation()">🔄 <span class="rot-label">AUTO</span></button>
           <button class="btn-dark" onclick="NP_GAME.finishIntro()">SKIP ▶</button>
         </div>
       </div>
       <div class="intro-body">
-        <div class="hero-kicker" id="intro-kicker">GRAND CITY MUSEUM • MIDNIGHT SHIFT • 12:00 AM – 6:00 AM</div>
-        <div class="intro-title">MUSEUM NIGHT SHIFT</div>
+        <div class="hero-kicker" id="intro-kicker">VICE BOULEVARD • 02:14 AM • RAIN &amp; NEON</div>
+        <div class="intro-title">VICE NIGHT: 3D</div>
         <div class="intro-cap" id="intro-cap">
-          You are the Night Guard. Ancient Pharaoh, Iron Knight &amp; Weeping Angel exhibits freeze ONLY while you watch them—turn your back or lose power, and they hunt you!
+          Drive the Muscle Coupe through rain-slicked neon Miami streets, ram Skull Slashers with your headlights, or jump out to loot 3 briefcases &amp; escape!
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn-red" onclick="NP_GAME.newGame()">🔦 START 12AM SHIFT</button>
+          <button class="btn-red" onclick="NP_GAME.newGame()">🚗 PLAY VICE HORROR</button>
           <button class="btn-dark" style="padding:13px 18px;" onclick="NP_GAME.finishIntro()">MENU</button>
         </div>
       </div>
@@ -44,35 +44,35 @@
       <div id="menu-bg"></div>
       <div class="menu-inner">
         <div class="top-row">
-          <div class="pill-rank"><span class="rec-dot"></span> <span id="rank-label">ROOKIE • 0 XP • v11.0.0-museum</span></div>
+          <div class="pill-rank"><span class="rec-dot"></span> <span id="rank-label">ROOKIE • 0 XP • v12.0.0-vice</span></div>
           <div style="display:flex; gap:6px; align-items:center;">
             <button class="btn-rot" onclick="NP_GAME.cycleRotation()">🔄 <span class="rot-label">AUTO</span></button>
             <button class="btn-dark" onclick="NP_GAME.openModal('settings')">⚙️ SETTINGS</button>
           </div>
         </div>
 
-        <div class="hero-kicker">SURVIVE 12:00 AM – 6:00 AM • EXHIBITS MOVE WHEN UNWATCHED • LIVE CCTV</div>
-        <h1 class="hero-title">MUSEUM NIGHT SHIFT</h1>
-        <div class="hero-sub">ANUBIS PHARAOH • IRON CRUSADER • WEEPING ANGEL • NEXTBOT CHASE • SCARE HOUSE</div>
+        <div class="hero-kicker">OPEN NEON STREET • DRIVABLE MUSCLE CAR • MIAMI SKULL SLASHER</div>
+        <h1 class="hero-title">VICE NIGHT: 3D</h1>
+        <div class="hero-sub">VICE HORROR • MUSEUM 12AM–6AM • NEXTBOT CHASE • SCARE HOUSE</div>
 
         <!-- Primary Menu Actions -->
         <div class="main-actions">
-          <button class="btn-red" onclick="NP_GAME.newGame()">🔦 START 12AM SHIFT</button>
-          <button class="btn-amber" onclick="NP_GAME.launchChapter('nextbot_city', true)">🏃 NEXTBOT CHASE</button>
+          <button class="btn-red" onclick="NP_GAME.newGame()">🚗 PLAY VICE HORROR</button>
+          <button class="btn-amber" onclick="NP_GAME.launchChapter('museum_night', true)">🏛️ MUSEUM 12AM</button>
           <button class="btn-dark" onclick="NP_GAME.openModal('settings')">⚙️ SETTINGS</button>
           <button class="btn-dark" onclick="NP_GAME.exitGame()">✕ EXIT</button>
         </div>
 
         <!-- 4 Playable Human Survivors -->
         <div class="sec-head">
-          <span>SELECT GUARD / SURVIVOR</span>
+          <span>SELECT SURVIVOR</span>
           <span style="color:#22d3ee;" id="sv-selected-label">ETHAN COLE</span>
         </div>
         <div class="survivor-strip" id="survivor-strip"></div>
 
         <!-- Pack Tabs -->
         <div class="pack-tabs">
-          <button class="tab-btn active" id="tab-campaign" onclick="NP_GAME.setPack('CAMPAIGN')">🏛️ MUSEUM • NEXTBOT • SCARE HOUSE</button>
+          <button class="tab-btn active" id="tab-campaign" onclick="NP_GAME.setPack('CAMPAIGN')">🌴 VICE • MUSEUM • NEXTBOT</button>
           <button class="tab-btn" id="tab-classic" onclick="NP_GAME.setPack('CLASSIC')">🩸 MORE HORROR MAPS</button>
         </div>
         <div class="chapter-grid" id="chapter-grid"></div>
